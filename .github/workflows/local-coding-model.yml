@@ -1,0 +1,90 @@
+name: Local coding model
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/local-coding-model.yml
+
+permissions:
+  contents: read
+
+jobs:
+  qwen3:
+    name: Qwen3 4B on CPU
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+      MODEL: qwen3:4b
+    steps:
+      - name: Install Ollama and start the local API
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location --retry 3 https://ollama.com/install.sh --output "$RUNNER_TEMP/ollama-install.sh"
+          bash "$RUNNER_TEMP/ollama-install.sh"
+          # Start our own instance so the job's CPU and local-only settings apply.
+          sudo systemctl stop ollama.service || true
+          ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent "http://$OLLAMA_HOST/api/version"; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/ollama.log"
+          exit 1
+
+      - name: Download the open model
+        run: ollama pull "$MODEL"
+
+      - name: Verify coding response and tool calling
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          host = os.environ["OLLAMA_HOST"]
+          model = os.environ["MODEL"]
+
+          def request(path, payload):
+              req = urllib.request.Request(
+                  f"http://{host}{path}",
+                  data=json.dumps(payload).encode(),
+                  headers={"Content-Type": "application/json"},
+              )
+              with urllib.request.urlopen(req, timeout=240) as response:
+                  return json.load(response)
+
+          coding = request("/api/chat", {
+              "model": model,
+              "messages": [{"role": "user", "content": "اكتب دالة بايثون باسم add تجمع العددين a و b. اكتب الكود فقط."}],
+              "stream": False,
+              "think": False,
+              "options": {"temperature": 0, "num_predict": 160},
+          })
+          answer = coding["message"]["content"]
+          assert "def add(" in answer and "return" in answer, answer
+          print("PASS: Arabic coding request returned Python.")
+
+          result = request("/v1/chat/completions", {
+              "model": model,
+              "messages": [{"role": "user", "content": "Call read_project_file now, with path README.md. Use the tool, not a text answer. /no_think"}],
+              "tools": [{"type": "function", "function": {
+                  "name": "read_project_file",
+                  "description": "Read the contents of a file in the project.",
+                  "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
+              }}],
+              "temperature": 0,
+          })
+          message = result["choices"][0]["message"]
+          assert any(
+              call["function"]["name"] == "read_project_file"
+              and json.loads(call["function"]["arguments"])["path"] == "README.md"
+              for call in message.get("tool_calls", [])
+          ), message
+          print("PASS: OpenAI-compatible API returned the expected tool call.")
+          PY
