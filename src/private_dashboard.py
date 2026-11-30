@@ -383,6 +383,11 @@ def login_html(error=False, trades=False, preview=False):
  '<p><label for="password">كلمة المرور</label><input id="password" type="password" name="password" autocomplete="current-password" required></p>'
  '<button type="submit">تسجيل الدخول</button></form></main></body></html>').encode("utf-8")
 
+try:
+ from src.coding_agent_gateway import PREFIX as AGENT_PREFIX, forward as forward_agent
+except ImportError:
+ from coding_agent_gateway import PREFIX as AGENT_PREFIX, forward as forward_agent
+
 class Handler(BaseHTTPRequestHandler):
  server_version="STAMPPrivate"
  def send(self,status,body,kind="text/plain; charset=utf-8",extra=None):
@@ -420,6 +425,7 @@ class Handler(BaseHTTPRequestHandler):
     # Browser fetches must not trigger a confusing HTTP Basic modal when a cookie expires.
     return self.send(401,b'{"error":"login_required"}',"application/json; charset=utf-8")
    return self.send(401,b"Authentication required",extra={"WWW-Authenticate":'Basic realm="STAMP Private Dashboard", charset="UTF-8"'})
+  if path.startswith(AGENT_PREFIX+"/"):return forward_agent(self,path)
   if path=="/api/wallet/observe":
    address=parse_qs(urlsplit(self.path).query).get("address",[""])[0]
    try:return self.send(200,json.dumps(observe_wallet(address),allow_nan=False).encode(),"application/json; charset=utf-8")
@@ -681,6 +687,7 @@ class Handler(BaseHTTPRequestHandler):
     return self.send(503,b'{"api":"error"}',"application/json; charset=utf-8")
   if path=="/market-flow":return self.send(302,b"",extra={"Location":"/#globalMarketFlow"})
   paths={"/":"spine-preview.html","/index.html":"spine-preview.html","/nexus":"spine-preview.html","/nexus-preview":"spine-preview.html","/nexus-classic":"command.html","/assets/spine-preview.js":"spine-preview.js","/assets/spine-preview.css":"spine-preview.css","/assets/command.js":"command.js","/assets/command-model.js":"command-model.js","/assets/command.css":"command.css","/assets/world-sessions.js":"world-sessions.js","/assets/market-flow.js":"market-flow.js","/assets/market-map.js":"market-map.js","/assets/market-map.css":"market-map.css","/assets/pipeline-3d.js":"pipeline-3d.js","/legacy":"private.html","/assets/nexus.js":"nexus.js","/assets/nexus.css":"nexus.css","/assets/app.js":"private.js","/assets/market-stream.js":"market-stream.js","/assets/technical-overlays.js":"technical-overlays.js","/assets/chart-events.js":"chart-events.js","/assets/market-lens.js":"market-lens.js","/assets/style.css":"private.css"}
+  paths.update({"/assets/coding-agents.js":"coding-agents.js","/assets/coding-agents.css":"coding-agents.css"})
   if path not in paths:return self.send(404,b"Not found")
   name=paths[path];kind="text/html" if name.endswith(".html") else "text/javascript" if name.endswith(".js") else "text/css"
   try:
@@ -712,6 +719,10 @@ class Handler(BaseHTTPRequestHandler):
   except OSError:return self.send(503,b"Asset unavailable")
  def do_POST(self):
   path=urlsplit(self.path).path
+  if path.startswith(AGENT_PREFIX+"/"):
+   if not session_valid(self.headers.get("Cookie")) and not authorized(self.headers.get("Authorization")):
+    return self.send(401,b'{"error":"login_required"}',"application/json")
+   return forward_agent(self,path,post=True)
   if path in ("/login","/logout") and self.headers.get("Sec-Fetch-Site")=="cross-site":
    return self.send(403,b"Same-site request required")
   if path=="/logout":

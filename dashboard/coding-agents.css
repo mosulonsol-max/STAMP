@@ -1,0 +1,46 @@
+#codingAgents {
+  width: min(43rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  box-sizing: border-box;
+  padding: 1.2rem;
+  border: 1px solid #435d72;
+  border-radius: 1rem;
+  background: #101820;
+  color: #edf4f8;
+}
+#codingAgents::backdrop { background: #040a10cc; }
+.agent-heading, .agent-options, .agent-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.agent-heading h2 { margin: 0; font-size: 1.3rem; }
+.agent-options { margin-block: 1rem; }
+#codingAgents button, #codingAgents select, #codingAgents textarea {
+  font: inherit;
+  color: inherit;
+  background: #192735;
+  border: 1px solid #4e6678;
+  border-radius: .45rem;
+  padding: .45rem .7rem;
+}
+#codingAgents button:disabled { opacity: .55; }
+#codingAgents button:not(:disabled) { cursor: pointer; }
+#codingAgents button[aria-pressed="true"] { border-color: #f5a38d; }
+#codingStatus { min-height: 1.25em; color: #bccbd7; font-size: .9rem; }
+#codingTranscript {
+  min-height: 5rem;
+  max-height: min(45dvh, 26rem);
+  overflow: auto;
+  border-block: 1px solid #435d72;
+  margin-bottom: .8rem;
+  overscroll-behavior: contain;
+}
+#codingTranscript article { padding: .65rem .3rem; }
+#codingTranscript article + article { border-top: 1px solid #293d4b; }
+#codingTranscript strong { color: #9ddfd1; font-size: .85rem; }
+#codingTranscript p { margin: .35rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#codingPrompt { display: block; width: 100%; box-sizing: border-box; margin: .35rem 0 .7rem; resize: vertical; }
+#codingSubmit { background: #abedde !important; color: #112a2a !important; font-weight: 700 !important; }

@@ -64,3 +64,13 @@ forecast outcomes. Every external value has an availability mask and timestamp.
 The dashboard reports which source groups were available and which profile won.
 Unavailable or unverified feeds stay explicit; a connection is not proof of
 historical coverage or forecasting skill.
+
+## NEXUS coding agents
+
+The **Coding agents** dialog on `/nexus` sends work to OpenCode, Cline, OpenHands, or Aider in a shared development checkout. Tasks run one at a time so two agents cannot write to the same checkout concurrently. Each agent gets the recent conversation for its own agent selection and works on the files currently present in that checkout. Review working-tree changes with `git status` and `git diff`.
+
+Run the worker under an unprivileged account on a dedicated development host without production wallet, exchange, deployment, or database credentials. Install and configure the four CLI tools and their model providers under that account, and verify that each can complete a command-line task. The OpenHands adapter uses the legacy OpenHands CLI headless interface. Keep the worker's own launch files outside the development checkout so agent edits cannot replace the running service on restart.
+
+Set `STAMP_AGENT_WORKSPACE` to the absolute path of the development clone and `STAMP_AGENT_WORKER_TOKEN` to a random secret of at least 32 characters. Run `python -m src.coding_agent_worker` from the worker service's code directory. It binds to loopback on port 8787 by default. For a hosted dashboard, place it behind an HTTPS reverse proxy and set `STAMP_AGENT_WORKER_URL` and the matching `STAMP_AGENT_WORKER_TOKEN` in the dashboard environment. The dashboard login controls access to agent jobs. Availability in the dialog reports which executables are installed. Each agent's provider is verified on first use.
+
+The dialog uses browser speech recognition and speech synthesis for Arabic and English where the browser supports them. Dictation fills the text field for review before you send it. Spoken replies can be enabled in the dialog. [OpenLive](https://github.com/katipally/openlive) can also be run as a separate desktop companion for OpenCode pointed at a local development checkout.
