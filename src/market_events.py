@@ -8,12 +8,12 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
 try:
-    from src.multi_asset import fetch, symbol, venue_matches_asset
+    from src.multi_asset import fetch, symbol, venue_matches_asset, STAMP_MINT
 except ImportError:
-    from multi_asset import fetch, symbol, venue_matches_asset
+    from multi_asset import fetch, symbol, venue_matches_asset, STAMP_MINT
 
 STAMP = "STAMPUSDT"
-MINT = "EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc"
+MINT = STAMP_MINT
 PUMPSWAP = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
 BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 ADDRESS = re.compile(f"[{BASE58}]{{32,44}}")

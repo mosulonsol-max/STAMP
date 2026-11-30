@@ -10,6 +10,13 @@ INTERVALS={"1m","5m","15m","30m","60m","4h","1d"}
 VENUES=("MEXC","Binance","OKX","Bybit","KuCoin","Gate","Bitget")
 _CATALOG={"at":0.0,"value":None}
 _CATALOG_LOCK=threading.Lock()
+STAMP_MINT="EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc"
+STAMP_LISTING={"venue":"MEXC","network":"Solana","mint":STAMP_MINT,
+               "status":"historical_listing_verified",
+               "source":"https://www.mexc.com/announcements/article/first-in-market-17827791538736",
+               "listed_at_utc":"2026-09-21T03:40:00Z",
+               "status_notice":"https://www.mexc.com/announcements/article/mexc-announcement-on-st-warning-november-2026-17827791539508"}
+
 def venue_matches_asset(pair, venue):
     # STAMP's legacy CEX research series is MEXC; other same-symbol
     # listings need independent contract and network evidence.
@@ -357,6 +364,7 @@ def snapshot(pair,preferred=None):
     return {
         "symbol": pair, "ticker": ticker, "candles": frames,
         "research_forecasts": projections, "source": venue+" public spot REST","venue":venue,
+        **({"asset_identity":STAMP_LISTING} if pair=="STAMPUSDT" else {}),
         "available_venues":available,"venue_identity":"major_pair" if verified else "symbol_match_only",
         "venue_selection":"manual" if preferred else "fresh_hourly_candles_then_quote_freshness_then_24h_volume",
         "retrieved_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -408,7 +416,7 @@ def venue_comparison(pair):
     # Symbol equality does not establish token identity, especially on DEX-linked or new listings.
     identity_verified=pair in {"BTCUSDT","ETHUSDT","SOLUSDT"}
     dispersion=100*(max(mids)/min(mids)-1) if len(mids)>1 and identity_verified else None
-    return {"symbol":pair,"venues":venues,"available_venues":len(valid),"mid_dispersion_pct":dispersion,"median_mid":median if identity_verified else None,"identity_status":"verified_major_pair" if identity_verified else "unverified_cross_venue_asset_identity","retrieved_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"warning":"Public spot quotes are not executable prices. Venue symbols may refer to different assets; verify contract/network identity before comparing, especially STAMP. No causal flow or cross-exchange transfer is inferred."}
+    return {"symbol":pair,**({"asset_identity":STAMP_LISTING} if pair=="STAMPUSDT" else {}),"venues":venues,"available_venues":len(valid),"mid_dispersion_pct":dispersion,"median_mid":median if identity_verified else None,"identity_status":"verified_major_pair" if identity_verified else "unverified_cross_venue_asset_identity","retrieved_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"warning":"Public spot quotes are not executable prices. Venue symbols may refer to different assets; verify contract/network identity before comparing, especially STAMP. No causal flow or cross-exchange transfer is inferred."}
 
 def venue_diagnostics(pair):
     """Explicit connector diagnostics. HTTP success is not proof of venue success."""
