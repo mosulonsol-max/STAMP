@@ -1,5 +1,5 @@
 """Independent venue microstructure snapshots. Research only, never a trade signal."""
-import datetime as dt,json,math
+import datetime as dt,json,math,os
 from urllib.request import Request,urlopen
 from urllib.parse import urlencode
 from concurrent.futures import ThreadPoolExecutor
@@ -87,8 +87,38 @@ def collect(venue,pair):
    "decision":"NO_TRADE_SIGNAL","reason":"Order-book depth is a transient snapshot; candle momentum and depth agreement is not a validated predictive model."}
  else:result["engine_effect"]={"status":"insufficient_data","decision":"NO_TRADE_SIGNAL"}
  return result
+def execution_cost(depth, size_usdt, fee):
+ """Estimate both taker legs from the same observed depth at a fixed size."""
+ bid,ask=depth["bids"][0]["price"],depth["asks"][0]["price"]
+ mid=(bid+ask)/2
+ quantity=size_usdt/mid
+ def fill(levels):
+  remaining=quantity
+  total=0
+  for level in levels:
+   matched=min(remaining,level["quantity"])
+   total+=matched*level["price"]
+   remaining-=matched
+   if remaining<=0:return total
+ buy,sell=fill(depth["asks"]),fill(depth["bids"])
+ if buy is None or sell is None:return None
+ return {"size_usdt":size_usdt,"round_trip_fraction":1-(sell*(1-fee))/(buy*(1+fee)),
+         "entry_vwap":buy/quantity,"exit_vwap_at_observation":sell/quantity,
+         "taker_fee_fraction_per_leg":fee,"fee_source":"configured_venue_taker_rate"}
+
+def configured_cost(venue, book_result):
+ if book_result.get("status")!="ok":return None
+ try:
+  size=float(os.getenv("STAMP_RESEARCH_ORDER_SIZE_USDT",""))
+  fee=float(os.getenv("STAMP_TAKER_FEE_BPS_"+venue.upper(),""))/10000
+ except ValueError:return None
+ if not (math.isfinite(size) and size>0 and 0<=fee<.1):return None
+ return execution_cost(book_result["data"],size,fee)
+
 def microstructure(pair,venue):
  pair=symbol(pair)
  if venue not in VENUES:raise ValueError("unsupported_venue")
  if not venue_matches_asset(pair,venue):raise ValueError("unverified_asset_identity")
- return {"symbol":pair,"venue":venue,"retrieved_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"identity_status":"unverified_cross_venue_asset_identity" if pair not in ("BTCUSDT","ETHUSDT","SOLUSDT") else "major_pair_symbol_match_only","result":collect(venue,pair)}
+ result=collect(venue,pair)
+ result["execution_cost"]=configured_cost(venue,result["book"])
+ return {"symbol":pair,"venue":venue,"retrieved_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"identity_status":"unverified_cross_venue_asset_identity" if pair not in ("BTCUSDT","ETHUSDT","SOLUSDT") else "major_pair_symbol_match_only","result":result}

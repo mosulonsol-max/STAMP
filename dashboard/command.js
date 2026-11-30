@@ -70,7 +70,7 @@ function paintSpineEvidence(){
  return result;
 }
 async function loadSpineBook(){
- if(!previewSpine||document.hidden||!market?.venue||pending.has('spine-book'))return;
+ if(document.hidden||!market?.venue||pending.has('spine-book'))return;
  const version=epoch,venue=market.venue;
  try{
   const book=await request('/api/assets/microstructure?symbol='+encodeURIComponent(pair)+'&venue='+encodeURIComponent(venue),'spine-book',9500);
@@ -146,7 +146,7 @@ function paintSpineSummary(record,change){
  set('spineCardTarget',record?price(record.predicted_price)+' USDT':'—');
  set('spineCardMethod',record?[record.frame,record.model_version].filter(Boolean).join(' · '):'Target unavailable');
 }
-function tradePlan(record,quote,validation,performance,now){
+function tradePlan(record,quote,validation,performance,now,executionCost){
  if(!record||record.outcome)return {state:'WAIT',reason:'No current forecast for this pair and horizon.'};
  const issued=Date.parse(record.reference_at_utc),due=Date.parse(record.due_at_utc);
  if(!(issued<=now&&due>now))return {state:'WAIT',reason:'Forecast is outside its valid time window.'};
@@ -160,13 +160,15 @@ function tradePlan(record,quote,validation,performance,now){
   return {state:'WAIT',reason:'Waiting for a fresh, timestamped price from the forecast venue.'};
  const error=performance.mean_price_error_pct/100;
  if(!(error>0&&error<1))return {state:'WAIT',reason:'There is insufficient measured price error to set an invalidation level.'};
- const move=target/reference-1;
- if(!(move>error))return {state:'WAIT',reason:'The projected upside does not exceed the model’s historical price error.'};
+ if(!executionCost)return {state:'WAIT',reason:'A current depth estimate and a configured venue taker fee are required for a cost-adjusted entry.'};
+ const entry=executionCost.entry_vwap;
+ if(!(target/Math.max(reference,entry)*(1-executionCost.round_trip_fraction)-1>error))
+  return {state:'WAIT',reason:'The projected upside after estimated trading costs does not exceed historical price error.'};
  const invalidation=reference*(1-error);
  if(quote.value<=invalidation||quote.value>=target)
   return {state:'WAIT',reason:'The observed price already reached the target or breached the invalidation level.'};
- return {state:quote.value>reference?'WAIT FOR ENTRY':'ENTRY WINDOW OPEN',entry:reference,target,invalidation,now:quote.providerMs,due,
-  reason:'Research plan based on the observed trade price. Fees and execution slippage are excluded.'};
+ return {state:quote.value>reference||entry>reference?'WAIT FOR ENTRY':'ENTRY WINDOW OPEN',entry:reference,target,invalidation,now:quote.providerMs,due,
+  reason:'Research estimate for '+number(executionCost.size_usdt)+' USDT · estimated round-trip friction '+(100*executionCost.round_trip_fraction).toFixed(3)+'% from current depth and the configured taker fee.'};
 }
 const planPanel=element('section','','panel trade-plan');
 planPanel.setAttribute('aria-label','Trade plan');
@@ -178,7 +180,10 @@ planPanel.append(planTitle,planState,planDetails);
 function renderTradePlan(record=selected?null:activeRecord()){
  const validation=engine&&archiveFresh(engine)&&!engineFailed&&engine?.symbol===pair?engine.validation?.[record?.frame]:null;
  const performance=engine?.target_rates?.[record?.frame]?.[record?.model_version];
- const p=tradePlan(record,lastQuote,validation,performance,Date.now());
+ const now=Date.now(),bookAt=Date.parse(bookEvidence?.result?.book?.retrieved_at_utc);
+ const cost=bookEvidence?.symbol===pair&&bookEvidence.venue===record?.venue&&bookAt<=now&&now-bookAt<=30000
+  ?bookEvidence.result.execution_cost:null;
+ const p=tradePlan(record,lastQuote,validation,performance,now,cost);
  const title=pair.replace('USDT',' / USDT')+' · '+frame+' spot trade plan';
  const status=p.state+' · '+p.reason;
  const details=p.entry?'Entry: above '+price(p.invalidation)+' and at or below '+price(p.entry)+' USDT, from '+worldTime(new Date(p.now).toISOString())+' Baghdad until expiry. Exit: '+price(p.target)+' USDT on target, at or below '+price(p.invalidation)+' on invalidation, or at '+worldTime(new Date(p.due).toISOString())+' Baghdad if neither level is reached.':'';
