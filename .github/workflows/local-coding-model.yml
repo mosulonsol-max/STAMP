@@ -108,9 +108,12 @@ jobs:
         shell: bash
         run: |
           endpoint="http://$OLLAMA_HOST"
+          npm_home="$RUNNER_TEMP/stamp-npm"
+          export PATH="$npm_home/bin:$PATH"
+          printf '%s\n' "$npm_home/bin" >> "$GITHUB_PATH"
           case "$CLIENT" in
             opencode)
-              npm install --global opencode-ai@1.19.6
+              npm install --global --prefix "$npm_home" opencode-ai@1.19.6
               config="$RUNNER_TEMP/stamp-opencode.json"
               python - "$config" "$endpoint" "$MODEL" <<'PY'
           import json, sys
@@ -130,7 +133,7 @@ jobs:
               printf 'OPENCODE_CONFIG=%s\nOPENCODE_DISABLE_AUTOUPDATE=true\n' "$config" >> "$GITHUB_ENV"
               ;;
             cline)
-              npm install --global cline@3.0.76
+              npm install --global --prefix "$npm_home" cline@3.0.76
               cline auth -p ollama -m "$MODEL" -b "$endpoint"
               ;;
             openhands)
