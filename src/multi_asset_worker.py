@@ -62,6 +62,10 @@ class Health(BaseHTTPRequestHandler):
    secret=os.getenv("STAMP_WORKER_DIAGNOSTICS_TOKEN") or os.getenv("STAMP_PRIORITY_TOKEN","")
    if not valid_bearer(self.headers.get("Authorization",""),secret):
     return self.respond(401,{"error":"authorization_required"})
+  if path in ("/research/news","/research/engine","/research/loop","/pipeline/events"):
+   secret=os.getenv("STAMP_WORKER_READ_TOKEN","")
+   if secret and not valid_bearer(self.headers.get("Authorization",""),secret):
+    return self.respond(401,{"error":"authorization_required"})
   if path=="/research/news":
    try:
     from news_intelligence import public_snapshot

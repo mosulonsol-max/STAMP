@@ -73,10 +73,18 @@ def current():
  with _LOCK:_CACHE.update(at=time.monotonic(),value=value)
  return value
 
+def worker_request(path, user_agent):
+ request=Request("https://stamp-autonomous-worker.onrender.com"+path,
+                 headers={"Accept":"application/json","User-Agent":user_agent})
+ token=os.getenv("STAMP_WORKER_READ_TOKEN","")
+ if token:
+  request.add_unredirected_header("Authorization","Bearer "+token)
+ return request
+
 def worker_events(after=0):
  cursor=max(0,int(after))
- url="https://stamp-autonomous-worker.onrender.com/pipeline/events?after="+str(cursor)
- with urlopen(Request(url,headers={"Accept":"application/json","User-Agent":"STAMP-dashboard-telemetry"}),timeout=4) as response:
+ request=worker_request("/pipeline/events?after="+str(cursor),"STAMP-dashboard-telemetry")
+ with urlopen(request,timeout=4) as response:
   raw=response.read(120001)
  if len(raw)>120000:raise ValueError("oversized_worker_telemetry")
  value=json.loads(raw)

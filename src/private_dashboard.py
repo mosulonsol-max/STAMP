@@ -9,6 +9,7 @@ from urllib.parse import urlsplit,quote,parse_qs,urlencode
 try:
  from src.market_events import STAMP, dashboard_events, pair_market_flow, symbol as event_symbol
  from src.operations import archive_view, worker_status
+ from src.pipeline_live import worker_request
  from src.market_flow import exchange_depth_snapshot, market_flow_snapshot
  from src.market_updates import market_update
  from src import market_map
@@ -16,6 +17,7 @@ try:
 except ModuleNotFoundError:
  from market_events import STAMP, dashboard_events, pair_market_flow, symbol as event_symbol
  from operations import archive_view, worker_status
+ from pipeline_live import worker_request
  from market_flow import exchange_depth_snapshot, market_flow_snapshot
  from market_updates import market_update
  import market_map
@@ -516,7 +518,7 @@ class Handler(BaseHTTPRequestHandler):
    try:
     pair=parse_qs(urlsplit(self.path).query).get("symbol",[""])[0].upper()
     params={"symbol":pair} if pair else {}
-    req=Request("https://stamp-autonomous-worker.onrender.com/research/news?"+urlencode(params),headers={"Accept":"application/json","User-Agent":"STAMP-dashboard-news"})
+    req=worker_request("/research/news?"+urlencode(params),"STAMP-dashboard-news")
     with urlopen(req,timeout=12) as response:result=json.loads(response.read(200000))
     return self.send(200,json.dumps(result,allow_nan=False).encode(),"application/json; charset=utf-8")
    except Exception as exc:return self.send(503,json.dumps({"error":"news_intelligence_unavailable","reason":type(exc).__name__}).encode(),"application/json; charset=utf-8")
@@ -526,8 +528,8 @@ class Handler(BaseHTTPRequestHandler):
     pair=q.get("symbol",[""])[0].upper()
     if not pair.endswith("USDT") or len(pair)>26 or not pair.isalnum():raise ValueError("invalid_symbol")
     engine=path=="/api/engine-state"
-    upstream="https://stamp-autonomous-worker.onrender.com/research/"+("engine" if engine else "loop")+"?symbol="+quote(pair)
-    req=Request(upstream,headers={"Accept":"application/json","User-Agent":"STAMP-dashboard-loop-proxy"})
+    upstream="/research/"+("engine" if engine else "loop")+"?symbol="+quote(pair)
+    req=worker_request(upstream,"STAMP-dashboard-loop-proxy")
     with urlopen(req,timeout=8) as response:
      raw=response.read(150000)
      if len(raw)>=150000:raise ValueError("oversized_research_response")
