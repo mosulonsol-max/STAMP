@@ -220,7 +220,7 @@ function archiveFresh(e){return age(savedAt(e))<600}
 function renderEngine(){
  const e=engine;if(!e)return;
  set('recordCount',number(e.coverage.pair_records));set('settledCount',number(e.coverage.settled));set('recordTime',number(e.coverage.archive_records)+' records across '+number(e.coverage.universe)+' discovered pairs');
- const c=e.coverage.decisions;set('decisions',number(c.accepted)+' accepted · '+number(c.rejected)+' rejected · '+number(c.pending)+' pending'+(e.coverage.invalid_outcomes?' · '+number(e.coverage.invalid_outcomes)+' excluded by audit':''));
+ const c=e.coverage.decisions;set('decisions',number(c.accepted)+' accepted · '+number(c.rejected)+' rejected · '+number(c.pending)+' pending'+(c.unmeasurable?' · '+number(c.unmeasurable)+' unmeasurable':'')+(e.coverage.invalid_outcomes?' · '+number(e.coverage.invalid_outcomes)+' excluded by audit':''));
  const fresh=archiveFresh(e),starting=!e.worker.last_success_utc&&e.worker.running;
  set('workerState',engineFailed?'Connection interrupted':!fresh?'Evidence delayed':
   starting?'Processing after restart':e.worker.running?'Processing':'Between cycles');

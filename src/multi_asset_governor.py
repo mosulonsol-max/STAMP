@@ -147,6 +147,8 @@ def audit_records(records,now=None):
                 if not errors:
                     x=by_frame.setdefault(frame,{"settled":0,"squared_log_error_sum":0.0,"baseline_squared_log_error_sum":0.0})
                     x["settled"]+=1;x["squared_log_error_sum"]+=expected;x["baseline_squared_log_error_sum"]+=baseline
+            elif r.get("settlement_status")=="unmeasurable":
+                counts["unmeasurable"]=counts.get("unmeasurable",0)+1
             else:counts["pending"]+=1
         except (KeyError,ValueError,TypeError,OverflowError,ZeroDivisionError):
             errors.append("invalid_price_or_timestamp")
@@ -170,7 +172,7 @@ def reconcile(data,now=None):
     # Never evaluate against a later/future candle without matching the recorded target.
     due_groups={}
     for record in records:
-        if record.get("outcome") or record.get("frame") not in HORIZONS or not record.get("pair"):continue
+        if record.get("outcome") or record.get("settlement_status")=="unmeasurable" or record.get("frame") not in HORIZONS or not record.get("pair"):continue
         try:
             if dt.datetime.fromisoformat(record["due_at_utc"])>now:continue
         except (KeyError,TypeError,ValueError):continue
@@ -203,19 +205,33 @@ def reconcile(data,now=None):
             oldest=min(indexed,default=int(now.timestamp()*1000)-500*step)
             old_targets=[target for target in targets if target not in indexed
                          and target<oldest]
+            covered_history=None
             if old_targets:
                 start=min(old_targets)
                 end=min(start+499*step,int(now.timestamp()*1000)-step)
                 try:
                     historical=candles(pair,{"1h":"60m"}.get(frame,frame),500,timeout=4,window=(start,end))
                     indexed.update((int(c["t"]),c) for c in historical)
+                    covered_history=(start,end)
                     diagnostics["historical_windows"]=diagnostics.get("historical_windows",0)+1
                 except (OSError,ValueError,TimeoutError):
                     diagnostics["failed_historical_windows"]=diagnostics.get("failed_historical_windows",0)+1
             for rec in due_groups[(pair,frame)]:
                 due=dt.datetime.fromisoformat(rec["due_at_utc"])
-                prev=indexed.get(int(due.timestamp()*1000)-HORIZONS[frame])
-                if prev is None or int(prev["t"])+HORIZONS[frame]>int(now.timestamp()*1000):continue
+                target=int(due.timestamp()*1000)-step
+                prev=indexed.get(target)
+                if prev is None:
+                    covered=bool(rows) and oldest<=target<=int(rows[-1]["t"])
+                    covered=covered or (covered_history is not None and covered_history[0]<=target<=covered_history[1])
+                    if covered and now-due>=dt.timedelta(hours=24):
+                        attempts=rec.get("missing_target_checks",0)+1
+                        rec["missing_target_checks"]=attempts
+                        if attempts>=3:
+                            rec["settlement_status"]="unmeasurable"
+                            diagnostics["unmeasurable_this_cycle"]=diagnostics.get("unmeasurable_this_cycle",0)+1
+                    continue
+                if int(prev["t"])+step>int(now.timestamp()*1000):continue
+                rec.pop("missing_target_checks",None)
                 actual=float(prev["c"])
                 rec["outcome"]={"actual_price":actual,"measured_at_utc":now.isoformat(),"target_at_utc":due.isoformat(),
                     "squared_log_error":math.log(actual/rec["predicted_price"])**2,
@@ -274,6 +290,8 @@ def autonomous_review(data):
         outcome=rec.get("outcome")
         if not individual["passed"]:
             status="rejected";reason="integrity_or_chronology_failure"
+        elif not outcome and rec.get("settlement_status")=="unmeasurable":
+            status="unmeasurable";reason="target_candle_missing_after_retries"
         elif not outcome:
             status="pending";reason="awaiting_verified_target_candle"
         else:
@@ -285,7 +303,7 @@ def autonomous_review(data):
         if key not in decision_types:
             decision_types[key]={"status":status,"reason":reason}
         reviews[rid]=decision_types[key]
-    counts={k:sum(v["status"]==k for v in reviews.values()) for k in ("accepted","rejected","pending")}
+    counts={k:sum(v["status"]==k for v in reviews.values()) for k in ("accepted","rejected","pending","unmeasurable")}
     data["autonomous_review"]={"counts":counts,"decisions":reviews,"checked_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"policy":"per_forecast_integrity_then_error_vs_no_change; model approval separately requires prospective holdout"}
     return data
 

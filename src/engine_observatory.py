@@ -71,7 +71,7 @@ def summarize(data,pair,worker=None):
             except (IndexError,KeyError,TypeError,ValueError,OverflowError):expected=None
         news_effect=r.get("news_effect") or {}
         display_version=forecast_model_key(r)
-        return {k:r.get(k) for k in ("id","frame","reference_at_utc","due_at_utc","reference_price","predicted_price","outcome","validation_at_issue","model_origin")}|{
+        return {k:r.get(k) for k in ("id","frame","reference_at_utc","due_at_utc","reference_price","predicted_price","outcome","validation_at_issue","model_origin","settlement_status")}|{
             "model_version":display_version,"inputs":{"source":"MEXC closed spot candles","recent_log_returns":list(returns) if valid else [],"lookback":lookback,"news":features.get("news"),"available":valid},
             "calculation":{"formula":"Reference × exp(neural network output + validated news correction)" if neural else f"Reference × exp({scale:g} × mean of last {lookback} log returns + validated news correction)","recomputed_price":expected,"matches_recorded":matches},
             "news_effect":r.get("news_effect"),
@@ -119,7 +119,7 @@ def summarize(data,pair,worker=None):
                       for record in by_verified_at]
     invalid_outcomes = sum(bool(record.get("outcome")) for record in records) - len(settled)
     counts = {status: sum(reviews.get(record.get("id"), {}).get("status") == status
-                          for record in valid) for status in ("accepted", "rejected", "pending")}
+                          for record in valid) for status in ("accepted", "rejected", "pending", "unmeasurable")}
     last_cycle=data.get("cycle_result") or {}
     diagnostic=data.get("model_selection_diagnostics") or {}
     news=data.get("news_intelligence") or {}
