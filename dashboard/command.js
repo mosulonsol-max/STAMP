@@ -160,7 +160,7 @@ function tradePlan(record,quote,validation,performance,now,executionCost){
   return {state:'WAIT',reason:'Waiting for a fresh, timestamped price from the forecast venue.'};
  const error=performance.mean_price_error_pct/100;
  if(!(error>0&&error<1))return {state:'WAIT',reason:'There is insufficient measured price error to set an invalidation level.'};
- if(!executionCost)return {state:'WAIT',reason:'A current depth estimate and a configured venue taker fee are required for a cost-adjusted entry.'};
+ if(!executionCost)return {state:'WAIT',reason:'A current depth estimate and a venue taker fee are required for a cost-adjusted entry.'};
  const entry=executionCost.entry_vwap;
  if(!(target/Math.max(reference,entry)*(1-executionCost.round_trip_fraction)-1>error))
   return {state:'WAIT',reason:'The projected upside after estimated trading costs does not exceed historical price error.'};
@@ -168,7 +168,7 @@ function tradePlan(record,quote,validation,performance,now,executionCost){
  if(quote.value<=invalidation||quote.value>=target)
   return {state:'WAIT',reason:'The observed price already reached the target or breached the invalidation level.'};
  return {state:quote.value>reference||entry>reference?'WAIT FOR ENTRY':'ENTRY WINDOW OPEN',entry:reference,target,invalidation,now:quote.providerMs,due,
-  reason:'Research estimate for '+number(executionCost.size_usdt)+' USDT · estimated round-trip friction '+(100*executionCost.round_trip_fraction).toFixed(3)+'% from current depth and the configured taker fee.'};
+  reason:'Research estimate for '+number(executionCost.size_usdt)+' USDT · estimated round-trip friction '+(100*executionCost.round_trip_fraction).toFixed(3)+'% from current depth and '+(executionCost.fee_source==='venue_public_pair_rate'?'the public pair taker rate.':'the configured taker fee.')};
 }
 const planPanel=element('section','','panel trade-plan');
 planPanel.setAttribute('aria-label','Trade plan');
@@ -402,7 +402,10 @@ async function loadMarket(){if(pending.has('market')||document.hidden)return;con
   const reason=e.name==='AbortError'?'request timed out':e.message;
   set('quoteTime',source+' · '+reason);$('quoteTime').dataset.state='error';
   if(!market){set('quote','—');renderOutput()}
-  marketFeedback(source+' could not refresh '+pair+'. '+(market?'Showing the last received chart.':'Retry or choose Find available venue in Market settings.'),'error');
+  const recovery=market?'Showing the last received chart.':pair==='STAMPUSDT'?
+   'The historical MEXC listing is verified. No current CEX feed is confirmed. Check the Solana contract in DEX Markets.':
+   'Retry or choose Find available venue in Market settings.';
+  marketFeedback(source+' could not refresh '+pair+'. '+recovery,'error');
  }
 }
 async function loadQuote(){if(!market||pending.has('quote')||document.hidden)return;const version=epoch,venue=market.venue;

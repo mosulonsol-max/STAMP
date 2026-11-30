@@ -1,10 +1,11 @@
 """Independent venue microstructure snapshots. Research only, never a trade signal."""
-import datetime as dt,json,math,os
+import datetime as dt,json,math,os,time
+from functools import lru_cache
 from urllib.request import Request,urlopen
 from urllib.parse import urlencode
 from concurrent.futures import ThreadPoolExecutor
-try:from src.multi_asset import symbol, venue_matches_asset
-except ImportError:from multi_asset import symbol, venue_matches_asset
+try:from src.multi_asset import symbol, venue_matches_asset, STAMP_MINT
+except ImportError:from multi_asset import symbol, venue_matches_asset, STAMP_MINT
 
 VENUES=("MEXC","Binance","OKX","Bybit","KuCoin","Gate","Bitget")
 def get(url):
@@ -106,19 +107,37 @@ def execution_cost(depth, size_usdt, fee):
          "entry_vwap":buy/quantity,"exit_vwap_at_observation":sell/quantity,
          "taker_fee_fraction_per_leg":fee,"fee_source":"configured_venue_taker_rate"}
 
-def configured_cost(venue, book_result):
+@lru_cache(maxsize=128)
+def mexc_public_fee(pair, bucket):
+ url="https://api.mexc.com/api/v3/exchangeInfo?"+urlencode({"symbol":pair})
+ markets=get(url)["symbols"]
+ market=next(row for row in markets if row.get("symbol")==pair)
+ if market.get("isSpotTradingAllowed") is not True:
+  raise ValueError("spot_trading_unavailable")
+ if pair=="STAMPUSDT" and market.get("contractAddress")!=STAMP_MINT:
+  raise ValueError("unverified_asset_identity")
+ return float(market["takerCommission"])
+
+def configured_cost(venue, pair, book_result):
  if book_result.get("status")!="ok":return None
  try:
-  size=float(os.getenv("STAMP_RESEARCH_ORDER_SIZE_USDT",""))
-  fee=float(os.getenv("STAMP_TAKER_FEE_BPS_"+venue.upper(),""))/10000
- except ValueError:return None
+  # Nominal research size only. This path never places orders.
+  size=float(os.getenv("STAMP_RESEARCH_ORDER_SIZE_USDT","100"))
+  override=os.getenv("STAMP_TAKER_FEE_BPS_"+venue.upper())
+  if override is not None:
+   fee,source=float(override)/10000,"configured_venue_taker_rate"
+  elif venue=="MEXC":
+   fee,source=mexc_public_fee(pair,int(time.time()//300)),"venue_public_pair_rate"
+  else:return None
+ except (OSError,ValueError,TypeError,KeyError,StopIteration):return None
  if not (math.isfinite(size) and size>0 and 0<=fee<.1):return None
- return execution_cost(book_result["data"],size,fee)
+ estimate=execution_cost(book_result["data"],size,fee)
+ return dict(estimate,fee_source=source) if estimate else None
 
 def microstructure(pair,venue):
  pair=symbol(pair)
  if venue not in VENUES:raise ValueError("unsupported_venue")
  if not venue_matches_asset(pair,venue):raise ValueError("unverified_asset_identity")
  result=collect(venue,pair)
- result["execution_cost"]=configured_cost(venue,result["book"])
+ result["execution_cost"]=configured_cost(venue,pair,result["book"])
  return {"symbol":pair,"venue":venue,"retrieved_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"identity_status":"unverified_cross_venue_asset_identity" if pair not in ("BTCUSDT","ETHUSDT","SOLUSDT") else "major_pair_symbol_match_only","result":result}
