@@ -20,6 +20,9 @@ def settlement_group(record):
  if record.get("settlement_status")=="unmeasurable":return "unmeasurable"
  return "pending"
 
+def valid_bearer(header, secret):
+ return bool(secret) and hmac.compare_digest(header.encode(),("Bearer "+secret).encode())
+
 class Health(BaseHTTPRequestHandler):
  def do_POST(self):
   path=urlsplit(self.path).path
@@ -28,8 +31,7 @@ class Health(BaseHTTPRequestHandler):
    from market_gateway import serve
    import watch_priority
    secret=os.getenv("STAMP_PRIORITY_TOKEN","")
-   supplied=self.headers.get("Authorization","").encode()
-   if not secret or not hmac.compare_digest(supplied,("Bearer "+secret).encode()):
+   if not valid_bearer(self.headers.get("Authorization",""),secret):
     return self.respond(401,{"error":"authorization_required"})
    try:
     length=int(self.headers.get("Content-Length","0"))
@@ -56,6 +58,10 @@ class Health(BaseHTTPRequestHandler):
   except Exception:return self.respond(503,{"error":"telemetry_verification_unavailable"})
  def do_GET(self):
   path=urlsplit(self.path).path
+  if path in ("/research/measurements","/research/audit","/research/diagnostics"):
+   secret=os.getenv("STAMP_WORKER_DIAGNOSTICS_TOKEN") or os.getenv("STAMP_PRIORITY_TOKEN","")
+   if not valid_bearer(self.headers.get("Authorization",""),secret):
+    return self.respond(401,{"error":"authorization_required"})
   if path=="/research/news":
    try:
     from news_intelligence import public_snapshot

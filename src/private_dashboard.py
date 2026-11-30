@@ -347,12 +347,14 @@ def authorized(header):
  except (ValueError,UnicodeError):return False
  return hmac.compare_digest(u.encode(),user.encode()) and hmac.compare_digest(p.encode(),password.encode())
 
+SESSION_TTL=43200
+
 def session_key():
  user=os.getenv("DASHBOARD_USER","")
  password=os.getenv("DASHBOARD_PASSWORD","")
  return hashlib.sha256(("STAMP:session:v1:"+user+"\0"+password).encode()).digest()
 def make_session():
- expiry=int(time.time())+43200
+ expiry=int(time.time())+SESSION_TTL
  nonce=secrets.token_urlsafe(12)
  body=str(expiry)+"."+nonce
  sig=hmac.new(session_key(),body.encode(),hashlib.sha256).hexdigest()
@@ -362,7 +364,8 @@ def session_valid(cookie_header):
  try:
   cookies=dict(part.strip().split("=",1) for part in cookie_header.split(";") if "=" in part)
   expiry,nonce,sig=cookies.get("stamp_session","").split(".",2)
-  if not expiry.isdigit() or int(expiry)<int(time.time()) or int(expiry)>int(time.time())+43200:return False
+  now=int(time.time())
+  if len(expiry)>12 or not expiry.isascii() or not expiry.isdecimal() or not now<int(expiry)<=now+SESSION_TTL:return False
   body=expiry+"."+nonce
   expected=hmac.new(session_key(),body.encode(),hashlib.sha256).hexdigest()
   return bool(os.getenv("DASHBOARD_USER") and os.getenv("DASHBOARD_PASSWORD")) and hmac.compare_digest(sig,expected)
@@ -707,6 +710,8 @@ class Handler(BaseHTTPRequestHandler):
   except OSError:return self.send(503,b"Asset unavailable")
  def do_POST(self):
   path=urlsplit(self.path).path
+  if path in ("/login","/logout") and self.headers.get("Sec-Fetch-Site")=="cross-site":
+   return self.send(403,b"Same-site request required")
   if path=="/logout":
    return self.send(303,b"",extra={"Location":"/","Set-Cookie":"stamp_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"})
   if path=="/api/research/priority":
@@ -748,7 +753,7 @@ class Handler(BaseHTTPRequestHandler):
   trades=parse_qs(urlsplit(self.path).query).get("view")==["trades"]
   preview=parse_qs(urlsplit(self.path).query).get("view")==["preview"]
   if not good:return self.send(401,login_html(True,trades,preview),"text/html; charset=utf-8")
-  return self.send(303,b"",extra={"Location":"/nexus-preview" if preview else "/nexus#tradeTape" if trades else "/","Set-Cookie":"stamp_session="+make_session()+"; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Lax"})
+  return self.send(303,b"",extra={"Location":"/nexus-preview" if preview else "/nexus#tradeTape" if trades else "/","Set-Cookie":"stamp_session="+make_session()+f"; Path=/; Max-Age={SESSION_TTL}; HttpOnly; Secure; SameSite=Lax"})
 def main():
  if not os.getenv("DASHBOARD_USER") or not os.getenv("DASHBOARD_PASSWORD"):raise SystemExit("Refusing to start without dashboard authentication")
  port=int(os.getenv("PORT","10000"))
