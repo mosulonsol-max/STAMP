@@ -6,6 +6,11 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+try:
+    from .coding_agent_actions import dispatch_or_poll
+except ImportError:
+    from coding_agent_actions import dispatch_or_poll
+
 PREFIX = "/api/coding-agents"
 
 
@@ -31,12 +36,14 @@ def forward(handler, path, post=False):
             body = handler.rfile.read(length)
         except ValueError:
             return respond(handler, 400, {"error": "Invalid request size."})
-    elif not post and (suffix == "/capabilities" or re.fullmatch(r"/jobs/[a-f0-9]{32}", suffix)):
+    elif not post and (suffix == "/capabilities" or re.fullmatch(r"/jobs/(?:[a-f0-9]{32}|[1-9][0-9]{0,19})", suffix)):
         body = None
     else:
         return respond(handler, 404, {"error": "Unknown agent endpoint."})
 
     url = os.getenv("STAMP_AGENT_WORKER_URL", "").rstrip("/")
+    if not url:
+        return respond(handler, *dispatch_or_poll(suffix, body, NoRedirect))
     token = os.getenv("STAMP_AGENT_WORKER_TOKEN", "")
     try:
         address = urlsplit(url)
