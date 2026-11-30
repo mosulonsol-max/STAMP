@@ -3,6 +3,7 @@ import gzip,io,json
 import ijson
 from array import array
 from tempfile import TemporaryFile
+from itertools import islice
 
 
 def _json_default(value):
@@ -122,6 +123,13 @@ def read_archive(conn, revision):
     return decode_state(row[0], skip_review=True)
 
 
+def write_batches(cursor, sql, rows, size=8):
+    """Bound the amount of encoded archive data submitted to libpq at once."""
+    rows = iter(rows)
+    while batch := list(islice(rows, size)):
+        cursor.executemany(sql, batch)
+
+
 def write_archive(conn, data):
     revision = conn.execute("""
         UPDATE research_state_compact SET updated_at=clock_timestamp()
@@ -131,7 +139,7 @@ def write_archive(conn, data):
         _encode_archive(data, payload)
         payload.seek(0)
         chunks = iter(lambda: payload.read(ARCHIVE_CHUNK_SIZE), b"")
-        cursor.executemany("""
+        write_batches(cursor, """
             INSERT INTO research_state_chunks(position,revision,payload) VALUES (%s,%s,%b)
             ON CONFLICT (position) DO UPDATE
             SET revision=EXCLUDED.revision,payload=EXCLUDED.payload
@@ -161,7 +169,7 @@ def publish_pair_states(conn,data):
     conn.execute("INSERT INTO research_pair_state(pair,payload) VALUES ('__peer_models__',%b) ON CONFLICT (pair) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()", (encode_state({'records':[], 'peer_models':data.get('peer_models',{}), 'loop_updated_at_utc':data.get('loop_updated_at_utc')}),))
     conn.execute("INSERT INTO research_pair_state(pair,payload) VALUES ('__market_news__',%b) ON CONFLICT (pair) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()", (encode_state({'records':[], 'news_intelligence':data.get('news_intelligence',{}), 'loop_updated_at_utc':data.get('loop_updated_at_utc')}),))
     with conn.cursor() as cursor:
-        cursor.executemany('INSERT INTO research_pair_state (pair,payload) VALUES (%s,%b) ON CONFLICT (pair) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',((pair,encode_state(state)) for pair,state in pair_states(data)))
+        write_batches(cursor, 'INSERT INTO research_pair_state (pair,payload) VALUES (%s,%b) ON CONFLICT (pair) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',((pair,encode_state(state)) for pair,state in pair_states(data)))
 
 def load_pair(pair):
     import os

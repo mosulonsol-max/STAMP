@@ -14,7 +14,7 @@ class ForecastAdaptationTests(unittest.TestCase):
             return {"reference_at_utc": stamp(n), "due_at_utc": stamp(n+1),
                     "reference_price": 100, "predicted_price": 100*math.exp(.02),
                     "features": {"recent_returns": [.02]*20}, "model_version": version,
-                    "outcome": {"actual_price": 100*math.exp(actual)}}
+                    "outcome": {"actual_price": 100*math.exp(actual), "measured_at_utc": stamp(n+1)}}
 
         training = [row(i, -.01) for i in range(60)]
         model, state = advance(training, DEFAULT, {}, stamp(61))
@@ -29,6 +29,19 @@ class ForecastAdaptationTests(unittest.TestCase):
         drift = [row(i, 0, model["version"]) for i in range(82, 102)]
         model, state = advance(training+forward+drift, model, state, stamp(103))
         self.assertEqual((model["version"], state["status"]), ("no_change", "rolled_back_to_baseline"))
+
+    def test_delayed_outcomes_are_excluded_from_training(self):
+        start = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
+        def stamp(n):
+            return (start + dt.timedelta(hours=n)).isoformat()
+        rows = [{"reference_at_utc": stamp(n), "due_at_utc": stamp(n+1),
+                 "reference_price": 100, "predicted_price": 102,
+                 "features": {"recent_returns": [.02]*20},
+                 "outcome": {"actual_price": 99, "measured_at_utc": stamp(70)}}
+                for n in range(60)]
+        model, state = advance(rows, DEFAULT, {}, stamp(80))
+        self.assertIs(model, DEFAULT)
+        self.assertEqual(state["status"], "insufficient_chronological_samples")
 
     def test_shared_model_never_counts_target_as_a_donor(self):
         rows = [{"reference_at_utc": str(n).zfill(2), "reference_price": 100,

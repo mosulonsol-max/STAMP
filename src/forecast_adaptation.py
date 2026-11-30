@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+from datetime import datetime
 
 DEFAULT = {"lookback": 6, "scale": 1.0, "version": "causal_6_return_momentum"}
 BASELINE = {"lookback": 6, "scale": 0.0, "version": "no_change"}
@@ -124,7 +125,16 @@ def advance(rows, incumbent, state, now):
     test = rows[split:]
     # Outcomes used for training must have matured before the first holdout issue.
     cutoff = test[0]["reference_at_utc"]
-    train = [row for row in rows[:split] if row.get("due_at_utc", cutoff) <= cutoff]
+    cutoff_at = datetime.fromisoformat(cutoff)
+    train = []
+    for row in rows[:split]:
+        try:
+            due = datetime.fromisoformat(row["due_at_utc"])
+            measured = datetime.fromisoformat(row["outcome"]["measured_at_utc"])
+            if due <= measured <= cutoff_at:
+                train.append(row)
+        except (KeyError, TypeError, ValueError):
+            continue
     if not train:
         return incumbent, {**report, "status": "insufficient_chronological_samples"}
     candidates = [*CANDIDATES, train_neural(train)] if len(train)>=80 else CANDIDATES
