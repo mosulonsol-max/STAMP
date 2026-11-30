@@ -392,6 +392,7 @@ def cycle(pairs=None):
                 predicted_price=result["predicted_price"],reference_at_utc=result["reference_at_utc"],
                 due_at_utc=result["due_at_utc"],method=result["method"],outcome=None))
             issued.add(rid)
+    del issued
     # Cross-venue microstructure is independently sourced and timestamped.
     # Only major verified-symbol pairs are eligible for cross-venue comparison.
     if os.getenv("STAMP_MULTI_VENUE","1")=="1":

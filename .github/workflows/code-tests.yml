@@ -1,16 +1,18 @@
 name: STAMP code regression tests
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
       - 'src/**'
       - 'api/**'
-      - 'dashboard/private.*'
-      - 'dashboard/market-stream.js'
+      - 'dashboard/**'
       - 'scripts/**'
       - 'tests/**'
       - 'requirements.txt'
       - 'vercel.json'
+      - 'render.yaml'
       - '.github/workflows/code-tests.yml'
   workflow_dispatch:
 permissions:
@@ -29,6 +31,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Verify private dashboard browser JavaScript
         run: node --check dashboard/private.js && node tests/browser_runtime_smoke.cjs
+      - name: Verify command JavaScript and market modules
+        run: node --check dashboard/command.js && node --test tests/test_command_model.cjs tests/market_stream.cjs tests/technical_overlays.cjs
       - name: Run all deterministic Python regression tests
         run: python -m unittest discover -s tests -v
 

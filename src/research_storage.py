@@ -29,7 +29,7 @@ def _decode_archive(source, *, skip_review):
     # and capped so growing archive identifiers cannot accumulate across cycles.
     field_names = {}
     values = {}
-    shared_news = {}
+    shared_metadata = {}
 
     class ArchiveMap(dict):
         __slots__ = ()
@@ -53,7 +53,8 @@ def _decode_archive(source, *, skip_review):
                       and item != ("", "map_key", "autonomous_review"))
         for prefix, event, value in events:
             if skip_review and event == "start_map" and prefix in (
-                "records.item.features.news", "records.item.news_effect"
+                "records.item.features.news", "records.item.news_effect",
+                "records.item.features.neural_model"
             ):
                 builder = ijson.common.ObjectBuilder(map_type=ArchiveMap)
                 builder.event(event, value)
@@ -67,10 +68,10 @@ def _decode_archive(source, *, skip_review):
                 # These saved observations are read-only during reconciliation.
                 # Reusing identical values avoids allocating one metadata object tree per forecast.
                 key = json.dumps(value, sort_keys=True, separators=(",", ":"))
-                if key in shared_news:
-                    value = shared_news[key]
-                elif len(shared_news) < 8192 and len(key) < 1024:
-                    shared_news[key] = value
+                if key in shared_metadata:
+                    value = shared_metadata[key]
+                elif len(shared_metadata) < 8192 and len(key) < (8192 if prefix.endswith(".neural_model") else 1024):
+                    shared_metadata[key] = value
                 yield prefix, "number", value
             elif prefix == "records.item.features.recent_returns" and event == "start_array":
                 returns = array("d")
@@ -154,10 +155,23 @@ def pair_states(data):
         pair=row.get('pair')
         if pair:groups.setdefault(pair,[]).append(row)
     decisions=(data.get('autonomous_review') or {}).get('decisions') or {}
+    pair_maps={key:{} for key in PAIR_MAPS}
+    for key, by_pair in pair_maps.items():
+        for identity,value in (data.get(key) or {}).items():
+            pair,separator,_=identity.partition('|')
+            if separator and pair in groups:
+                by_pair.setdefault(pair,{})[identity]=value
+    retries=set(data.get('retry_pairs') or [])
+    cycle=data.get('cycle_result') or {}
+    processed=set(cycle.get('processed') or [])
+    failed=cycle.get('failed') or {}
+    total=len(data.get('records') or [])
     for pair,records in groups.items():
-        state={key:data.get(key) for key in ('universe','loop_updated_at_utc','checked_at_utc','cycle_result','model_selection_diagnostics','settlement','peer_models')}
-        state.update(records=records,archive_records_total=len(data.get('records') or []),retry_pairs=[pair] if pair in (data.get('retry_pairs') or []) else [])
-        for key in PAIR_MAPS:state[key]={k:v for k,v in (data.get(key) or {}).items() if k.startswith(pair+'|')}
+        state={key:data.get(key) for key in ('universe','loop_updated_at_utc','checked_at_utc','model_selection_diagnostics','settlement','peer_models')}
+        state.update(records=records,archive_records_total=total,retry_pairs=[pair] if pair in retries else [])
+        state['cycle_result']={'at_utc':cycle.get('at_utc'),'processed':[pair] if pair in processed else [],
+                               'failed':{pair:failed[pair]} if pair in failed else {}}
+        for key,by_pair in pair_maps.items():state[key]=by_pair.get(pair,{})
         state['autonomous_review']={key:(data.get('autonomous_review') or {}).get(key) for key in ('checked_at_utc','policy')}
         state['autonomous_review']['decisions']={r['id']:decisions[r['id']] for r in records if r.get('id') in decisions}
         evidence=data.get('venue_evidence') or {}
