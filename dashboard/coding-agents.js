@@ -26,12 +26,13 @@
     }
     const response = await fetch("/api/coding-agents" + path, options);
     const result = await response.json();
+    if (response.status === 401) throw new Error("Your session expired. Copy your draft, then sign in again.");
     if (!response.ok) throw new Error(result.error || "Coding service request failed.");
     return result;
   }
 
   function updateSubmit() {
-    submit.disabled = busy || !available[selector.value];
+    submit.disabled = busy;
     selector.disabled = busy;
   }
 
@@ -61,11 +62,11 @@
     try {
       available = (await request("/capabilities")).agents;
       capabilitiesLoaded = true;
-      status.textContent = Object.values(available).some(Boolean)
-        ? "Choose an agent to work in the STAMP development checkout."
-        : "No agent executables are installed on the coding worker.";
+      if (!busy) status.textContent = available[selector.value]
+        ? "Agent executable detected."
+        : "This agent is unavailable on the coding worker.";
     } catch (error) {
-      status.textContent = error.message;
+      if (!busy) status.textContent = error.message;
     }
     updateSubmit();
   }
@@ -85,6 +86,7 @@
   if (!Recognition) microphone.title = "Speech recognition is unavailable in this browser. Text chat remains available.";
   find("codingSpeak").disabled = !window.speechSynthesis;
   microphone.addEventListener("click", () => {
+    if (busy) return;
     if (recognition) {
       recognition.stop();
       return;
@@ -100,6 +102,7 @@
     };
     listener.onerror = () => { status.textContent = "Voice capture failed. Check microphone access or type your message."; };
     listener.onresult = (event) => {
+      if (busy) return;
       const text = event.results[event.resultIndex][0].transcript;
       prompt.value = (prompt.value + " " + text).trim().slice(0, prompt.maxLength);
       prompt.focus();
@@ -136,18 +139,19 @@
     event.preventDefault();
     const agent = selector.value;
     const message = prompt.value.trim();
-    if (busy || !message || !available[agent]) return;
+    if (busy || !message) return;
     busy = true;
     updateSubmit();
-    prompt.value = "";
+    recognition?.abort();
+    prompt.readOnly = true;
     const history = [...(histories.get(agent) || []), { role: "user", text: message }];
     const name = selector.selectedOptions[0].textContent;
-    append(agent, "You", message);
-    status.textContent = name + " is working…";
-    let accepted = false;
+    status.textContent = "Sending to " + name + "…";
     try {
       const { id } = await request("/jobs", "POST", { agent, history });
-      accepted = true;
+      prompt.value = "";
+      append(agent, "You", message);
+      status.textContent = name + " is working…";
       const { state, reply } = await waitForJob(id);
       append(agent, name, reply);
       status.textContent = state === "completed" ? "Agent finished." : "Agent reported a failure.";
@@ -162,8 +166,8 @@
       }
     } catch (error) {
       status.textContent = error.message;
-      if (!accepted && !prompt.value) prompt.value = message;
     } finally {
+      prompt.readOnly = false;
       busy = false;
       updateSubmit();
     }
