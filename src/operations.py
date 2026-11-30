@@ -1,6 +1,7 @@
 """Persist observed source state and market evidence during the background run."""
 import json
 import pathlib
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 try:
@@ -18,13 +19,22 @@ SOURCE_IDS = ("workflow", "worker", "mexc_ticker", "mexc_candles",
 
 def worker_status():
     request = Request(WORKER_URL, headers={"Accept": "application/json", "User-Agent": "STAMP-operations"})
-    with urlopen(request, timeout=8) as response:
+    try:
+        response = urlopen(request, timeout=8)
+    except HTTPError as exc:
+        if exc.code != 503:
+            exc.close()
+            raise
+        response = exc
+    with response:
         raw = response.read(8193)
     if len(raw) > 8192:
         raise ValueError("oversized_worker_health")
     result = json.loads(raw)
     if not isinstance(result, dict) or not isinstance(result.get("healthy"), bool):
         raise ValueError("invalid_worker_health")
+    if isinstance(response, HTTPError) and result["healthy"]:
+        raise ValueError("conflicting_worker_health")
     return result
 
 
