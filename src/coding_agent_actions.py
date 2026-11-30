@@ -8,8 +8,6 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
 
-from cryptography.fernet import Fernet, InvalidToken
-
 try:
     from .coding_agent_worker import TOOLS, load_job
 except ImportError:
@@ -24,6 +22,10 @@ def dispatch_or_poll(suffix, body, no_redirect):
     key = os.getenv("STAMP_AGENT_ACTIONS_KEY", "")
     if not token or not key:
         return 503, {"error": "GitHub Actions coding is awaiting private credentials."}
+    try:
+        from cryptography.fernet import Fernet, InvalidToken
+    except ImportError:
+        return 503, {"error": "GitHub Actions encryption is unavailable on this deployment."}
     try:
         cipher = Fernet(key.encode())
     except ValueError:
