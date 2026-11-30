@@ -47,7 +47,7 @@ class Workspace:
             "PATH", "HOME", "LANG", "LC_ALL", "USER", "TMPDIR", "VIRTUAL_ENV",
             "OPENAI_API_KEY", "OPENAI_BASE_URL", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
             "OPENROUTER_API_KEY", "OLLAMA_API_BASE", "AIDER_MODEL", "LLM_API_KEY", "LLM_MODEL",
-            "LLM_BASE_URL", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME",
+            "LLM_BASE_URL", "OPENCODE_CONFIG", "OPENCODE_DISABLE_AUTOUPDATE", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME",
         }}
 
     def capabilities(self):
@@ -68,10 +68,13 @@ class Workspace:
 
     def run(self, job_id, agent, prompt):
         state, reply = "failed", "Unable to start the agent."
+        command = list(TOOLS[agent])
+        if agent == "openhands" and self.env.get("LLM_MODEL"):
+            command.insert(1, "--override-with-envs")
         try:
             with tempfile.TemporaryFile() as output:
                 process = subprocess.Popen(
-                    [*TOOLS[agent], prompt], cwd=self.root, env=self.env,
+                    [*command, prompt], cwd=self.root, env=self.env,
                     stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
                     start_new_session=True,
                 )

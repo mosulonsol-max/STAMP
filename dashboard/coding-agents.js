@@ -120,10 +120,10 @@
   });
 
   async function waitForJob(id) {
-    const deadline = Date.now() + 930000;
+    const deadline = Date.now() + 1800000;
     let failures = 0;
     while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await new Promise((resolve) => setTimeout(resolve, 6000));
       try {
         const job = await request("/jobs/" + id);
         failures = 0;

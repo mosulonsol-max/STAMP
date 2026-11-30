@@ -1,0 +1,103 @@
+"""Dispatch and read private coding tasks carried by public GitHub Actions runs."""
+import io
+import json
+import os
+import re
+import zipfile
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+from urllib.request import Request, build_opener
+
+from cryptography.fernet import Fernet, InvalidToken
+
+try:
+    from .coding_agent_worker import TOOLS, load_job
+except ImportError:
+    from coding_agent_worker import TOOLS, load_job
+
+REPO_API = "https://api.github.com/repos/mosulonsol-max/STAMP"
+WORKFLOW = "local-coding-model.yml"
+
+
+def dispatch_or_poll(suffix, body, no_redirect):
+    token = os.getenv("STAMP_AGENT_ACTIONS_TOKEN", "")
+    key = os.getenv("STAMP_AGENT_ACTIONS_KEY", "")
+    if not token or not key:
+        return 503, {"error": "GitHub Actions coding is awaiting private credentials."}
+    try:
+        cipher = Fernet(key.encode())
+    except ValueError:
+        return 503, {"error": "GitHub Actions coding has an invalid encryption key."}
+
+    client = build_opener(no_redirect)
+    headers = {
+        "Authorization": "Bearer " + token,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2026-03-10",
+        "Content-Type": "application/json",
+    }
+
+    def api(path, payload=None):
+        data = json.dumps(payload).encode() if payload is not None else None
+        with client.open(Request(REPO_API + path, data=data, headers=headers), timeout=8) as response:
+            return json.loads(response.read(262144))
+
+    if suffix == "/capabilities":
+        return 200, {"agents": dict.fromkeys(TOOLS, True)}
+
+    if body is not None:
+        try:
+            payload = json.loads(body)
+            if not isinstance(payload, dict):
+                raise ValueError
+            agent, prompt = load_job(payload)
+            encrypted = cipher.encrypt(prompt.encode()).decode()
+            if len(encrypted) > 64000:
+                raise ValueError
+        except ValueError:
+            return 400, {"error": "Conversation is invalid or too large."}
+        try:
+            result = api(f"/actions/workflows/{WORKFLOW}/dispatches", {
+                "ref": "main", "inputs": {"client": agent, "sealed_prompt": encrypted},
+            })
+            return 202, {"id": str(int(result["workflow_run_id"]))}
+        except (OSError, ValueError, KeyError, TypeError):
+            return 503, {"error": "GitHub Actions did not confirm the job. Check workflow access before retrying."}
+
+    run_id = suffix.removeprefix("/jobs/")
+    if not re.fullmatch(r"[1-9][0-9]{0,19}", run_id):
+        return 404, {"error": "Unknown GitHub Actions job."}
+    try:
+        run = api(f"/actions/runs/{run_id}")
+        if run.get("path") != f".github/workflows/{WORKFLOW}" or run.get("event") != "workflow_dispatch":
+            return 404, {"error": "Unknown GitHub Actions coding job."}
+        if run["status"] != "completed":
+            return 200, {"state": "running"}
+        available = api(f"/actions/runs/{run_id}/artifacts?per_page=10")["artifacts"]
+        artifact = next((item for item in available if item["name"] == "stamp-private-reply" and not item["expired"]), None)
+        if artifact is None:
+            return 200, {"state": "failed", "reply": "The GitHub Actions job ended without a reply."}
+        try:
+            with client.open(Request(f"{REPO_API}/actions/artifacts/{int(artifact['id'])}/zip", headers=headers), timeout=8):
+                raise ValueError("Expected a signed download redirect")
+        except HTTPError as error:
+            if error.code != 302:
+                raise
+            location = error.headers["Location"]
+            if urlsplit(location).scheme != "https":
+                raise ValueError("Expected an HTTPS download")
+        # Never forward GitHub credentials to artifact storage.
+        with client.open(location, timeout=8) as response:
+            archive = response.read(2097153)
+        if len(archive) > 2097152:
+            raise ValueError("Archive exceeds limit")
+        with zipfile.ZipFile(io.BytesIO(archive)) as zipped:
+            if zipped.getinfo("stamp-agent-reply.enc").file_size > 262144:
+                raise ValueError("Reply exceeds limit")
+            envelope = zipped.read("stamp-agent-reply.enc")
+        result = json.loads(cipher.decrypt(envelope))
+        if result.get("run_id") != run_id:
+            raise ValueError("Reply belongs to a different job")
+        return 200, {"state": result["state"], "reply": result["reply"]}
+    except (OSError, ValueError, KeyError, InvalidToken, zipfile.BadZipFile):
+        return 503, {"error": "GitHub Actions could not return the encrypted result."}

@@ -2,30 +2,46 @@ name: Local coding model
 
 on:
   workflow_dispatch:
+    inputs:
+      client:
+        type: choice
+        required: false
+        default: model
+        options: [model, opencode, cline, openhands, aider]
+      sealed_prompt:
+        type: string
+        required: false
   pull_request:
     paths:
       - .github/workflows/local-coding-model.yml
+      - src/coding_agent_worker.py
+      - src/coding_agent_actions.py
 
 permissions:
   contents: read
 
 jobs:
   qwen3:
-    name: Qwen3 4B on CPU
+    name: Qwen3 4B / ${{ matrix.client }}
+    strategy:
+      fail-fast: false
+      matrix:
+        client: ${{ fromJSON(inputs.sealed_prompt && format('["{0}"]', inputs.client) || '["model","opencode","cline","openhands","aider"]') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 24
     env:
       OLLAMA_HOST: 127.0.0.1:11434
       OLLAMA_NO_CLOUD: "1"
       OLLAMA_NUM_PARALLEL: "1"
-      OLLAMA_CONTEXT_LENGTH: "4096"
+      OLLAMA_CONTEXT_LENGTH: "8192"
       MODEL: qwen3:4b
+      CLIENT: ${{ matrix.client }}
     steps:
       - name: Install Ollama and start the local API
         shell: bash
         run: |
-          curl --fail --silent --show-error --location --retry 3 https://ollama.com/install.sh --output "$RUNNER_TEMP/ollama-install.sh"
-          bash "$RUNNER_TEMP/ollama-install.sh"
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors "https://ollama.com/install.sh?stamp=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${CLIENT}" --output "$RUNNER_TEMP/ollama-install.sh"
+          OLLAMA_NO_START=1 bash "$RUNNER_TEMP/ollama-install.sh"
           # Start our own instance so the job's CPU and local-only settings apply.
           sudo systemctl stop ollama.service || true
           ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
@@ -40,6 +56,7 @@ jobs:
         run: ollama pull "$MODEL"
 
       - name: Verify coding response and tool calling
+        if: matrix.client == 'model'
         shell: bash
         run: |
           python - <<'PY'
@@ -79,6 +96,7 @@ jobs:
                   "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
               }}],
               "temperature": 0,
+              "max_tokens": 256,
           })
           message = result["choices"][0]["message"]
           assert any(
@@ -88,3 +106,157 @@ jobs:
           ), message
           print("PASS: OpenAI-compatible API returned the expected tool call.")
           PY
+
+      - name: Checkout STAMP
+        if: matrix.client != 'model'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Install agent and configure local Ollama provider
+        if: matrix.client != 'model'
+        shell: bash
+        run: |
+          endpoint="http://$OLLAMA_HOST"
+          npm_home="$RUNNER_TEMP/stamp-npm"
+          export PATH="$npm_home/bin:$PATH"
+          printf '%s\n' "$npm_home/bin" >> "$GITHUB_PATH"
+          case "$CLIENT" in
+            opencode)
+              npm install --global --prefix "$npm_home" opencode-ai@1.19.6
+              config="$RUNNER_TEMP/stamp-opencode.json"
+              python - "$config" "$endpoint" "$MODEL" <<'PY'
+          import json, sys
+          path, endpoint, model = sys.argv[1:]
+          with open(path, "w") as output:
+              json.dump({
+                  "model": f"ollama/{model}",
+                  "permission": "allow",
+                  "provider": {"ollama": {
+                      "npm": "@ai-sdk/openai-compatible",
+                      "name": "Local Ollama",
+                      "options": {"baseURL": endpoint + "/v1"},
+                      "models": {model: {"name": "Qwen3 4B", "limit": {"context": 8192, "output": 2048}}},
+                  }},
+              }, output)
+          PY
+              printf 'OPENCODE_CONFIG=%s\nOPENCODE_DISABLE_AUTOUPDATE=true\n' "$config" >> "$GITHUB_ENV"
+              ;;
+            cline)
+              npm install --global --prefix "$npm_home" cline@3.0.76
+              cline auth -p openai -k ollama -m "$MODEL" -b "$endpoint/v1"
+              ;;
+            openhands)
+              pipx install --python python3.12 openhands==1.16.0
+              pipx inject openhands authlib
+              printf 'LLM_API_KEY=ollama\nLLM_MODEL=openai/%s\nLLM_BASE_URL=%s/v1\n' "$MODEL" "$endpoint" >> "$GITHUB_ENV"
+              ;;
+            aider)
+              pipx install --python python3.12 aider-chat
+              printf 'OLLAMA_API_BASE=%s\nAIDER_MODEL=ollama_chat/%s\n' "$endpoint" "$MODEL" >> "$GITHUB_ENV"
+              ;;
+          esac
+
+      - name: Verify the real agent can edit its STAMP checkout
+        if: matrix.client != 'model' && !inputs.sealed_prompt
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          from src.coding_agent_worker import Workspace
+
+          fixture = Path("stamp_agent_smoke.py")
+          fixture.write_text("def stamp_model_check():\n    return 17\n", encoding="utf-8")
+          workspace = Workspace(Path.cwd())
+          agent = os.environ["CLIENT"]
+          prompt = (
+              "Edit the existing file stamp_agent_smoke.py now. Change the return value "
+              "of stamp_model_check from 17 to 42. Save the file; do not just print code. "
+              "Then summarize your change in one sentence. /no_think"
+          )
+          workspace.run("smoke", agent, prompt)
+          result = workspace.jobs["smoke"]
+          print(result["reply"])
+          assert result["state"] == "completed", result["state"]
+          namespace = {}
+          exec(fixture.read_text(encoding="utf-8"), namespace)
+          assert namespace["stamp_model_check"]() == 42, fixture.read_text(encoding="utf-8")
+          print(f"PASS: {agent} used local Qwen3 and edited the workspace file.")
+          PY
+
+      - name: Open the encrypted request
+        if: inputs.sealed_prompt && matrix.client != 'model'
+        shell: bash
+        env:
+          SEALED_PROMPT: ${{ inputs.sealed_prompt }}
+          STAMP_AGENT_ACTIONS_KEY: ${{ secrets.STAMP_AGENT_ACTIONS_KEY }}
+        run: |
+          python -I -m pip install --quiet cryptography
+          python -I - <<'PY'
+          import os
+          from pathlib import Path
+          from cryptography.fernet import Fernet
+
+          cipher = Fernet(os.environ["STAMP_AGENT_ACTIONS_KEY"].encode())
+          prompt = cipher.decrypt(os.environ["SEALED_PROMPT"].encode(), ttl=1800)
+          Path(os.environ["RUNNER_TEMP"], "stamp-agent-prompt").write_bytes(prompt)
+          PY
+
+      - name: Run the selected agent
+        if: inputs.sealed_prompt && matrix.client != 'model'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          from src.coding_agent_worker import Workspace
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          prompt_path = temp / "stamp-agent-prompt"
+          prompt = prompt_path.read_text(encoding="utf-8")
+          prompt_path.unlink()
+          workspace = Workspace(Path.cwd())
+          workspace.run("task", os.environ["CLIENT"], prompt)
+          result = workspace.jobs["task"]
+          subprocess.run(["git", "add", "-N", "--", "."], capture_output=True)
+          diff = subprocess.run(
+              ["git", "--no-pager", "diff", "--no-ext-diff", "--no-textconv", "HEAD", "--"],
+              capture_output=True,
+          ).stdout[:24000].decode(errors="replace")
+          if diff:
+              result["reply"] += "\n\nGit diff from the job checkout:\n" + diff
+          result["run_id"] = os.environ["GITHUB_RUN_ID"]
+          (temp / "stamp-agent-reply.json").write_text(json.dumps(result), encoding="utf-8")
+          PY
+
+      - name: Seal the result before upload
+        if: inputs.sealed_prompt && matrix.client != 'model'
+        shell: bash
+        env:
+          STAMP_AGENT_ACTIONS_KEY: ${{ secrets.STAMP_AGENT_ACTIONS_KEY }}
+        run: |
+          python -I - <<'PY'
+          import os
+          from pathlib import Path
+          from cryptography.fernet import Fernet
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          result = temp / "stamp-agent-reply.json"
+          cipher = Fernet(os.environ["STAMP_AGENT_ACTIONS_KEY"].encode())
+          (temp / "stamp-agent-reply.enc").write_bytes(cipher.encrypt(result.read_bytes()))
+          result.unlink()
+          PY
+
+      - name: Upload encrypted reply
+        if: inputs.sealed_prompt && matrix.client != 'model'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stamp-private-reply
+          path: ${{ runner.temp }}/stamp-agent-reply.enc
+          retention-days: 1
+          if-no-files-found: error
