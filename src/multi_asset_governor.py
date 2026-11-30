@@ -354,7 +354,8 @@ def cycle(pairs=None):
     checkpoint('models_evaluated')
     news_state=data.setdefault('news_intelligence',{})
     news_state['models']={frame:evaluate_news_model(data['records'],frame) for frame in HORIZONS}
-    issued={r["id"] for r in data["records"]}
+    issuing_pairs=set(pairs)
+    issued={r["id"] for r in data["records"] if r.get("pair") in issuing_pairs}
     processed=[]
     failed={}
     for pair in pairs:
