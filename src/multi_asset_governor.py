@@ -282,30 +282,30 @@ def autonomous_review(data):
     records=data.get("records") or []
     # Audit all records individually; the public audit response samples only 30 problems.
     reviews={}
-    decision_types={}
     for rec in records:
-        rid=rec.get("id")
-        if not rid:continue
-        individual=audit_records([rec])
-        outcome=rec.get("outcome")
-        if not individual["passed"]:
-            status="rejected";reason="integrity_or_chronology_failure"
-        elif not outcome and rec.get("settlement_status")=="unmeasurable":
-            status="unmeasurable";reason="target_candle_missing_after_retries"
-        elif not outcome:
-            status="pending";reason="awaiting_verified_target_candle"
-        else:
-            err=float(outcome["squared_log_error"])
-            baseline=float(outcome["baseline_squared_log_error"])
-            status="accepted" if err<baseline else "rejected"
-            reason="outperformed_no_change_baseline" if status=="accepted" else "did_not_outperform_no_change_baseline"
-        key=(status,reason)
-        if key not in decision_types:
-            decision_types[key]={"status":status,"reason":reason}
-        reviews[rid]=decision_types[key]
-    counts={k:sum(v["status"]==k for v in reviews.values()) for k in ("accepted","rejected","pending","unmeasurable")}
-    data["autonomous_review"]={"counts":counts,"decisions":reviews,"checked_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"policy":"per_forecast_integrity_then_error_vs_no_change; model approval separately requires prospective holdout"}
+        if rid:=rec.get("id"):
+            reviews[rid]=review_record(rec)
+    data["autonomous_review"]=review_summary(reviews.values())|{"decisions":reviews}
     return data
+
+def review_record(rec):
+    outcome=rec.get("outcome")
+    if not audit_records([rec])["passed"]:
+        return {"status":"rejected","reason":"integrity_or_chronology_failure"}
+    if not outcome:
+        if rec.get("settlement_status")=="unmeasurable":
+            return {"status":"unmeasurable","reason":"target_candle_missing_after_retries"}
+        return {"status":"pending","reason":"awaiting_verified_target_candle"}
+    if float(outcome["squared_log_error"])<float(outcome["baseline_squared_log_error"]):
+        return {"status":"accepted","reason":"outperformed_no_change_baseline"}
+    return {"status":"rejected","reason":"did_not_outperform_no_change_baseline"}
+
+def review_summary(decisions=()):
+    counts=dict.fromkeys(("accepted","rejected","pending","unmeasurable"),0)
+    for value in decisions:
+        counts[value["status"]]+=1
+    return {"counts":counts,"checked_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),
+            "policy":"per_forecast_integrity_then_error_vs_no_change; model approval separately requires prospective holdout"}
 
 def cycle(pairs=None):
     import logging,resource
@@ -410,7 +410,6 @@ def cycle(pairs=None):
                     except Exception as exc:multi.setdefault(p,{})[v]={"status":"unavailable","reason":type(exc).__name__}
             data["venue_evidence"]={"retrieved_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"pairs":multi,"used_in_forecast":False,"identity_scope":"major_pairs_only"}
         except Exception as exc:data["venue_evidence_error"]=type(exc).__name__
-    data=autonomous_review(data)
     data["retry_pairs"]=sorted(failed)
     checkpoint('forecasts_issued')
     data["cycle_result"]={"processed":processed,"failed":failed,"at_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
@@ -424,10 +423,12 @@ def cycle(pairs=None):
                 # A newer cycle already committed. Retry from that revision instead
                 # of decoding a second full archive inside a busy worker.
                 raise RuntimeError("archive_revision_changed_retry")
+            data["autonomous_review"]=review_summary()
+            publish_pair_states(conn,data,review=review_record)
             write_archive(conn,data)
-            publish_pair_states(conn,data)
             checkpoint('archive_published')
     else:
+        data=autonomous_review(data)
         PATH.parent.mkdir(parents=True,exist_ok=True)
         temp=PATH.with_suffix(".json.tmp")
         temp.write_text(json.dumps(data,indent=2,allow_nan=False))

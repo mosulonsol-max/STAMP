@@ -17,6 +17,17 @@ class ResearchStorageTests(unittest.TestCase):
   self.assertEqual(list(returns),a['features']['recent_returns'])
   decoded['records'][0]['features']['recent_returns']=list(returns)
   self.assertEqual(decoded,btc)
+ def test_pair_publication_accumulates_review_counts_without_global_decision_map(self):
+  records=[{'id':'a','pair':'BTCUSDT'},{'id':'b','pair':'ETHUSDT'}]
+  state={'records':records,'autonomous_review':{'counts':{'pending':0}}}
+  batches=storage.pair_states(state,review=lambda record:{'status':'pending','reason':record['id']})
+  btc, view=next(batches)
+  self.assertEqual(btc,'BTCUSDT')
+  self.assertEqual(view['autonomous_review']['decisions'],{'a':{'status':'pending','reason':'a'}})
+  self.assertEqual(state['autonomous_review']['counts']['pending'],1)
+  self.assertEqual(next(batches)[0],'ETHUSDT')
+  self.assertEqual(state['autonomous_review']['counts']['pending'],2)
+  self.assertNotIn('decisions',state['autonomous_review'])
  def test_http_pair_read_never_decodes_global_archive(self):
   import os
   c=MagicMock();c.execute.side_effect=[MagicMock(fetchone=lambda:('research_pair_state',)),MagicMock(fetchone=lambda:(storage.encode_state({'records':[]}),))]

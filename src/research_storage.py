@@ -149,7 +149,7 @@ def write_archive(conn, data):
 
 
 PAIR_MAPS=('approvals','learning','feedback','validation','measurement_summary','model_selections','forecast_adaptation','peer_model_overrides')
-def pair_states(data):
+def pair_states(data, *, review=None):
     groups={}
     for row in data.get('records') or []:
         pair=row.get('pair')
@@ -173,17 +173,23 @@ def pair_states(data):
                                'failed':{pair:failed[pair]} if pair in failed else {}}
         for key,by_pair in pair_maps.items():state[key]=by_pair.get(pair,{})
         state['autonomous_review']={key:(data.get('autonomous_review') or {}).get(key) for key in ('checked_at_utc','policy')}
-        state['autonomous_review']['decisions']={r['id']:decisions[r['id']] for r in records if r.get('id') in decisions}
+        if review is None:
+            pair_decisions={r['id']:decisions[r['id']] for r in records if r.get('id') in decisions}
+        else:
+            pair_decisions={r['id']:review(r) for r in records if r.get('id')}
+            for decision in pair_decisions.values():
+                data['autonomous_review']['counts'][decision['status']]+=1
+        state['autonomous_review']['decisions']=pair_decisions
         evidence=data.get('venue_evidence') or {}
         state['venue_evidence']={'retrieved_at_utc':evidence.get('retrieved_at_utc'),'pairs':{pair:evidence.get('pairs',{}).get(pair,{})}}
         yield pair,state
 
-def publish_pair_states(conn,data):
+def publish_pair_states(conn,data, *, review=None):
     conn.execute('CREATE TABLE IF NOT EXISTS research_pair_state (pair TEXT PRIMARY KEY, payload BYTEA NOT NULL, updated_at TIMESTAMPTZ DEFAULT NOW())')
     conn.execute("INSERT INTO research_pair_state(pair,payload) VALUES ('__peer_models__',%b) ON CONFLICT (pair) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()", (encode_state({'records':[], 'peer_models':data.get('peer_models',{}), 'loop_updated_at_utc':data.get('loop_updated_at_utc')}),))
     conn.execute("INSERT INTO research_pair_state(pair,payload) VALUES ('__market_news__',%b) ON CONFLICT (pair) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()", (encode_state({'records':[], 'news_intelligence':data.get('news_intelligence',{}), 'loop_updated_at_utc':data.get('loop_updated_at_utc')}),))
     with conn.cursor() as cursor:
-        write_batches(cursor, 'INSERT INTO research_pair_state (pair,payload) VALUES (%s,%b) ON CONFLICT (pair) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',((pair,encode_state(state)) for pair,state in pair_states(data)))
+        write_batches(cursor, 'INSERT INTO research_pair_state (pair,payload) VALUES (%s,%b) ON CONFLICT (pair) DO UPDATE SET payload=EXCLUDED.payload,updated_at=NOW()',((pair,encode_state(state)) for pair,state in pair_states(data,review=review)))
 
 def load_pair(pair):
     import os
