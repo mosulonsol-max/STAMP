@@ -13,6 +13,13 @@ signal.signal(signal.SIGTERM,stop)
 signal.signal(signal.SIGINT,stop)
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 LAST={"success":None,"attempt":None,"error":None,"cycles":0,"failures":0,"running":False,"discovered":0,"processed":0}
+REVIEW_STATUSES=("accepted","rejected","pending","unmeasurable")
+
+def settlement_group(record):
+ if record.get("outcome"):return "settled"
+ if record.get("settlement_status")=="unmeasurable":return "unmeasurable"
+ return "pending"
+
 class Health(BaseHTTPRequestHandler):
  def do_POST(self):
   path=urlsplit(self.path).path
@@ -97,7 +104,7 @@ class Health(BaseHTTPRequestHandler):
     for rec in records[-200:]:
      outcome=rec.get("outcome") or {}
      decision=decisions.get(rec.get("id")) or {"status":"unreviewed","reason":"no_saved_decision"}
-     rows.append({"id":rec.get("id"),"frame":rec.get("frame"),"reference_at_utc":rec.get("reference_at_utc"),"due_at_utc":rec.get("due_at_utc"),"predicted_price":rec.get("predicted_price"),"reference_price":rec.get("reference_price"),"actual_price":outcome.get("actual_price"),"measured_at_utc":outcome.get("measured_at_utc"),"squared_log_error":outcome.get("squared_log_error"),"baseline_squared_log_error":outcome.get("baseline_squared_log_error"),"decision":decision})
+     rows.append({"id":rec.get("id"),"frame":rec.get("frame"),"reference_at_utc":rec.get("reference_at_utc"),"due_at_utc":rec.get("due_at_utc"),"predicted_price":rec.get("predicted_price"),"reference_price":rec.get("reference_price"),"settlement_status":settlement_group(rec),"actual_price":outcome.get("actual_price"),"measured_at_utc":outcome.get("measured_at_utc"),"squared_log_error":outcome.get("squared_log_error"),"baseline_squared_log_error":outcome.get("baseline_squared_log_error"),"decision":decision})
     return self.respond(200,{"symbol":pair,"total_records":len(records),"recent_measurements":rows,"summary":{k:v for k,v in (archive.get("measurement_summary") or {}).items() if k.startswith(pair+"|")},"archive_updated_at_utc":archive.get("loop_updated_at_utc"),"review_updated_at_utc":(archive.get("autonomous_review") or {}).get("checked_at_utc"),"storage":"postgres" if os.getenv("DATABASE_URL") else "ephemeral_filesystem"})
    except Exception as exc:return self.respond(503,{"error":"measurements_unavailable","reason":type(exc).__name__})
   if path=="/research/audit":
@@ -109,7 +116,7 @@ class Health(BaseHTTPRequestHandler):
     result=audit_records(rows)
     reviews=(archive.get("autonomous_review") or {}).get("decisions") or {}
     pair_reviews=[v for k,v in reviews.items() if k.startswith(pair+"|")]
-    result["autonomous_decisions"]={status:sum(v.get("status")==status for v in pair_reviews) for status in ("accepted","rejected","pending")}
+    result["autonomous_decisions"]={status:sum(v.get("status")==status for v in pair_reviews) for status in REVIEW_STATUSES}
     result["decision_policy"]=(archive.get("autonomous_review") or {}).get("policy")
     result.update({"symbol":pair,"archive_updated_at_utc":archive.get("loop_updated_at_utc"),"storage":"postgres" if os.getenv("DATABASE_URL") else "ephemeral_filesystem","has_records":bool(rows)})
     return self.respond(200,result)
@@ -120,14 +127,16 @@ class Health(BaseHTTPRequestHandler):
    try:
     archive=load_pair(pair)
     rows=[r for r in archive.get("records",[]) if r.get("pair")==pair]
-    settled=[r for r in rows if r.get("outcome")]
+    settled=[r for r in rows if settlement_group(r)=="settled"]
+    pending=sum(settlement_group(r)=="pending" for r in rows)
+    unmeasurable=len(rows)-len(settled)-pending
     selected={k:v for k,v in (archive.get("model_selections") or {}).items() if k.startswith(pair+"|")}
     cycle_result=archive.get("cycle_result") or {}
     failed=(cycle_result.get("failed") or {}).get(pair)
     last_success=LAST.get("success")
     reviews=(archive.get("autonomous_review") or {}).get("decisions") or {}
     pair_reviews=[v for k,v in reviews.items() if k.startswith(pair+"|")]
-    stages={"autonomous_review":{"ok":len(pair_reviews)==len(rows),"decisions":{status:sum(v.get("status")==status for v in pair_reviews) for status in ("accepted","rejected","pending")}},"worker":{"ok":bool(last_success),"last_success_utc":dt.datetime.fromtimestamp(last_success,dt.timezone.utc).isoformat() if last_success else None,"error":LAST.get("error")},"collection":{"ok":pair in (cycle_result.get("processed") or []),"last_cycle_utc":cycle_result.get("at_utc"),"last_failure":failed},"research":{"ok":bool(rows),"records":len(rows)},"forecast":{"ok":bool(rows),"pending":len(rows)-len(settled)},"outcome":{"ok":bool(settled),"settled":len(settled)},"learning":{"ok":bool(settled) and bool([v for k,v in (archive.get("learning") or {}).items() if k.startswith(pair+"|") and v.get("last_outcome_id")]),"evaluations":len(settled)},"model":{"ok":bool(selected),"selected":selected,"note":"research_only; no live-trading approval"}}
+    stages={"autonomous_review":{"ok":len(pair_reviews)==len(rows),"decisions":{status:sum(v.get("status")==status for v in pair_reviews) for status in REVIEW_STATUSES}},"worker":{"ok":bool(last_success),"last_success_utc":dt.datetime.fromtimestamp(last_success,dt.timezone.utc).isoformat() if last_success else None,"error":LAST.get("error")},"collection":{"ok":pair in (cycle_result.get("processed") or []),"last_cycle_utc":cycle_result.get("at_utc"),"last_failure":failed},"research":{"ok":bool(rows),"records":len(rows)},"forecast":{"ok":bool(rows),"pending":pending,"unmeasurable":unmeasurable},"outcome":{"ok":bool(settled),"settled":len(settled)},"learning":{"ok":bool(settled) and bool([v for k,v in (archive.get("learning") or {}).items() if k.startswith(pair+"|") and v.get("last_outcome_id")]),"evaluations":len(settled)},"model":{"ok":bool(selected),"selected":selected,"note":"research_only; no live-trading approval"}}
     return self.respond(200,{"symbol":pair,"checked_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"archive_updated_at_utc":archive.get("loop_updated_at_utc"),"storage":"postgres" if os.getenv("DATABASE_URL") else "ephemeral_filesystem","stages":stages})
    except Exception as exc:return self.respond(503,{"error":"diagnostics_unavailable","reason":type(exc).__name__})
   if path=="/research/loop":
@@ -136,13 +145,17 @@ class Health(BaseHTTPRequestHandler):
    try:
     archive=load_pair(pair)
     records=[r for r in archive.get("records",[]) if r.get("pair")==pair]
-    return self.respond(200,{"symbol":pair,"source":"worker_persistent_research_state","storage":"postgres" if os.getenv("DATABASE_URL") else "ephemeral_filesystem","loop_updated_at_utc":archive.get("loop_updated_at_utc"),"archive_checked_at_utc":archive.get("checked_at_utc"),"records_total":len(records),"settled_total":sum(bool(r.get("outcome")) for r in records),"pending_forecasts":[{"id":r.get("id"),"frame":r.get("frame"),"reference_price":r.get("reference_price"),"predicted_price":r.get("predicted_price"),"reference_at_utc":r.get("reference_at_utc"),"due_at_utc":r.get("due_at_utc"),"model_version":r.get("model_version"),"validation_at_issue":r.get("validation_at_issue")} for r in records if not r.get("outcome")][-40:],"recent_outcomes":[{"id":r.get("id"),"frame":r.get("frame"),"reference_price":r.get("reference_price"),"predicted_price":r.get("predicted_price"),"outcome":r.get("outcome"),"due_at_utc":r.get("due_at_utc")} for r in records if r.get("outcome")][-12:],"learning":{k:v for k,v in archive.get("learning",{}).items() if k.startswith(pair+"|")},"feedback":{k:v for k,v in archive.get("feedback",{}).items() if k.startswith(pair+"|")},"validation":{k:v for k,v in archive.get("validation",{}).items() if k.startswith(pair+"|")},"model_retraining_active":bool([k for k in archive.get("model_selections",{}) if k.startswith(pair+"|")]),"model_selections":{k:v for k,v in archive.get("model_selections",{}).items() if k.startswith(pair+"|")},"venue_evidence":(archive.get("venue_evidence") or {}).get("pairs",{}).get(pair,{}),"measurement_summary":{k:v for k,v in (archive.get("measurement_summary") or {}).items() if k.startswith(pair+"|")},"autonomous_review_counts":{status:sum(v.get("status")==status for k,v in ((archive.get("autonomous_review") or {}).get("decisions") or {}).items() if k.startswith(pair+"|")) for status in ("accepted","rejected","pending")},"review_updated_at_utc":(archive.get("autonomous_review") or {}).get("checked_at_utc"),"venue_evidence_at_utc":(archive.get("venue_evidence") or {}).get("retrieved_at_utc")})
+    return self.respond(200,{"symbol":pair,"source":"worker_persistent_research_state","storage":"postgres" if os.getenv("DATABASE_URL") else "ephemeral_filesystem","loop_updated_at_utc":archive.get("loop_updated_at_utc"),"archive_checked_at_utc":archive.get("checked_at_utc"),"records_total":len(records),"settled_total":sum(settlement_group(r)=="settled" for r in records),"unmeasurable_total":sum(settlement_group(r)=="unmeasurable" for r in records),"pending_forecasts":[{"id":r.get("id"),"frame":r.get("frame"),"reference_price":r.get("reference_price"),"predicted_price":r.get("predicted_price"),"reference_at_utc":r.get("reference_at_utc"),"due_at_utc":r.get("due_at_utc"),"model_version":r.get("model_version"),"validation_at_issue":r.get("validation_at_issue")} for r in records if settlement_group(r)=="pending"][-40:],"recent_outcomes":[{"id":r.get("id"),"frame":r.get("frame"),"reference_price":r.get("reference_price"),"predicted_price":r.get("predicted_price"),"outcome":r.get("outcome"),"due_at_utc":r.get("due_at_utc")} for r in records if r.get("outcome")][-12:],"learning":{k:v for k,v in archive.get("learning",{}).items() if k.startswith(pair+"|")},"feedback":{k:v for k,v in archive.get("feedback",{}).items() if k.startswith(pair+"|")},"validation":{k:v for k,v in archive.get("validation",{}).items() if k.startswith(pair+"|")},"model_retraining_active":bool([k for k in archive.get("model_selections",{}) if k.startswith(pair+"|")]),"model_selections":{k:v for k,v in archive.get("model_selections",{}).items() if k.startswith(pair+"|")},"venue_evidence":(archive.get("venue_evidence") or {}).get("pairs",{}).get(pair,{}),"measurement_summary":{k:v for k,v in (archive.get("measurement_summary") or {}).items() if k.startswith(pair+"|")},"autonomous_review_counts":{status:sum(v.get("status")==status for k,v in ((archive.get("autonomous_review") or {}).get("decisions") or {}).items() if k.startswith(pair+"|")) for status in REVIEW_STATUSES},"review_updated_at_utc":(archive.get("autonomous_review") or {}).get("checked_at_utc"),"venue_evidence_at_utc":(archive.get("venue_evidence") or {}).get("retrieved_at_utc")})
    except Exception as exc:return self.respond(503,{"error":"research_state_unavailable","reason":type(exc).__name__})
-  if path not in ("/healthz","/status"):return self.respond(404,{"error":"not_found"})
-  timestamp=LAST["success"]
-  fresh=timestamp is not None and time.time()-timestamp<max(3600,int(os.environ.get("STAMP_WORKER_INTERVAL_SECONDS","1800"))*3)
-  payload={"healthy":fresh,"running":LAST["running"],"cycles":LAST["cycles"],"consecutive_failures":LAST["failures"],"last_attempt_utc":dt.datetime.fromtimestamp(LAST["attempt"],dt.timezone.utc).isoformat() if LAST["attempt"] else None,"last_cycle_utc":dt.datetime.fromtimestamp(timestamp,dt.timezone.utc).isoformat() if timestamp else None,"error":LAST["error"],"discovered":LAST["discovered"],"processed":LAST["processed"],"storage":"postgres" if os.getenv("DATABASE_URL") else "ephemeral_filesystem"}
-  return self.respond(200 if self.path=="/healthz" else (200 if fresh else 503),payload)
+  if path=="/healthz":return self.respond(200,{"alive":True})
+  if path not in ("/readyz","/status"):return self.respond(404,{"error":"not_found"})
+  state=LAST.copy()
+  timestamp=state["success"]
+  age=time.time()-timestamp if timestamp is not None else None
+  max_age=max(3600,int(os.environ.get("STAMP_WORKER_INTERVAL_SECONDS","1800"))*3)
+  fresh=age is not None and 0<=age<max_age
+  payload={"healthy":fresh,"last_cycle_age_seconds":round(age) if age is not None else None,"max_cycle_age_seconds":max_age,"running":state["running"],"cycles":state["cycles"],"consecutive_failures":state["failures"],"last_attempt_utc":dt.datetime.fromtimestamp(state["attempt"],dt.timezone.utc).isoformat() if state["attempt"] else None,"last_cycle_utc":dt.datetime.fromtimestamp(timestamp,dt.timezone.utc).isoformat() if timestamp else None,"error":state["error"],"discovered":state["discovered"],"processed":state["processed"],"storage":"postgres" if os.getenv("DATABASE_URL") else "ephemeral_filesystem"}
+  return self.respond(200 if fresh else 503,payload)
  def respond(self,code,data):
   body=json.dumps(data).encode()
   self.send_response(code);self.send_header("Content-Type","application/json");self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
