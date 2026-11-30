@@ -197,6 +197,21 @@ def reconcile(data,now=None):
                 diagnostics["failed_groups"]+=1
                 continue
             indexed={int(c["t"]):c for c in rows}
+            step=HORIZONS[frame]
+            targets=[int(dt.datetime.fromisoformat(rec["due_at_utc"]).timestamp()*1000)-step
+                     for rec in due_groups[(pair,frame)]]
+            oldest=min(indexed,default=int(now.timestamp()*1000)-500*step)
+            old_targets=[target for target in targets if target not in indexed
+                         and target<oldest]
+            if old_targets:
+                start=min(old_targets)
+                end=min(start+499*step,int(now.timestamp()*1000)-step)
+                try:
+                    historical=candles(pair,{"1h":"60m"}.get(frame,frame),500,timeout=4,window=(start,end))
+                    indexed.update((int(c["t"]),c) for c in historical)
+                    diagnostics["historical_windows"]=diagnostics.get("historical_windows",0)+1
+                except (OSError,ValueError,TimeoutError):
+                    diagnostics["failed_historical_windows"]=diagnostics.get("failed_historical_windows",0)+1
             for rec in due_groups[(pair,frame)]:
                 due=dt.datetime.fromisoformat(rec["due_at_utc"])
                 prev=indexed.get(int(due.timestamp()*1000)-HORIZONS[frame])

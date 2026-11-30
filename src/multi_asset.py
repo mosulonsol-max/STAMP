@@ -103,10 +103,13 @@ def dashboard_universe():
     with _CATALOG_LOCK:_CATALOG.update(at=time.monotonic(),value=result)
     return result
 
-def candles(pair,interval="60m",limit=300,timeout=12):
+def candles(pair,interval="60m",limit=300,timeout=12,*,window=None):
     pair=symbol(pair)
     if interval not in INTERVALS:raise ValueError("invalid_interval")
-    raw=fetch("klines",{"symbol":pair,"interval":interval,"limit":min(500,max(60,int(limit)))},timeout=timeout)
+    params={"symbol":pair,"interval":interval,"limit":min(500,max(60,int(limit)))}
+    if window is not None:
+        params.update(startTime=window[0],endTime=window[1])
+    raw=fetch("klines",params,timeout=timeout)
     if not isinstance(raw,list):raise OSError("invalid_mexc_candles")
     points=[]
     for row in raw:
