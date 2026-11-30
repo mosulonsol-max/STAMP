@@ -10,6 +10,11 @@ INTERVALS={"1m","5m","15m","30m","60m","4h","1d"}
 VENUES=("MEXC","Binance","OKX","Bybit","KuCoin","Gate","Bitget")
 _CATALOG={"at":0.0,"value":None}
 _CATALOG_LOCK=threading.Lock()
+def venue_matches_asset(pair, venue):
+    # STAMP's legacy CEX research series is MEXC; other same-symbol
+    # listings need independent contract and network evidence.
+    return pair != "STAMPUSDT" or venue == "MEXC"
+
 def public_json(url, timeout=6, limit=20000000):
     req=Request(url,headers={"Accept":"application/json","User-Agent":"STAMP-Research/1.0"})
     with urlopen(req,timeout=timeout) as res:raw=res.read(limit+1)
@@ -298,7 +303,10 @@ def snapshot(pair,preferred=None):
     with _CATALOG_LOCK:catalog=_CATALOG["value"]
     candidates=(catalog.get("venues",{}).get(pair,[]) if catalog else list(VENUES))
     if not candidates:candidates=list(VENUES)
+    if preferred and not venue_matches_asset(pair,preferred):raise ValueError("unverified_asset_identity")
     if preferred:candidates=[preferred]
+    candidates=[v for v in candidates if venue_matches_asset(pair,v)]
+    if not candidates:raise OSError("verified_stamp_listing_unavailable")
     # A venue's actual response, not a catalog entry alone, establishes availability.
     def probe(name):
         try:
@@ -324,8 +332,7 @@ def snapshot(pair,preferred=None):
     now_ms=dt.datetime.now(dt.timezone.utc).timestamp()*1000
     verified=pair in {"BTCUSDT","ETHUSDT","SOLUSDT"}
     # STAMP symbols can refer to different assets. Keep its established listing.
-    comparable=available if pair!="STAMPUSDT" or preferred else [v for v in available if v=="MEXC"]
-    if not comparable:raise OSError("verified_stamp_listing_unavailable")
+    comparable=available
     with ThreadPoolExecutor(max_workers=len(comparable)) as pool:
         hourly=dict(zip(comparable,pool.map(lambda name:read_frame(name,"1h"),comparable)))
 
@@ -358,6 +365,7 @@ def snapshot(pair,preferred=None):
 def quote_snapshot(pair,venue):
     pair=symbol(pair)
     if venue not in VENUES:raise ValueError("unsupported_venue")
+    if not venue_matches_asset(pair,venue):raise ValueError("unverified_asset_identity")
     ticker=venue_ticker(venue,pair)
     value=float(ticker["lastPrice"])
     if ticker.get("symbol")!=pair or not math.isfinite(value) or value<=0:raise ValueError("invalid_venue_quote")
@@ -382,6 +390,7 @@ def venue_comparison(pair):
     }
     def query(item):
         name,(url,extract)=item
+        if not venue_matches_asset(pair,name):return name,{"status":"unverified_identity","reason":"contract_match_required"}
         try:
             req=Request(url,headers={"Accept":"application/json","User-Agent":"STAMP-Research/1.0"})
             with urlopen(req,timeout=5) as res:raw=res.read(150001)

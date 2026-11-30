@@ -3,8 +3,8 @@ import datetime as dt,json,math
 from urllib.request import Request,urlopen
 from urllib.parse import urlencode
 from concurrent.futures import ThreadPoolExecutor
-try:from src.multi_asset import symbol
-except ImportError:from multi_asset import symbol
+try:from src.multi_asset import symbol, venue_matches_asset
+except ImportError:from multi_asset import symbol, venue_matches_asset
 
 VENUES=("MEXC","Binance","OKX","Bybit","KuCoin","Gate","Bitget")
 def get(url):
@@ -90,4 +90,5 @@ def collect(venue,pair):
 def microstructure(pair,venue):
  pair=symbol(pair)
  if venue not in VENUES:raise ValueError("unsupported_venue")
+ if not venue_matches_asset(pair,venue):raise ValueError("unverified_asset_identity")
  return {"symbol":pair,"venue":venue,"retrieved_at_utc":dt.datetime.now(dt.timezone.utc).isoformat(),"identity_status":"unverified_cross_venue_asset_identity" if pair not in ("BTCUSDT","ETHUSDT","SOLUSDT") else "major_pair_symbol_match_only","result":collect(venue,pair)}

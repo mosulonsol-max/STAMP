@@ -8,9 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
 try:
-    from src.multi_asset import fetch, symbol
+    from src.multi_asset import fetch, symbol, venue_matches_asset
 except ImportError:
-    from multi_asset import fetch, symbol
+    from multi_asset import fetch, symbol, venue_matches_asset
 
 STAMP = "STAMPUSDT"
 MINT = "EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc"
@@ -164,6 +164,7 @@ def multi_venue_trade_samples(pair,time_bucket):
     with _CATALOG_LOCK:catalog=_CATALOG["value"]
     available=set(catalog.get("venues",{}).get(pair,VENUES) if catalog else VENUES)
     def sample(venue):
+        if not venue_matches_asset(pair,venue):return venue,{"status":"unverified_identity","sample_count":0,"events":[]}
         if venue not in available:return venue,{"status":"unlisted","sample_count":0,"events":[]}
         observed=utc()
         try:return venue,trade_sample(venue_trade_rows(venue,pair),pair,observed,venue)

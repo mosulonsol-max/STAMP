@@ -33,11 +33,12 @@ def fetch_gateway(kind,pair='',venue=''):
     if kind not in ('snapshot','quote','universe','trades'):raise ValueError('unknown_market_operation')
     if kind!='universe':pair=assets.symbol(pair)
     if venue and venue not in assets.VENUES:raise ValueError('unsupported_venue')
+    if venue and not assets.venue_matches_asset(pair,venue):raise ValueError('unverified_asset_identity')
     url='https://stamp-autonomous-worker.onrender.com/market/'+kind+'?'+urlencode({'symbol':pair,'venue':venue})
     with urlopen(Request(url,headers={'Accept':'application/json','User-Agent':'STAMP-Market-Gateway'}),timeout=8) as response:raw=response.read(2000001)
     if len(raw)>2000000:raise ValueError('oversized_market_response')
     result=json.loads(raw)
-    if kind!='universe' and (result.get('symbol')!=pair or venue and result.get('venue')!=venue):raise ValueError('market_source_mismatch')
+    if kind!='universe' and (result.get('symbol')!=pair or not assets.venue_matches_asset(pair,result.get('venue')) or venue and result.get('venue')!=venue):raise ValueError('market_source_mismatch')
     result['transport']='worker_gateway'
     return result
 
@@ -63,5 +64,8 @@ def catalog():
             if assets.ALLOWED.fullmatch(pair):venues[pair]=sorted(set(venues.get(pair,[]))|set(listed))
         for name,status in result.get('sources',{}).items():
             if name not in sources or status.get('status')=='ok':sources[name]=status
+    if 'STAMPUSDT' in venues:
+        venues['STAMPUSDT']=[venue for venue in venues['STAMPUSDT'] if assets.venue_matches_asset('STAMPUSDT',venue)]
+        if not venues['STAMPUSDT']:del venues['STAMPUSDT']
     if not venues:raise OSError('empty_catalog')
     return {'pairs':sorted(venues),'count':len(venues),'venues':venues,'sources':sources,'source':'connected USDT exchange listings','retrieved_at_utc':dt.datetime.now(dt.timezone.utc).isoformat()}
