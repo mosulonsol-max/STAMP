@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>STAMP NEXUS · Observatory</title><script src="/assets/chart.js" defer></script><script src="/assets/command-model.js?v=forecast-audit-1" defer></script><script src="/assets/market-stream.js?v=chart-live-1" defer></script><link rel="stylesheet" href="/assets/spine-preview.css?v=network-routes-1"><script src="/assets/spine-preview.js?v=network-routes-1" defer></script><script src="/assets/command.js?v=forecast-audit-1" defer></script></head>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>STAMP NEXUS · Observatory</title><script src="/assets/chart.js" defer></script><script src="/assets/command-model.js?v=forecast-audit-1" defer></script><script src="/assets/market-stream.js?v=chart-live-1" defer></script><link rel="stylesheet" href="/assets/spine-preview.css?v=network-routes-1"><script src="/assets/spine-preview.js?v=network-routes-1" defer></script><script src="/assets/command.js?v=forecast-audit-1" defer></script><link rel="stylesheet" href="/assets/coding-agents.css"><script src="/assets/coding-agents.js" defer></script></head>
 <body class="nexus-preview">
 <a href="#marketWorkspace" class="skip-link">Skip to market workspace</a>
 <header class="workspace-rail">
@@ -9,8 +9,27 @@
   <a href="#tradeTape">Trade tape</a><a href="#newsIntelligence">News</a>
   <a href="#worldTitle">Sessions</a><a href="#forecastHistory">Forecast history</a>
  </nav>
+ <button id="openCodingAgents" type="button" class="quiet">Coding agents</button>
  <button id="signout" type="button" class="quiet">Sign out</button>
 </header>
+<dialog id="codingAgents" aria-labelledby="codingAgentsTitle">
+ <form method="dialog" class="agent-heading"><h2 id="codingAgentsTitle">Coding agents</h2><button aria-label="Close coding agents">Close</button></form>
+ <div class="agent-options">
+  <label>Agent <select id="codingAgent">
+   <option value="opencode">OpenCode</option><option value="cline">Cline</option>
+   <option value="openhands">OpenHands</option><option value="aider">Aider</option>
+  </select></label>
+  <label>Voice <select id="codingVoiceLanguage"><option value="ar-IQ">العربية</option><option value="en-US">English</option></select></label>
+  <label><input id="codingSpeak" type="checkbox"> Read replies aloud</label>
+ </div>
+ <p id="codingStatus" role="status"></p>
+ <div id="codingTranscript" role="log" aria-label="Coding conversation" tabindex="0"></div>
+ <form id="codingPromptForm">
+  <label for="codingPrompt">Message</label>
+  <textarea id="codingPrompt" rows="3" maxlength="4000" dir="auto" required placeholder="Ask about the code or request a change…"></textarea>
+  <div class="agent-actions"><button id="codingMic" type="button" aria-pressed="false">Microphone</button><button id="codingSubmit" type="submit" disabled>Send</button></div>
+ </form>
+</dialog>
 <canvas id="graphRoutes" aria-hidden="true"></canvas>
 <main>
 <header class="workspace-heading">
