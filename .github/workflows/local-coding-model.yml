@@ -134,10 +134,11 @@ jobs:
               ;;
             cline)
               npm install --global --prefix "$npm_home" cline@3.0.76
-              cline auth -p ollama -m "$MODEL" -b "$endpoint"
+              cline auth -p openai -k ollama -m "$MODEL" -b "$endpoint/v1"
               ;;
             openhands)
               pipx install --python python3.12 openhands==1.16.0
+              pipx inject openhands authlib
               printf 'LLM_API_KEY=ollama\nLLM_MODEL=openai/%s\nLLM_BASE_URL=%s/v1\n' "$MODEL" "$endpoint" >> "$GITHUB_ENV"
               ;;
             aider)
