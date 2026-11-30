@@ -311,12 +311,13 @@ let chartView='';function renderChart(){initChart();const rows=market?.candles?.
  series.setData(bars);const r=activeRecord(),ref=Date.parse(r?.reference_at_utc)/1000,due=Date.parse(r?.due_at_utc)/1000;
  const points=r&&Number.isFinite(ref)&&Number.isFinite(due)&&due>ref?[{time:ref,value:r.reference_price},{time:due,value:r.predicted_price}]:[];forecastArrowPoints=points;
  const interval=r?.historical_range;
+ const coverage=r?.venue==='MEXC'?engine?.target_rates?.[r.frame]?.[r.model_version]?.interval_coverage:null;
  forecastInterval=points.length&&r.calculation?.matches_recorded===true&&interval?.samples>=30&&
   Number.isFinite(interval.lower)&&Number.isFinite(interval.upper)&&interval.lower>0&&interval.upper>=interval.lower?interval:null;
  predicted.setData(points);actualLine.setData(points.length&&r?.outcome?[{time:ref,value:r.reference_price},{time:due,value:r.outcome.actual_price}]:[]);
  const key=pair+'|'+frame+'|'+(r?.id||'none')+'|'+String(!!bars.length);if(chartView!==key){const range=Model.chartRange(bars,r,frame,!!selected);if(range){chart.timeScale().setVisibleRange(range);chartView=key}}
  set('chartTitle',pair.replace('USDT',' / USDT')+' · '+(market?.venue||r?.venue||'—')+' · '+frame);
- set('chartStatus',bars.length?'Candles: '+market.source+' · fetched '+utc(market.retrieved_at_utc)+'. Last candle may be forming; forecasts use closed candles only. '+(r?'Forecast '+(r.venue||'MEXC')+' · issued '+utc(r.reference_at_utc)+' · target '+utc(r.due_at_utc):'No upcoming forecast from fresh candles.')+(forecastInterval?' Blue range: '+price(forecastInterval.lower)+' – '+price(forecastInterval.upper)+' USDT · historical 10th–90th percentiles from '+forecastInterval.samples+' earlier outcomes.':'')+(selected&&bars[0].time>due?' Historical result predates the candle window.':''):'Current candles unavailable. '+(r?'The saved reference and target are drawn.':'No forecast can be plotted until data arrives.'));
+ set('chartStatus',bars.length?'Candles: '+market.source+' · fetched '+utc(market.retrieved_at_utc)+'. Last candle may be forming; forecasts use closed candles only. '+(r?'Forecast '+(r.venue||'MEXC')+' · issued '+utc(r.reference_at_utc)+' · target '+utc(r.due_at_utc):'No upcoming forecast from fresh candles.')+(forecastInterval?' Blue range: '+price(forecastInterval.lower)+' – '+price(forecastInterval.upper)+' USDT · historical 10th–90th percentiles from '+forecastInterval.samples+' earlier outcomes. '+(coverage?.rate==null?'Coverage: insufficient later outcomes ('+(coverage?.samples||0)+'/30).':'Observed coverage: '+(100*coverage.rate).toFixed(1)+'% ('+coverage.hits+'/'+coverage.samples+' later outcomes).'):'')+(selected&&bars[0].time>due?' Historical result predates the candle window.':''):'Current candles unavailable. '+(r?'The saved reference and target are drawn.':'No forecast can be plotted until data arrives.'));
 }
 let quoteStream=null,streamSymbol=null;
 function syncQuoteStream(){

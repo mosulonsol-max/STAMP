@@ -20,10 +20,14 @@ def forecast_model_key(record):
 def empirical_range(record, outcomes):
     """Estimate a central residual range from outcomes available at issuance."""
     issued = dt.datetime.fromisoformat(record["reference_at_utc"])
-    known = [row for row in outcomes
-             if dt.datetime.fromisoformat(row["reference_at_utc"]) < issued
-             and dt.datetime.fromisoformat(row["due_at_utc"]) <= issued
-             and dt.datetime.fromisoformat(row["outcome"]["measured_at_utc"]) <= issued][-100:]
+    known = []
+    for row in reversed(outcomes):
+        if (dt.datetime.fromisoformat(row["reference_at_utc"]) < issued
+            and dt.datetime.fromisoformat(row["due_at_utc"]) <= issued
+            and dt.datetime.fromisoformat(row["outcome"]["measured_at_utc"]) <= issued):
+            known.append(row)
+            if len(known) == 100:
+                break
     if len(known) < 30:
         return None
     residuals = sorted(math.log(float(row["outcome"]["actual_price"])) -
@@ -109,7 +113,19 @@ def summarize(data,pair,worker=None):
                             for actual, _, reference in actual_and_forecast)
             baseline = sum(row["outcome"]["baseline_squared_log_error"] for row in sample)
             model_error = sum(row["outcome"]["squared_log_error"] for row in sample)
-            target_rates[frame][model] = {"direction_accuracy": correct / len(sample),
+            interval_samples = interval_hits = 0
+            for offset, record in enumerate(sample, start=len(outcomes)-len(sample)):
+                band = empirical_range(record, outcomes[:offset])
+                if band is not None:
+                    actual = float(record["outcome"]["actual_price"])
+                    interval_samples += 1
+                    interval_hits += ((band["lower"] <= actual or math.isclose(band["lower"], actual))
+                                      and (actual <= band["upper"] or math.isclose(band["upper"], actual)))
+            target_rates[frame][model] = {
+                                         "interval_coverage":{"nominal": .8, "hits": interval_hits,
+                                             "samples": interval_samples,
+                                             "rate": interval_hits / interval_samples if interval_samples >= 30 else None},
+                                         "direction_accuracy": correct / len(sample),
                                          "flat_target_rate":flat_hits / len(sample) if len(sample)>=30 else None,
                                          "skill_vs_flat":1-model_error/baseline if baseline>0 and len(sample)>=30 else None, "mean_price_error_pct": mean_error,"hits": hits, "samples": len(sample),
                                          "rate": hits / len(sample) if len(sample) >= 30 else None}

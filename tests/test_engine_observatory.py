@@ -48,6 +48,19 @@ class EngineObservatoryTests(unittest.TestCase):
   self.assertEqual({key:rate[key] for key in ('hits','samples','rate')},{'hits':21,'samples':30,'rate':.7})
   self.assertEqual(rate['direction_accuracy'],.7)
   self.assertEqual(result['scene_outcomes'][-1]['id'],'29')
+ def test_interval_coverage_excludes_outcomes_unavailable_when_issued(self):
+  import datetime as dt
+  start=dt.datetime(2026,11,1,tzinfo=dt.timezone.utc)
+  rows=[]
+  for i in range(65):
+   at=start+dt.timedelta(hours=i)
+   due=at+dt.timedelta(hours=1)
+   measured=due+dt.timedelta(days=3) if i==0 else due
+   rows.append(self.record(id=str(i),reference_at_utc=at.isoformat(),due_at_utc=due.isoformat(),
+       predicted_price=100,outcome={'actual_price':100,'measured_at_utc':measured.isoformat(),
+         'squared_log_error':0,'baseline_squared_log_error':0}))
+  rates=summarize({'records':rows},'BTCUSDT')['target_rates']['1h']['causal_6_return_momentum']
+  self.assertEqual(rates['interval_coverage'],{'hits':34,'samples':34,'nominal':.8,'rate':1.})
  def test_empty_archive_has_no_synthetic_forecast(self):
   result=summarize({},'STAMPUSDT')
   self.assertEqual(result['latest'],{})
