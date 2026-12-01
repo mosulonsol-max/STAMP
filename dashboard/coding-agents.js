@@ -22,6 +22,7 @@
   const pendingKey = "stamp.coding-chat.pending.v1";
   let pending;
   let pendingHistory;
+  let pendingDraft;
   const waitLimit = 30 * 60 * 1000;
 
   try {
@@ -31,6 +32,7 @@
         && Date.now() - job.created < 86400000) {
       pending = job;
       pendingHistory = job.history;
+      pendingDraft = typeof job.draft === "string" ? job.draft : job.history?.at(-1)?.text;
     }
   } catch {
     // The conversation still works in this tab when storage is unavailable.
@@ -76,14 +78,15 @@
 
   remember.addEventListener("change", () => {
     saveChats();
-    if (!remember.checked && pending?.history) {
-      const { id, agent, created } = pending;
-      setPending({ id, agent, created });
+    if (!remember.checked && pending) {
+      const { id, agent, created, developmentArea } = pending;
+      setPending({ id, agent, created, developmentArea });
     }
   });
   clear.addEventListener("click", () => {
     setPending(undefined);
     pendingHistory = undefined;
+    pendingDraft = undefined;
     histories.clear();
     messages.clear();
     saveChats();
@@ -306,11 +309,10 @@
   });
 
   function releasePending(restoreDraft) {
-    if (restoreDraft && !prompt.value && pendingHistory?.length) {
-      prompt.value = pendingHistory.at(-1).text;
-    }
+    if (restoreDraft && !prompt.value && pendingDraft) prompt.value = pendingDraft;
     setPending(undefined);
     pendingHistory = undefined;
+    pendingDraft = undefined;
     checking = false;
     updateSubmit();
   }
@@ -322,9 +324,9 @@
   });
   check.addEventListener("click", resumePending);
 
-  async function waitForJob({ id, created, agent }) {
+  async function waitForJob({ id, created, agent, developmentArea }) {
     const deadline = created + waitLimit;
-    const name = selector.selectedOptions[0].textContent;
+    const name = developmentArea ? "Development · " + developmentArea : selector.selectedOptions[0].textContent;
     let failures = 0;
     while (pending?.id === id && Date.now() < deadline) {
       try {
@@ -343,7 +345,7 @@
       await new Promise((resolve) => setTimeout(resolve, 6000));
     }
     if (pending?.id === id) {
-      return { state: "failed", reply: agent === "qwen"
+      return { state: "failed", reply: agent === "qwen" && !developmentArea
         ? "The reply did not arrive within 30 minutes."
         : "The reply did not arrive within 30 minutes. Check the job checkout for partial changes." };
     }
@@ -351,10 +353,10 @@
 
   async function resumePending() {
     if (!pending || busy || checking) return;
-    const { id, agent } = pending;
+    const { id, agent, developmentArea } = pending;
     selector.value = agent;
     renderTranscript();
-    const name = selector.selectedOptions[0].textContent;
+    const name = developmentArea ? "Development · " + developmentArea : selector.selectedOptions[0].textContent;
     checking = true;
     updateSubmit();
     status.textContent = "Checking " + name + " for a reply…";
@@ -363,7 +365,7 @@
       if (!result || pending?.id !== id) return;
       const { state, reply } = result;
       append(agent, name, reply);
-      if (state === "completed" && pendingHistory) {
+      if (state === "completed" && pendingHistory && !developmentArea) {
         histories.set(agent, [...pendingHistory, { role: "assistant", text: reply.slice(-6000) }].slice(-8));
       }
       saveChats();
@@ -405,6 +407,7 @@
       return;
     }
     if (pending) return;
+    const draft = message;
     const development = message.match(/^\/develop\s+(engine|api|dashboard|validation)\s+([\s\S]+)$/i);
     const developmentArea = development?.[1].toLowerCase();
     if (developmentArea) {
@@ -433,15 +436,19 @@
       ? [{ role: "user", text: message }]
       : [...(histories.get(agent) || []), { role: "user", text: message }];
     const name = selector.selectedOptions[0].textContent;
-    status.textContent = "Sending to " + name + "…";
+    status.textContent = developmentArea ? "Sending development task for " + developmentArea + "…" : "Sending to " + name + "…";
     try {
       const context = developmentArea ? undefined : await chatContext(agent);
       const { id } = await request("/jobs", "POST", { agent, history, context, development_area: developmentArea });
       prompt.value = "";
       if (agent === "qwen" && !developmentArea) fileInput.value = "";
-      setPending({ id, agent, created: Date.now(), ...(remember.checked ? { history } : {}) });
+      setPending({
+        id, agent, created: Date.now(), developmentArea,
+        ...(remember.checked ? { history, draft } : {}),
+      });
       pendingHistory = history;
-      append(agent, "You", message);
+      pendingDraft = draft;
+      append(agent, "You", draft);
       saveChats();
     } catch (error) {
       status.textContent = error.message;
