@@ -6,6 +6,9 @@ on:
       verify_mirror:
         type: boolean
         default: false
+      study_project:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       client:
@@ -16,13 +19,6 @@ on:
       sealed_prompt:
         type: string
         required: false
-  pull_request:
-    paths:
-      - .github/workflows/local-coding-model.yml
-      - src/coding_agent_worker.py
-      - src/coding_agent_actions.py
-      - src/qwen_market_tools.py
-
 permissions:
   contents: read
 
@@ -32,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        client: ${{ fromJSON(inputs.verify_mirror && '["model"]' || inputs.sealed_prompt && format('["{0}"]', inputs.client) || '["model","opencode","cline","openhands","aider"]') }}
+        client: ${{ fromJSON((inputs.verify_mirror || inputs.study_project) && '["model"]' || inputs.sealed_prompt && format('["{0}"]', inputs.client) || '["model","opencode","cline","openhands","aider"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
@@ -84,7 +80,7 @@ jobs:
           ollama create "$MODEL" -f "$RUNNER_TEMP/stamp-modelfile"
 
       - name: Verify coding response and tool calling
-        if: matrix.client == 'model'
+        if: matrix.client == 'model' && !inputs.study_project
         shell: bash
         run: |
           python - <<'PY'
@@ -134,6 +130,19 @@ jobs:
           print("PASS: OpenAI-compatible API returned the expected tool call.")
           PY
 
+      - name: Study the verified STAMP checkout with Qwen3
+        if: inputs.study_project
+        run: python scripts/stamp_project_study.py
+
+      - name: Publish the project study
+        if: inputs.study_project
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stamp-project-study
+          path: ${{ runner.temp }}/stamp-project-study.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Install agent and configure local Ollama provider
         if: matrix.client != 'model' && matrix.client != 'qwen'
         shell: bash
@@ -146,19 +155,20 @@ jobs:
             opencode)
               npm install --global --prefix "$npm_home" opencode-ai@1.19.6
               config="$RUNNER_TEMP/stamp-opencode.json"
-              python - "$config" "$endpoint" "$MODEL" <<'PY'
+              python - "$config" "$endpoint" "$MODEL" "${{ inputs.sealed_prompt != '' }}" <<'PY'
           import json, sys
-          path, endpoint, model = sys.argv[1:]
+          path, endpoint, model, live = sys.argv[1:]
+          smoke = live == "false"
           with open(path, "w") as output:
               json.dump({
                   "model": f"ollama/{model}",
-                  "permission": "allow",
-                  "agent": {"build": {"steps": 8}},
+                  "permission": {"*": "deny", "read": "allow", "edit": "allow"} if smoke else "allow",
+                  "agent": {"build": {"steps": 5 if smoke else 8}},
                   "provider": {"ollama": {
                       "npm": "@ai-sdk/openai-compatible",
                       "name": "Local Ollama",
                       "options": {"baseURL": endpoint + "/v1"},
-                      "models": {model: {"name": "Qwen3 4B", "limit": {"context": 8192, "output": 2048}}},
+                      "models": {model: {"name": "Qwen3 4B", "limit": {"context": 8192, "output": 512 if smoke else 2048}}},
                   }},
               }, output)
           PY
