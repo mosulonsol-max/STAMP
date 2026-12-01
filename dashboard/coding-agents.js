@@ -8,6 +8,8 @@
   const prompt = find("codingPrompt");
   const microphone = find("codingMic");
   const submit = find("codingSubmit");
+  const check = find("codingCheck");
+  const stop = find("codingStop");
   const voiceLanguage = find("codingVoiceLanguage");
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const remember = find("codingRemember");
@@ -19,12 +21,17 @@
 
   const pendingKey = "stamp.coding-chat.pending.v1";
   let pending;
+  let pendingHistory;
+  const waitLimit = 30 * 60 * 1000;
 
   try {
     const job = JSON.parse(localStorage.getItem(pendingKey));
-    if (job && /^(?:[1-9][0-9]{0,19}|[a-f0-9]{32})$/.test(job.id)
+    if (job && Number.isFinite(job.created) && /^(?:[1-9][0-9]{0,19}|[a-f0-9]{32})$/.test(job.id)
         && [...selector.options].some(option => option.value === job.agent)
-        && Date.now() - job.created < 86400000) pending = job;
+        && Date.now() - job.created < 86400000) {
+      pending = job;
+      pendingHistory = job.history;
+    }
   } catch {
     // The conversation still works in this tab when storage is unavailable.
   }
@@ -76,6 +83,7 @@
   });
   clear.addEventListener("click", () => {
     setPending(undefined);
+    pendingHistory = undefined;
     histories.clear();
     messages.clear();
     saveChats();
@@ -101,8 +109,11 @@
     if (includeMarket.checked) {
       const fields = [
         ["Market", find("pairSelect").selectedOptions[0]?.textContent],
-        ["Price", find("quote").textContent + " USDT"],
+        ["Price", find("quote").dataset.state === "current"
+          ? find("quote").textContent + " USDT" : "No verified current quote"],
         ["Source/time displayed", find("quoteTime").textContent],
+        ["Engine status", find("workerState").textContent],
+        ["Engine evidence", find("workerTime").textContent],
         ["24h range", find("spineRange").textContent],
         ["Forecast label", find("spineTargetLabel").textContent],
         ["Forecast target", find("spineTarget").textContent],
@@ -115,10 +126,12 @@
   let recognition;
   let available = {};
   let busy = false;
+  let checking = false;
   let capabilitiesLoaded = false;
 
   async function request(path, method = "GET", payload) {
-    const options = { method, credentials: "same-origin", signal: AbortSignal.timeout(12000) };
+    const timeout = path.startsWith("/jobs/") ? 36000 : 12000;
+    const options = { method, credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(timeout) };
     if (payload) {
       options.headers = { "Content-Type": "application/json" };
       options.body = JSON.stringify(payload);
@@ -126,14 +139,20 @@
     const response = await fetch("/api/coding-agents" + path, options);
     const result = await response.json();
     if (response.status === 401) throw new Error("Your session expired. Copy your draft, then sign in again.");
-    if (!response.ok) throw new Error(result.error || "Coding service request failed.");
+    if (!response.ok) {
+      const error = new Error(result.error || "Coding service request failed.");
+      error.status = response.status;
+      throw error;
+    }
     return result;
   }
 
   function updateSubmit() {
     submit.disabled = busy || Boolean(pending);
-    selector.disabled = busy;
-    clear.disabled = busy;
+    selector.disabled = busy || Boolean(pending);
+    clear.disabled = busy || Boolean(pending);
+    check.hidden = !pending || checking;
+    stop.hidden = !pending;
     fileInput.disabled = busy;
     includeMarket.disabled = busy;
     contextPanel.hidden = selector.value !== "qwen";
@@ -192,6 +211,18 @@
   microphone.disabled = !Recognition;
   if (!Recognition) microphone.title = "Speech recognition is unavailable in this browser. Text chat remains available.";
   find("codingSpeak").disabled = !window.speechSynthesis;
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const dock = find("codingAgents");
+    const fitDock = () => {
+      const bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      dock.style.setProperty("--stamp-keyboard-offset", bottom + "px");
+      dock.style.setProperty("--stamp-visible-height", viewport.height + "px");
+    };
+    viewport.addEventListener("resize", fitDock);
+    viewport.addEventListener("scroll", fitDock);
+    fitDock();
+  }
   microphone.addEventListener("click", () => {
     if (busy) return;
     if (recognition) {
@@ -222,55 +253,83 @@
     }
   });
 
-  async function waitForJob(id) {
-    const deadline = Date.now() + 1800000;
+  function releasePending(restoreDraft) {
+    if (restoreDraft && !prompt.value && pendingHistory?.length) {
+      prompt.value = pendingHistory.at(-1).text;
+    }
+    setPending(undefined);
+    pendingHistory = undefined;
+    checking = false;
+    updateSubmit();
+  }
+
+  stop.addEventListener("click", () => {
+    releasePending(true);
+    status.textContent = "Stopped waiting here. The original task may still be running.";
+    prompt.focus();
+  });
+  check.addEventListener("click", resumePending);
+
+  async function waitForJob({ id, created, agent }) {
+    const deadline = created + waitLimit;
+    const name = selector.selectedOptions[0].textContent;
     let failures = 0;
-    while (Date.now() < deadline) {
+    while (pending?.id === id && Date.now() < deadline) {
       try {
         const job = await request("/jobs/" + id);
+        if (pending?.id !== id) return;
         failures = 0;
         if (job.state !== "running") return job;
+        const elapsed = Math.floor((Date.now() - created) / 1000);
+        const phase = job.phase === "queued" ? "waiting for a runner" : "working";
+        status.textContent = name + " is " + phase + " (" + elapsed + " s).";
       } catch (error) {
+        if (pending?.id !== id) return;
+        if (error.status === 404) return { state: "failed", reply: error.message };
         if (++failures >= 3) throw error;
       }
       await new Promise((resolve) => setTimeout(resolve, 6000));
     }
-    throw new Error("Stopped waiting for the worker. Check the checkout for partial changes.");
-  }
-
-  async function finishPending(history) {
-    const { id, agent } = pending;
-    selector.value = agent;
-    renderTranscript();
-    const name = selector.selectedOptions[0].textContent;
-    status.textContent = name + " is working. You can reopen this chat to retrieve the reply.";
-    const { state, reply } = await waitForJob(id);
-    append(agent, name, reply);
-    if (state === "completed" && history) {
-      histories.set(agent, [...history, { role: "assistant", text: reply.slice(-6000) }].slice(-8));
-    }
-    saveChats();
-    setPending(undefined);
-    status.textContent = state === "completed" ? "Reply received." : "Agent reported a failure.";
-    if (state === "completed" && !document.hidden && find("codingSpeak").checked && window.speechSynthesis) {
-      const speech = new SpeechSynthesisUtterance(reply.slice(-1600));
-      speech.lang = voiceLanguage.value;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(speech);
+    if (pending?.id === id) {
+      return { state: "failed", reply: agent === "qwen"
+        ? "The reply did not arrive within 30 minutes."
+        : "The reply did not arrive within 30 minutes. Check the job checkout for partial changes." };
     }
   }
 
   async function resumePending() {
-    if (!pending || busy) return;
-    busy = true;
+    if (!pending || busy || checking) return;
+    const { id, agent } = pending;
+    selector.value = agent;
+    renderTranscript();
+    const name = selector.selectedOptions[0].textContent;
+    checking = true;
     updateSubmit();
+    status.textContent = "Checking " + name + " for a reply…";
     try {
-      await finishPending(pending.history);
+      const result = await waitForJob(pending);
+      if (!result || pending?.id !== id) return;
+      const { state, reply } = result;
+      append(agent, name, reply);
+      if (state === "completed" && pendingHistory) {
+        histories.set(agent, [...pendingHistory, { role: "assistant", text: reply.slice(-6000) }].slice(-8));
+      }
+      saveChats();
+      releasePending(state !== "completed");
+      status.textContent = state === "completed" ? "Reply received." : "Task ended without a reply. You can send again.";
+      if (state === "completed" && !document.hidden && find("codingSpeak").checked && window.speechSynthesis) {
+        const speech = new SpeechSynthesisUtterance(reply.slice(-1600));
+        speech.lang = voiceLanguage.value;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(speech);
+      }
     } catch (error) {
-      status.textContent = error.message + " Reopen this chat to retry retrieving the reply.";
+      if (pending?.id === id) status.textContent = error.message + " Check the reply again or stop waiting.";
     } finally {
-      busy = false;
-      updateSubmit();
+      if (pending?.id === id) {
+        checking = false;
+        updateSubmit();
+      }
     }
   }
 
@@ -297,15 +356,16 @@
       prompt.value = "";
       if (agent === "qwen") fileInput.value = "";
       setPending({ id, agent, created: Date.now(), ...(remember.checked ? { history } : {}) });
+      pendingHistory = history;
       append(agent, "You", message);
       saveChats();
-      await finishPending(history);
     } catch (error) {
-      status.textContent = error.message + (pending ? " Reopen this chat to retry retrieving the reply." : "");
+      status.textContent = error.message;
     } finally {
       prompt.readOnly = false;
       busy = false;
       updateSubmit();
     }
+    if (pending) resumePending();
   });
 })();

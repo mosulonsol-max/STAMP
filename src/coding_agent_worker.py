@@ -2,6 +2,7 @@
 import hmac
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -15,7 +16,7 @@ TOOLS = {
     "opencode": ("opencode", "run"),
     "cline": ("cline", "-y"),
     "openhands": ("openhands", "--headless", "-t"),
-    "aider": ("aider", "--yes-always", "--no-auto-commits", "--no-pretty", "--message"),
+    "aider": ("aider", "--yes-always", "--no-auto-commits", "--no-pretty", "--map-tokens", "512"),
 }
 
 
@@ -89,6 +90,16 @@ class Workspace:
         if agent == "openhands" and self.env.get("LLM_MODEL"):
             command.insert(1, "--override-with-envs")
         try:
+            if agent == "aider":
+                mentioned = set(re.findall(r"[\w./-]+", prompt))
+                tracked = subprocess.run(
+                    ["git", "ls-files", "-z"], cwd=self.root,
+                    capture_output=True, text=True, timeout=5, check=False,
+                ).stdout.split("\0")
+                files = [path for path in tracked if path in mentioned and not path.startswith("-")][:8]
+                for path in files:
+                    command.extend(("--file", path))
+                command.append("--message")
             with tempfile.TemporaryFile() as output:
                 process = subprocess.Popen(
                     [*command, prompt], cwd=self.root, env=self.env,
@@ -114,7 +125,7 @@ class Workspace:
                     output.seek(max(0, output.tell() - 24000))
                     reply = output.read().decode("utf-8", errors="replace").strip()
                     reply = reply or f"Agent exited with status {status} and produced no reply."
-        except OSError:
+        except (OSError, subprocess.TimeoutExpired):
             pass
         with self.lock:
             self.jobs[job_id] = {"state": state, "reply": reply}
