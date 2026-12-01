@@ -43,7 +43,10 @@ def forward(handler, path, post=False):
 
     url = os.getenv("STAMP_AGENT_WORKER_URL", "").rstrip("/")
     if not url:
-        return respond(handler, *dispatch_or_poll(suffix, body, NoRedirect))
+        return respond(handler, *dispatch_or_poll(
+            suffix, body, NoRedirect,
+            include_step=handler.headers.get("X-Stamp-Job-Detail") == "1",
+        ))
     token = os.getenv("STAMP_AGENT_WORKER_TOKEN", "")
     try:
         address = urlsplit(url)

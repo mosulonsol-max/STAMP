@@ -132,13 +132,14 @@
   let checking = false;
   let capabilitiesLoaded = false;
 
-  async function request(path, method = "GET", payload) {
+  async function request(path, method = "GET", payload, includeStep = false) {
     const timeout = path.startsWith("/jobs/") ? 36000 : 12000;
     const options = { method, credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(timeout) };
     if (payload) {
       options.headers = { "Content-Type": "application/json" };
       options.body = JSON.stringify(payload);
     }
+    if (includeStep) options.headers = { "X-Stamp-Job-Detail": "1" };
     const response = await fetch("/api/coding-agents" + path, options);
     const result = await response.json();
     if (response.status === 401) throw new Error("Your session expired. Copy your draft, then sign in again.");
@@ -328,15 +329,30 @@
     const deadline = created + waitLimit;
     const name = developmentArea ? "Development · " + developmentArea : selector.selectedOptions[0].textContent;
     let failures = 0;
+    let phase = "queued";
+    let lastDetail = 0;
+    const phases = {
+      queued: "بانتظار بدء GitHub Actions",
+      preparing: "يجهّز بيئة العمل",
+      loading_model: "يحمّل نموذج Qwen",
+      opening_request: "يفتح الطلب المشفّر",
+      interpreting: "يفسّر توجيهك ويجهّز الرد",
+      preparing_agent: "يجهّز وكيل البرمجة",
+      editing: "ينفّذ التعديل في نسخة العمل",
+      returning: "يجهّز النتيجة لإرسالها",
+      working: "يعالج الطلب",
+    };
     while (pending?.id === id && Date.now() < deadline) {
       try {
-        const job = await request("/jobs/" + id);
+        const includeStep = /^\d+$/.test(id) && Date.now() - lastDetail >= 20000;
+        if (includeStep) lastDetail = Date.now();
+        const job = await request("/jobs/" + id, "GET", undefined, includeStep);
         if (pending?.id !== id) return;
         failures = 0;
         if (job.state !== "running") return job;
         const elapsed = Math.floor((Date.now() - created) / 1000);
-        const phase = job.phase === "queued" ? "waiting for a runner" : "working";
-        status.textContent = name + " is " + phase + " (" + elapsed + " s).";
+        if (phases[job.phase] && (job.phase !== "working" || phase === "queued")) phase = job.phase;
+        status.textContent = name + " · " + phases[phase] + " · " + elapsed + " ث";
       } catch (error) {
         if (pending?.id !== id) return;
         if (error.status === 404) return { state: "failed", reply: error.message };
