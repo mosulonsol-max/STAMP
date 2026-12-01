@@ -19,7 +19,7 @@ REPO_API = "https://api.github.com/repos/mosulonsol-max/STAMP"
 WORKFLOW = "local-coding-model.yml"
 
 
-def dispatch_or_poll(suffix, body, no_redirect):
+def dispatch_or_poll(suffix, body, no_redirect, *, include_step=False):
     token = os.getenv("STAMP_AGENT_ACTIONS_TOKEN", "")
     key = os.getenv("STAMP_AGENT_ACTIONS_KEY", "")
     if not token or not key:
@@ -91,7 +91,29 @@ def dispatch_or_poll(suffix, body, no_redirect):
         if run.get("path") != f".github/workflows/{WORKFLOW}" or run.get("event") != "workflow_dispatch":
             return 404, {"error": "Unknown GitHub Actions coding job."}
         if run["status"] != "completed":
-            return 200, {"state": "running", "phase": "working" if run["status"] == "in_progress" else "queued"}
+            phase = "working" if run["status"] == "in_progress" else "queued"
+            if phase == "working" and include_step:
+                try:
+                    jobs = api(f"/actions/runs/{run_id}/jobs?per_page=10")["jobs"]
+                    active = next(
+                        (step["name"] for job in jobs for step in job.get("steps", [])
+                         if step.get("status") == "in_progress"), "",
+                    )
+                    phase = {
+                        "Set up job": "preparing",
+                        "Install Ollama and start the local API": "preparing",
+                        "Load the STAMP model weights": "loading_model",
+                        "Open the encrypted request": "opening_request",
+                        "Interpret the conversation with Qwen3": "interpreting",
+                        "Reply directly with Qwen3": "interpreting",
+                        "Install agent and configure local Ollama provider": "preparing_agent",
+                        "Run the selected agent": "editing",
+                        "Seal the result before upload": "returning",
+                        "Upload encrypted reply": "returning",
+                    }.get(active, phase)
+                except (OSError, ValueError, KeyError, TypeError):
+                    pass
+            return 200, {"state": "running", "phase": phase}
         available = api(f"/actions/runs/{run_id}/artifacts?per_page=10")["artifacts"]
         artifact = next((item for item in available if item["name"] == "stamp-private-reply" and not item["expired"]), None)
         if artifact is None:
