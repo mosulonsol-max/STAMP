@@ -18,6 +18,28 @@
   const contextPanel = find("codingContext");
   const storageKey = "stamp.coding-chat.v1";
 
+  const pendingKey = "stamp.coding-chat.pending.v1";
+  let pending;
+
+  try {
+    const job = JSON.parse(localStorage.getItem(pendingKey));
+    if (job && /^(?:[1-9][0-9]{0,19}|[a-f0-9]{32})$/.test(job.id)
+        && [...selector.options].some(option => option.value === job.agent)
+        && Date.now() - job.created < 86400000) pending = job;
+  } catch {
+    // The conversation still works in this tab when storage is unavailable.
+  }
+
+  function setPending(job) {
+    pending = job;
+    try {
+      if (job) localStorage.setItem(pendingKey, JSON.stringify(job));
+      else localStorage.removeItem(pendingKey);
+    } catch {
+      // Keep in-memory recovery when storage is unavailable.
+    }
+  }
+
   function storedChat() {
     try {
       return JSON.parse(localStorage.getItem(storageKey)) || {};
@@ -46,12 +68,20 @@
     }
   }
 
-  remember.addEventListener("change", saveChats);
+  remember.addEventListener("change", () => {
+    saveChats();
+    if (!remember.checked && pending?.history) {
+      const { id, agent, created } = pending;
+      setPending({ id, agent, created });
+    }
+  });
   clear.addEventListener("click", () => {
+    setPending(undefined);
     histories.clear();
     messages.clear();
     saveChats();
     renderTranscript();
+    updateSubmit();
     status.textContent = "Chat history cleared.";
   });
 
@@ -102,7 +132,7 @@
   }
 
   function updateSubmit() {
-    submit.disabled = busy;
+    submit.disabled = busy || Boolean(pending);
     selector.disabled = busy;
     clear.disabled = busy;
     fileInput.disabled = busy;
@@ -148,7 +178,11 @@
   find("openCodingAgents").addEventListener("click", () => {
     renderTranscript();
     dialog.showModal();
-    if (!busy) loadCapabilities();
+    if (!busy && pending) resumePending();
+    else if (!busy) loadCapabilities();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && dialog.open && pending && !busy) resumePending();
   });
   selector.addEventListener("change", () => {
     renderTranscript();
@@ -198,7 +232,6 @@
     const deadline = Date.now() + 1800000;
     let failures = 0;
     while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 6000));
       try {
         const job = await request("/jobs/" + id);
         failures = 0;
@@ -206,15 +239,52 @@
       } catch (error) {
         if (++failures >= 3) throw error;
       }
+      await new Promise((resolve) => setTimeout(resolve, 6000));
     }
     throw new Error("Stopped waiting for the worker. Check the checkout for partial changes.");
+  }
+
+  async function finishPending(history) {
+    const { id, agent } = pending;
+    selector.value = agent;
+    renderTranscript();
+    const name = selector.selectedOptions[0].textContent;
+    status.textContent = name + " is working. You can reopen this chat to retrieve the reply.";
+    const { state, reply } = await waitForJob(id);
+    append(agent, name, reply);
+    if (state === "completed" && history) {
+      histories.set(agent, [...history, { role: "assistant", text: reply.slice(-6000) }].slice(-8));
+    }
+    saveChats();
+    setPending(undefined);
+    status.textContent = state === "completed" ? "Reply received." : "Agent reported a failure.";
+    if (state === "completed" && dialog.open && find("codingSpeak").checked && window.speechSynthesis) {
+      const speech = new SpeechSynthesisUtterance(reply.slice(-1600));
+      speech.lang = voiceLanguage.value;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(speech);
+    }
+  }
+
+  async function resumePending() {
+    if (!pending || busy) return;
+    busy = true;
+    updateSubmit();
+    try {
+      await finishPending(pending.history);
+    } catch (error) {
+      status.textContent = error.message + " Reopen this chat to retry retrieving the reply.";
+    } finally {
+      busy = false;
+      updateSubmit();
+    }
   }
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const agent = selector.value;
     const message = prompt.value.trim();
-    if (busy || !message) return;
+    if (busy || pending || !message) return;
     busy = true;
     updateSubmit();
     recognition?.abort();
@@ -227,24 +297,12 @@
       const { id } = await request("/jobs", "POST", { agent, history, context });
       prompt.value = "";
       if (agent === "qwen") fileInput.value = "";
+      setPending({ id, agent, created: Date.now(), ...(remember.checked ? { history } : {}) });
       append(agent, "You", message);
       saveChats();
-      status.textContent = name + " is working on GitHub Actions…";
-      const { state, reply } = await waitForJob(id);
-      append(agent, name, reply);
-      status.textContent = state === "completed" ? "Agent finished." : "Agent reported a failure.";
-      if (state === "completed") {
-        histories.set(agent, [...history, { role: "assistant", text: reply.slice(-6000) }].slice(-8));
-        if (dialog.open && find("codingSpeak").checked && window.speechSynthesis) {
-          const speech = new SpeechSynthesisUtterance(reply.slice(-1600));
-          speech.lang = voiceLanguage.value;
-          window.speechSynthesis.cancel();
-          window.speechSynthesis.speak(speech);
-        }
-      }
-      saveChats();
+      await finishPending(history);
     } catch (error) {
-      status.textContent = error.message;
+      status.textContent = error.message + (pending ? " Reopen this chat to retry retrieving the reply." : "");
     } finally {
       prompt.readOnly = false;
       busy = false;
