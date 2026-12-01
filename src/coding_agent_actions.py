@@ -10,8 +10,10 @@ from urllib.request import Request, build_opener
 
 try:
     from .coding_agent_worker import TOOLS, load_job
+    from .stamp_development_policy import SCOPE_PREFIX, assigned_agent
 except ImportError:
     from coding_agent_worker import TOOLS, load_job
+    from stamp_development_policy import SCOPE_PREFIX, assigned_agent
 
 REPO_API = "https://api.github.com/repos/mosulonsol-max/STAMP"
 WORKFLOW = "local-coding-model.yml"
@@ -52,11 +54,19 @@ def dispatch_or_poll(suffix, body, no_redirect):
             payload = json.loads(body)
             if not isinstance(payload, dict):
                 raise ValueError
+            area = payload.get("development_area")
+            if area is not None:
+                selected = assigned_agent(area)
+                if selected not in TOOLS:
+                    raise ValueError
+                payload = {**payload, "agent": selected}
             agent, prompt = load_job(payload, allow_chat=True)
+            if area is not None:
+                prompt = SCOPE_PREFIX + json.dumps({"area": area, "prompt": prompt})
             encrypted = cipher.encrypt(prompt.encode()).decode()
             if len(encrypted) > 64000:
                 raise ValueError
-        except ValueError:
+        except (ValueError, OSError, KeyError):
             return 400, {"error": "Conversation is invalid or too large."}
         try:
             result = api(f"/actions/workflows/{WORKFLOW}/dispatches", {

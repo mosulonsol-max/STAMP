@@ -167,7 +167,7 @@ class WorkerHandler(BaseHTTPRequestHandler):
             if not 0 < length <= 131072:
                 raise ValueError
             payload = json.loads(self.rfile.read(length))
-            if not isinstance(payload, dict):
+            if not isinstance(payload, dict) or "development_area" in payload:
                 raise ValueError
             agent, prompt = load_job(payload)
         except (ValueError, UnicodeError):
