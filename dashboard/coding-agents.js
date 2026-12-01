@@ -1,7 +1,6 @@
 "use strict";
 (() => {
   const find = (id) => document.getElementById(id);
-  const dialog = find("codingAgents");
   const form = find("codingPromptForm");
   const selector = find("codingAgent");
   const status = find("codingStatus");
@@ -175,14 +174,13 @@
     updateSubmit();
   }
 
-  find("openCodingAgents").addEventListener("click", () => {
-    renderTranscript();
-    dialog.showModal();
-    if (!busy && pending) resumePending();
-    else if (!busy) loadCapabilities();
+  find("openCodingAgents").addEventListener("click", event => {
+    event.preventDefault();
+    prompt.focus();
+    if (pending && !busy) resumePending();
   });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && dialog.open && pending && !busy) resumePending();
+    if (!document.hidden && pending && !busy) resumePending();
   });
   selector.addEventListener("change", () => {
     renderTranscript();
@@ -223,10 +221,6 @@
       status.textContent = "Unable to start the microphone.";
     }
   });
-  dialog.addEventListener("close", () => {
-    recognition?.abort();
-    window.speechSynthesis?.cancel();
-  });
 
   async function waitForJob(id) {
     const deadline = Date.now() + 1800000;
@@ -258,7 +252,7 @@
     saveChats();
     setPending(undefined);
     status.textContent = state === "completed" ? "Reply received." : "Agent reported a failure.";
-    if (state === "completed" && dialog.open && find("codingSpeak").checked && window.speechSynthesis) {
+    if (state === "completed" && !document.hidden && find("codingSpeak").checked && window.speechSynthesis) {
       const speech = new SpeechSynthesisUtterance(reply.slice(-1600));
       speech.lang = voiceLanguage.value;
       window.speechSynthesis.cancel();
@@ -279,6 +273,11 @@
       updateSubmit();
     }
   }
+
+  renderTranscript();
+  updateSubmit();
+  if (pending) resumePending();
+  else loadCapabilities();
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();

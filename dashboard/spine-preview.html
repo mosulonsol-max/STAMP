@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>STAMP NEXUS · Observatory</title><script src="/assets/chart.js" defer></script><script src="/assets/command-model.js?v=forecast-audit-1" defer></script><script src="/assets/market-stream.js?v=chart-live-1" defer></script><link rel="stylesheet" href="/assets/spine-preview.css?v=network-routes-1"><script src="/assets/spine-preview.js?v=network-routes-1" defer></script><script src="/assets/command.js?v=forecast-audit-1" defer></script><link rel="stylesheet" href="/assets/coding-agents.css"><script src="/assets/coding-agents.js?v=resume-reply-1" defer></script></head>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>STAMP NEXUS · Observatory</title><script src="/assets/chart.js" defer></script><script src="/assets/command-model.js?v=forecast-audit-1" defer></script><script src="/assets/market-stream.js?v=chart-live-1" defer></script><link rel="stylesheet" href="/assets/spine-preview.css?v=network-routes-1"><script src="/assets/spine-preview.js?v=network-routes-1" defer></script><script src="/assets/command.js?v=forecast-audit-1" defer></script><link rel="stylesheet" href="/assets/coding-agents.css?v=always-visible-1"><script src="/assets/coding-agents.js?v=always-visible-1" defer></script></head>
 <body class="nexus-preview">
 <a href="#marketWorkspace" class="skip-link">Skip to market workspace</a>
 <header class="workspace-rail">
@@ -9,11 +9,12 @@
   <a href="#tradeTape">Trade tape</a><a href="#newsIntelligence">News</a>
   <a href="#worldTitle">Sessions</a><a href="#forecastHistory">Forecast history</a>
  </nav>
- <button id="openCodingAgents" type="button" class="quiet">Coding agents</button>
+ <a href="#codingPrompt" id="openCodingAgents" class="quiet">Chat</a>
  <button id="signout" type="button" class="quiet">Sign out</button>
 </header>
-<dialog id="codingAgents" aria-labelledby="codingAgentsTitle">
- <form method="dialog" class="agent-heading"><h2 id="codingAgentsTitle">Coding agents</h2><button aria-label="Close coding agents">Close</button></form>
+<aside id="codingAgents" aria-labelledby="codingAgentsTitle">
+ <header class="agent-heading"><h2 id="codingAgentsTitle">STAMP Chat</h2></header>
+ <details class="agent-settings"><summary>Agent, voice and history</summary>
  <div class="agent-options">
   <label>Agent <select id="codingAgent">
    <option value="qwen">Qwen3 · Chat only</option><option value="opencode">OpenCode</option><option value="cline">Cline</option>
@@ -23,20 +24,20 @@
   <label><input id="codingRemember" type="checkbox"> Remember chats on this browser</label>
   <button id="codingClear" type="button">Clear chats</button>
   <label><input id="codingSpeak" type="checkbox"> Read replies aloud</label>
- </div>
+ </div></details>
  <p id="codingStatus" role="status"></p>
  <div id="codingTranscript" role="log" aria-label="Coding conversation" tabindex="0"></div>
  <form id="codingPromptForm">
   <label for="codingPrompt">Message</label>
   <textarea id="codingPrompt" rows="3" maxlength="4000" dir="auto" required placeholder="Ask about the code or request a change…"></textarea>
-  <div id="codingContext">
+  <details id="codingContext"><summary>Attachments and market context</summary>
    <label for="codingFile">Text file (TXT, MD, CSV or JSON · up to 3,500 characters)</label>
    <input id="codingFile" type="file" accept=".txt,.md,.csv,.json">
    <label><input id="codingMarket" type="checkbox"> Include the market shown on the dashboard</label>
-  </div>
+  </details>
   <div class="agent-actions"><button id="codingMic" type="button" aria-pressed="false">Microphone</button><button id="codingSubmit" type="submit">Send</button></div>
  </form>
-</dialog>
+</aside>
 <canvas id="graphRoutes" aria-hidden="true"></canvas>
 <main>
 <header class="workspace-heading">
