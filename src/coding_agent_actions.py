@@ -45,14 +45,14 @@ def dispatch_or_poll(suffix, body, no_redirect):
             return json.loads(response.read(262144))
 
     if suffix == "/capabilities":
-        return 200, {"agents": dict.fromkeys(TOOLS, True)}
+        return 200, {"agents": dict.fromkeys((*TOOLS, "qwen"), True)}
 
     if body is not None:
         try:
             payload = json.loads(body)
             if not isinstance(payload, dict):
                 raise ValueError
-            agent, prompt = load_job(payload)
+            agent, prompt = load_job(payload, allow_chat=True)
             encrypted = cipher.encrypt(prompt.encode()).decode()
             if len(encrypted) > 64000:
                 raise ValueError

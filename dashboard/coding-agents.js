@@ -151,7 +151,7 @@
       const { id } = await request("/jobs", "POST", { agent, history });
       prompt.value = "";
       append(agent, "You", message);
-      status.textContent = name + " is working…";
+      status.textContent = name + " is working on GitHub Actions…";
       const { state, reply } = await waitForJob(id);
       append(agent, name, reply);
       status.textContent = state === "completed" ? "Agent finished." : "Agent reported a failure.";

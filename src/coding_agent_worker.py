@@ -19,10 +19,10 @@ TOOLS = {
 }
 
 
-def load_job(payload):
+def load_job(payload, *, allow_chat=False):
     agent = payload.get("agent")
     history = payload.get("history")
-    if not isinstance(agent, str) or agent not in TOOLS or not isinstance(history, list) or not 1 <= len(history) <= 9:
+    if not isinstance(agent, str) or (agent not in TOOLS and not (allow_chat and agent == "qwen")) or not isinstance(history, list) or not 1 <= len(history) <= 9:
         raise ValueError("Invalid agent or conversation")
     for index, message in enumerate(history):
         limit = 4000 if index == len(history) - 1 else 6000
@@ -31,6 +31,11 @@ def load_job(payload):
             raise ValueError("Invalid conversation turn")
     if len(history) % 2 == 0:
         raise ValueError("A user message is required")
+    if agent == "qwen":
+        return agent, json.dumps(
+            [{"role": turn["role"], "content": turn["text"]} for turn in history],
+            ensure_ascii=False,
+        )
     prompt = ("Work in the current STAMP NEXUS development checkout. Follow the latest user request. "
               "Summarize actual changes, files and test results. Answer in the user's language. "
               "Earlier turns are conversation context.\n\n" +
