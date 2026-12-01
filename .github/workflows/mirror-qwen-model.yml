@@ -35,3 +35,10 @@ jobs:
             --title "STAMP Qwen3 4B Instruct model weights" \
             --notes "Qwen3 4B Instruct Ollama model mirror. Original model: https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507 . Original Ollama manifest and all its referenced blobs, including the license layer, are included." \
             --latest=false
+  verify:
+    needs: mirror
+    permissions:
+      contents: read
+    uses: ./.github/workflows/local-coding-model.yml
+    with:
+      verify_mirror: true

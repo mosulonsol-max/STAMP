@@ -1,6 +1,11 @@
 name: Local coding model
 
 on:
+  workflow_call:
+    inputs:
+      verify_mirror:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       client:
@@ -26,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        client: ${{ fromJSON(inputs.sealed_prompt && format('["{0}"]', inputs.client) || '["model","opencode","cline","openhands","aider"]') }}
+        client: ${{ fromJSON(inputs.verify_mirror && '["model"]' || inputs.sealed_prompt && format('["{0}"]', inputs.client) || '["model","opencode","cline","openhands","aider"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
@@ -67,6 +72,10 @@ jobs:
           if gh release view stamp-qwen3-4b-instruct-0edcdef3 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             python scripts/stamp_model_release.py restore "$OLLAMA_MODELS" --repo "$GITHUB_REPOSITORY"
           else
+            if [[ "${{ inputs.verify_mirror }}" == "true" ]]; then
+              echo "GitHub model release is unavailable." >&2
+              exit 1
+            fi
             echo "GitHub model release is not published yet; using the Ollama registry."
             ollama pull "$BASE_MODEL"
           fi
