@@ -148,7 +148,7 @@
   }
 
   function updateSubmit() {
-    submit.disabled = busy || Boolean(pending);
+    submit.disabled = busy || Boolean(pending && !dashboardCommand(prompt.value.trim()));
     selector.disabled = busy || Boolean(pending);
     clear.disabled = busy || Boolean(pending);
     check.hidden = !pending || checking;
@@ -178,6 +178,57 @@
     messages.set(agent, [...entries.slice(-31), { label, text }]);
     renderTranscript();
   }
+
+  const commandHelp = [
+    "غيّر الزوج إلى ETHUSDT — /market ETHUSDT",
+    "غيّر الفريم إلى 15m — /frame 15m",
+    "حدّث بيانات السوق — /refresh",
+    "اعرض حالة المشروع — /status",
+    "/agent aider <مهمة تعديل الكود> — OpenCode, Cline, OpenHands, Aider",
+  ].join("\n");
+
+  function setDashboardSelection(id, value, label) {
+    const control = find(id);
+    const match = [...control.options].find(option =>
+      !option.disabled && option.value.toLowerCase() === value.toLowerCase());
+    if (!match) return label + " غير متاح: " + value;
+    control.value = match.value;
+    control.dispatchEvent(new Event("change", { bubbles: true }));
+    return "تم اختيار " + label + " " + match.value + ".";
+  }
+
+  function dashboardCommand(message) {
+    if (/^\/(?:help|commands)$/i.test(message)) return () => commandHelp;
+    if (/^(?:\/status|اعرض حالة المشروع)[.!؟]?$/i.test(message)) {
+      return () => [
+        find("quotePair").textContent,
+        find("quoteTime").textContent,
+        find("workerState").textContent,
+        find("workerTime").textContent,
+      ].join("\n");
+    }
+    if (/^(?:\/refresh|(?:حدّث|حدث|تحديث) بيانات السوق)[.!؟]?$/i.test(message)) {
+      return () => {
+        find("marketRetry").click();
+        return "بدأ طلب تحديث السوق والمحرك والصفقات. تعرض اللوحة نتيجة كل مصدر عند وصولها.";
+      };
+    }
+    const market = message.match(/^(?:\/market|غيّر الزوج إلى|غير الزوج إلى)\s+([a-z0-9]{1,22})(?:\s*\/\s*USDT)?[.!؟]?$/i);
+    if (market) {
+      const pair = market[1].toUpperCase();
+      return () => setDashboardSelection("pairSelect", pair.endsWith("USDT") ? pair : pair + "USDT", "الزوج");
+    }
+    const frame = message.match(/^(?:\/frame|غيّر الفريم إلى|غير الفريم إلى)\s+(\d+[mhdw])[.!؟]?$/i);
+    if (frame) return () => setDashboardSelection("frame", frame[1], "الفريم");
+    if (/^\/(?:market|frame|status|refresh)\b/i.test(message)) return () => commandHelp;
+    return undefined;
+  }
+
+  find("codingCommands").addEventListener("click", () => {
+    append(selector.value, "STAMP", commandHelp);
+    log.focus();
+  });
+  prompt.addEventListener("input", updateSubmit);
 
   async function loadCapabilities() {
     status.textContent = "Checking agent executables…";
@@ -340,9 +391,29 @@
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    let message = prompt.value.trim();
+    if (busy || !message) return;
+    const command = dashboardCommand(message);
+    if (command) {
+      append(selector.value, "You", message);
+      append(selector.value, "STAMP", command());
+      prompt.value = "";
+      saveChats();
+      if (!pending) status.textContent = "Project command processed.";
+      updateSubmit();
+      return;
+    }
+    if (pending) return;
+    const explicitAgent = message.match(/^\/agent\s+(opencode|cline|openhands|aider)\s+([\s\S]+)$/i);
+    if (explicitAgent) {
+      selector.value = explicitAgent[1].toLowerCase();
+      message = explicitAgent[2].trim();
+      renderTranscript();
+    } else if (/^\/agent\b/i.test(message)) {
+      append(selector.value, "STAMP", commandHelp);
+      return;
+    }
     const agent = selector.value;
-    const message = prompt.value.trim();
-    if (busy || pending || !message) return;
     busy = true;
     updateSubmit();
     recognition?.abort();
