@@ -38,9 +38,15 @@ jobs:
       MODEL: stamp-qwen3:4b
       CLIENT: ${{ matrix.client }}
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
       - name: Install Ollama and start the local API
         shell: bash
         run: |
+          export OLLAMA_MODELS="$RUNNER_TEMP/stamp-ollama-models"
+          printf 'OLLAMA_MODELS=%s\n' "$OLLAMA_MODELS" >> "$GITHUB_ENV"
           curl --fail --silent --show-error --location --retry 3 --retry-all-errors "https://ollama.com/install.sh?stamp=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${CLIENT}" --output "$RUNNER_TEMP/ollama-install.sh"
           OLLAMA_NO_START=1 bash "$RUNNER_TEMP/ollama-install.sh"
           # Start our own instance so the job's CPU and local-only settings apply.
@@ -53,10 +59,17 @@ jobs:
           cat "$RUNNER_TEMP/ollama.log"
           exit 1
 
-      - name: Download the open model
+      - name: Load the STAMP model weights
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ollama pull "$BASE_MODEL"
+          if gh release view stamp-qwen3-4b-instruct-0edcdef3 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            python scripts/stamp_model_release.py restore "$OLLAMA_MODELS" --repo "$GITHUB_REPOSITORY"
+          else
+            echo "GitHub model release is not published yet; using the Ollama registry."
+            ollama pull "$BASE_MODEL"
+          fi
           printf 'FROM %s\nPARAMETER num_predict 768\n' "$BASE_MODEL" > "$RUNNER_TEMP/stamp-modelfile"
           ollama create "$MODEL" -f "$RUNNER_TEMP/stamp-modelfile"
 
@@ -110,12 +123,6 @@ jobs:
           ), message
           print("PASS: OpenAI-compatible API returned the expected tool call.")
           PY
-
-      - name: Checkout STAMP
-        if: matrix.client != 'model' && matrix.client != 'qwen'
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
 
       - name: Install agent and configure local Ollama provider
         if: matrix.client != 'model' && matrix.client != 'qwen'
