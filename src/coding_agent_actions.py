@@ -101,6 +101,7 @@ def dispatch_or_poll(suffix, body, no_redirect, *, include_step=False):
                     )
                     phase = {
                         "Set up job": "preparing",
+                        "Prepare Ollama and model weights in parallel": "preparing",
                         "Install Ollama and start the local API": "preparing",
                         "Load the STAMP model weights": "loading_model",
                         "Open the encrypted request": "opening_request",
