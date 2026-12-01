@@ -1,0 +1,37 @@
+name: Mirror Qwen model to GitHub Releases
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/mirror-qwen-model.yml
+      - models/qwen3-4b-instruct.ollama.json
+      - scripts/stamp_model_release.py
+permissions:
+  contents: write
+concurrency:
+  group: stamp-qwen-model-release
+jobs:
+  mirror:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: stamp-qwen3-4b-instruct-0edcdef3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify and publish weights
+        shell: bash
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/stamp-model"
+          python scripts/stamp_model_release.py mirror "$RUNNER_TEMP/stamp-model"
+          gh release create "$TAG" "$RUNNER_TEMP/stamp-model/"* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "STAMP Qwen3 4B Instruct model weights" \
+            --notes "Qwen3 4B Instruct Ollama model mirror. Original model: https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507 . Original Ollama manifest and all its referenced blobs, including the license layer, are included." \
+            --latest=false
