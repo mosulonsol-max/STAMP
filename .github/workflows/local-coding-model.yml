@@ -7,7 +7,7 @@ on:
         type: choice
         required: false
         default: model
-        options: [model, opencode, cline, openhands, aider]
+        options: [model, qwen, opencode, cline, openhands, aider]
       sealed_prompt:
         type: string
         required: false
@@ -108,13 +108,13 @@ jobs:
           PY
 
       - name: Checkout STAMP
-        if: matrix.client != 'model'
+        if: matrix.client != 'model' && matrix.client != 'qwen'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
 
       - name: Install agent and configure local Ollama provider
-        if: matrix.client != 'model'
+        if: matrix.client != 'model' && matrix.client != 'qwen'
         shell: bash
         run: |
           endpoint="http://$OLLAMA_HOST"
@@ -158,7 +158,7 @@ jobs:
           esac
 
       - name: Verify the real agent can edit its STAMP checkout
-        if: matrix.client != 'model' && !inputs.sealed_prompt
+        if: matrix.client != 'model' && matrix.client != 'qwen' && !inputs.sealed_prompt
         shell: bash
         run: |
           python - <<'PY'
@@ -205,7 +205,7 @@ jobs:
           PY
 
       - name: Run the selected agent
-        if: inputs.sealed_prompt && matrix.client != 'model'
+        if: inputs.sealed_prompt && matrix.client != 'model' && matrix.client != 'qwen'
         shell: bash
         run: |
           python - <<'PY'
@@ -232,6 +232,48 @@ jobs:
               result["reply"] += "\n\nGit diff from the job checkout:\n" + diff
           result["run_id"] = os.environ["GITHUB_RUN_ID"]
           (temp / "stamp-agent-reply.json").write_text(json.dumps(result), encoding="utf-8")
+          PY
+
+      - name: Reply directly with Qwen3
+        if: inputs.sealed_prompt && matrix.client == 'qwen'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          request_file = temp / "stamp-agent-prompt"
+          history = json.loads(request_file.read_text(encoding="utf-8"))
+          request_file.unlink()
+          messages = [{
+              "role": "system",
+              "content": ("You are the STAMP chat assistant. Answer in the user's language. "
+                          "You can answer questions and suggest code. This chat has no access "
+                          "to project files, execution tools, or live market data."),
+          }, *history]
+          req = urllib.request.Request(
+              f"http://{os.environ['OLLAMA_HOST']}/api/chat",
+              headers={"Content-Type": "application/json"},
+              data=json.dumps({
+                  "model": os.environ["MODEL"], "messages": messages, "stream": False,
+                  "think": False, "options": {"num_ctx": 4096, "num_predict": 384},
+              }).encode(),
+          )
+          state, reply = "failed", "Qwen3 did not return a response. Try a shorter message."
+          try:
+              with urllib.request.urlopen(req, timeout=180) as response:
+                  answer = json.load(response)["message"]["content"].strip()
+              if answer:
+                  state, reply = "completed", answer
+          except (OSError, ValueError, KeyError):
+              pass
+          (temp / "stamp-agent-reply.json").write_text(json.dumps({
+              "run_id": os.environ["GITHUB_RUN_ID"], "state": state, "reply": reply,
+          }), encoding="utf-8")
           PY
 
       - name: Seal the result before upload
