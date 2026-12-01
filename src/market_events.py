@@ -128,7 +128,7 @@ def venue_trade_rows(venue,pair):
     routes={
       "Binance":("https://data-api.binance.vision/api/v3/trades?"+urlencode({"symbol":pair,"limit":250}),lambda x:x),
       "OKX":("https://www.okx.com/api/v5/market/trades?"+urlencode({"instId":base+"-USDT","limit":100}),lambda x:x["data"] if x.get("code")=="0" else None),
-      "Bybit":("https://api.bybit.com/v5/market/recent-trade?"+urlencode({"category":"spot","symbol":pair,"limit":250}),lambda x:x["result"]["list"] if x.get("retCode")==0 else None),
+      "Bybit":("https://api.bybit.com/v5/market/recent-trade?"+urlencode({"category":"spot","symbol":pair,"limit":60}),lambda x:x["result"]["list"] if x.get("retCode")==0 else None),
       "KuCoin":("https://api.kucoin.com/api/v1/market/histories?"+urlencode({"symbol":base+"-USDT"}),lambda x:x["data"] if str(x.get("code"))=="200000" else None),
       "Gate":("https://api.gateio.ws/api/v4/spot/trades?"+urlencode({"currency_pair":base+"_USDT","limit":250}),lambda x:x),
       "Bitget":("https://api.bitget.com/api/v3/market/fills?"+urlencode({"category":"SPOT","symbol":pair,"limit":100}),lambda x:x["data"] if x.get("code")=="00000" else None),

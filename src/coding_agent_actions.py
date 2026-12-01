@@ -71,14 +71,25 @@ def dispatch_or_poll(suffix, body, no_redirect):
         return 404, {"error": "Unknown GitHub Actions job."}
     try:
         run = api(f"/actions/runs/{run_id}")
+    except HTTPError as error:
+        if error.code == 404:
+            return 404, {"error": "This GitHub Actions job is no longer available."}
+        return 503, {"error": "GitHub Actions could not check the job status."}
+    except (OSError, ValueError):
+        return 503, {"error": "GitHub Actions could not check the job status."}
+    try:
         if run.get("path") != f".github/workflows/{WORKFLOW}" or run.get("event") != "workflow_dispatch":
             return 404, {"error": "Unknown GitHub Actions coding job."}
         if run["status"] != "completed":
-            return 200, {"state": "running"}
+            return 200, {"state": "running", "phase": "working" if run["status"] == "in_progress" else "queued"}
         available = api(f"/actions/runs/{run_id}/artifacts?per_page=10")["artifacts"]
         artifact = next((item for item in available if item["name"] == "stamp-private-reply" and not item["expired"]), None)
         if artifact is None:
-            return 200, {"state": "failed", "reply": "The GitHub Actions job ended without a reply."}
+            conclusion = run.get("conclusion") or "unknown"
+            return 200, {
+                "state": "failed",
+                "reply": f"GitHub Actions run {run_id} ended ({conclusion}) without publishing a reply.",
+            }
         try:
             with client.open(Request(f"{REPO_API}/actions/artifacts/{int(artifact['id'])}/zip", headers=headers), timeout=8):
                 raise ValueError("Expected a signed download redirect")
