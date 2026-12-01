@@ -184,6 +184,7 @@
     "غيّر الفريم إلى 15m — /frame 15m",
     "حدّث بيانات السوق — /refresh",
     "اعرض حالة المشروع — /status",
+    "/develop dashboard <توجيهك> — engine, api, dashboard, validation",
     "/agent aider <مهمة تعديل الكود> — OpenCode, Cline, OpenHands, Aider",
   ].join("\n");
 
@@ -404,12 +405,22 @@
       return;
     }
     if (pending) return;
+    const development = message.match(/^\/develop\s+(engine|api|dashboard|validation)\s+([\s\S]+)$/i);
+    const developmentArea = development?.[1].toLowerCase();
+    if (developmentArea) {
+      selector.value = "qwen";
+      message = development[2].trim();
+      renderTranscript();
+    } else if (/^\/develop\b/i.test(message)) {
+      append(selector.value, "STAMP", commandHelp);
+      return;
+    }
     const explicitAgent = message.match(/^\/agent\s+(opencode|cline|openhands|aider)\s+([\s\S]+)$/i);
-    if (explicitAgent) {
+    if (explicitAgent && !developmentArea) {
       selector.value = explicitAgent[1].toLowerCase();
       message = explicitAgent[2].trim();
       renderTranscript();
-    } else if (/^\/agent\b/i.test(message)) {
+    } else if (!developmentArea && /^\/agent\b/i.test(message)) {
       append(selector.value, "STAMP", commandHelp);
       return;
     }
@@ -418,14 +429,16 @@
     updateSubmit();
     recognition?.abort();
     prompt.readOnly = true;
-    const history = [...(histories.get(agent) || []), { role: "user", text: message }];
+    const history = developmentArea
+      ? [{ role: "user", text: message }]
+      : [...(histories.get(agent) || []), { role: "user", text: message }];
     const name = selector.selectedOptions[0].textContent;
     status.textContent = "Sending to " + name + "…";
     try {
-      const context = await chatContext(agent);
-      const { id } = await request("/jobs", "POST", { agent, history, context });
+      const context = developmentArea ? undefined : await chatContext(agent);
+      const { id } = await request("/jobs", "POST", { agent, history, context, development_area: developmentArea });
       prompt.value = "";
-      if (agent === "qwen") fileInput.value = "";
+      if (agent === "qwen" && !developmentArea) fileInput.value = "";
       setPending({ id, agent, created: Date.now(), ...(remember.checked ? { history } : {}) });
       pendingHistory = history;
       append(agent, "You", message);

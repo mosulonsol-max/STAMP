@@ -255,21 +255,52 @@ jobs:
           from pathlib import Path
 
           from src.coding_agent_worker import Workspace
+          from src.stamp_development_policy import AREAS, SCOPE_PREFIX, accepts_path, assigned_agent
 
           temp = Path(os.environ["RUNNER_TEMP"])
           prompt_path = temp / "stamp-agent-prompt"
           prompt = prompt_path.read_text(encoding="utf-8")
           prompt_path.unlink()
+          agent = os.environ["CLIENT"]
+          base = os.environ["GITHUB_SHA"]
+          area = None
+          if prompt.startswith(SCOPE_PREFIX):
+              request = json.loads(prompt.removeprefix(SCOPE_PREFIX))
+              area = request["area"]
+              if assigned_agent(area) != agent:
+                  raise ValueError("Agent assignment changed between dispatch and checkout")
+              scope = ", ".join(AREAS[area])
+              prompt = (
+                  f"Development area: {area}. Change files only under {scope}. "
+                  "Leave coding gateway, worker and policy files untouched. "
+                  "Read other files as context where necessary. Produce tests for your changes when "
+                  "they can be made within your area and report what you verified.\n\n"
+                  + request["prompt"]
+              )
           workspace = Workspace(Path.cwd())
-          workspace.run("task", os.environ["CLIENT"], prompt)
+          workspace.run("task", agent, prompt)
           result = workspace.jobs["task"]
-          subprocess.run(["git", "add", "-N", "--", "."], capture_output=True)
-          diff = subprocess.run(
-              ["git", "--no-pager", "diff", "--no-ext-diff", "--no-textconv", "HEAD", "--"],
-              capture_output=True,
-          ).stdout[:24000].decode(errors="replace")
-          if diff:
-              result["reply"] += "\n\nGit diff from the job checkout:\n" + diff
+          if area is not None:
+              changed = subprocess.check_output(
+                  ["git", "diff", "--name-only", "--no-renames", "-z", base, "--"], text=True,
+              ).split("\0")
+              untracked = subprocess.check_output(
+                  ["git", "ls-files", "--others", "--exclude-standard", "-z"], text=True,
+              ).split("\0")
+              outside = sorted({path for path in changed + untracked if path and not accepts_path(area, path)})
+              if outside:
+                  result = {"state": "failed", "reply": "Changes rejected outside the assigned area: " + ", ".join(outside[:15])}
+          if result["state"] == "completed" or area is None:
+              subprocess.run(["git", "add", "-N", "--", "."], capture_output=True, check=True)
+              diff = subprocess.check_output(
+                  ["git", "--no-pager", "diff", "--no-ext-diff", "--no-textconv", base, "--"],
+              ).decode(errors="replace")
+              if diff:
+                  result["reply"] += "\n\nGit diff from the job checkout:\n" + diff[:24000]
+              elif area is not None:
+                  result["reply"] += "\n\nNo file changes were detected in the checkout."
+          if area is not None:
+              result["reply"] = f"Development area: {area} · Agent: {agent}\n\n" + result["reply"]
           result["run_id"] = os.environ["GITHUB_RUN_ID"]
           (temp / "stamp-agent-reply.json").write_text(json.dumps(result), encoding="utf-8")
           PY
