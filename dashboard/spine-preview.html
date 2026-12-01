@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>STAMP NEXUS · Observatory</title><script src="/assets/chart.js" defer></script><script src="/assets/command-model.js?v=forecast-audit-1" defer></script><script src="/assets/market-stream.js?v=chart-live-1" defer></script><link rel="stylesheet" href="/assets/spine-preview.css?v=network-routes-1"><script src="/assets/spine-preview.js?v=network-routes-1" defer></script><script src="/assets/command.js?v=forecast-audit-1" defer></script><link rel="stylesheet" href="/assets/coding-agents.css"><script src="/assets/coding-agents.js?v=qwen-chat-1" defer></script></head>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>STAMP NEXUS · Observatory</title><script src="/assets/chart.js" defer></script><script src="/assets/command-model.js?v=forecast-audit-1" defer></script><script src="/assets/market-stream.js?v=chart-live-1" defer></script><link rel="stylesheet" href="/assets/spine-preview.css?v=network-routes-1"><script src="/assets/spine-preview.js?v=network-routes-1" defer></script><script src="/assets/command.js?v=forecast-audit-1" defer></script><link rel="stylesheet" href="/assets/coding-agents.css"><script src="/assets/coding-agents.js?v=chat-context-1" defer></script></head>
 <body class="nexus-preview">
 <a href="#marketWorkspace" class="skip-link">Skip to market workspace</a>
 <header class="workspace-rail">
@@ -20,6 +20,8 @@
    <option value="openhands">OpenHands</option><option value="aider">Aider</option>
   </select></label>
   <label>Voice <select id="codingVoiceLanguage"><option value="ar-IQ">العربية</option><option value="en-US">English</option></select></label>
+  <label><input id="codingRemember" type="checkbox"> Remember chats on this browser</label>
+  <button id="codingClear" type="button">Clear chats</button>
   <label><input id="codingSpeak" type="checkbox"> Read replies aloud</label>
  </div>
  <p id="codingStatus" role="status"></p>
@@ -27,6 +29,11 @@
  <form id="codingPromptForm">
   <label for="codingPrompt">Message</label>
   <textarea id="codingPrompt" rows="3" maxlength="4000" dir="auto" required placeholder="Ask about the code or request a change…"></textarea>
+  <div id="codingContext">
+   <label for="codingFile">Text file (TXT, MD, CSV or JSON · up to 3,500 characters)</label>
+   <input id="codingFile" type="file" accept=".txt,.md,.csv,.json">
+   <label><input id="codingMarket" type="checkbox"> Include the market shown on the dashboard</label>
+  </div>
   <div class="agent-actions"><button id="codingMic" type="button" aria-pressed="false">Microphone</button><button id="codingSubmit" type="submit">Send</button></div>
  </form>
 </dialog>

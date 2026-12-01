@@ -11,8 +11,78 @@
   const submit = find("codingSubmit");
   const voiceLanguage = find("codingVoiceLanguage");
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const histories = new Map();
-  const messages = new Map();
+  const remember = find("codingRemember");
+  const clear = find("codingClear");
+  const fileInput = find("codingFile");
+  const includeMarket = find("codingMarket");
+  const contextPanel = find("codingContext");
+  const storageKey = "stamp.coding-chat.v1";
+
+  function storedChat() {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey)) || {};
+    } catch {
+      return {};
+    }
+  }
+
+  const saved = storedChat();
+  const histories = new Map(Array.isArray(saved.histories) ? saved.histories : []);
+  const messages = new Map(Array.isArray(saved.messages) ? saved.messages : []);
+  remember.checked = Boolean(saved.histories);
+
+  function saveChats() {
+    try {
+      if (remember.checked) {
+        localStorage.setItem(storageKey, JSON.stringify({
+          histories: [...histories],
+          messages: [...messages],
+        }));
+      } else {
+        localStorage.removeItem(storageKey);
+      }
+    } catch {
+      if (remember.checked) status.textContent = "This browser could not save the conversation.";
+    }
+  }
+
+  remember.addEventListener("change", saveChats);
+  clear.addEventListener("click", () => {
+    histories.clear();
+    messages.clear();
+    saveChats();
+    renderTranscript();
+    status.textContent = "Chat history cleared.";
+  });
+
+  async function chatContext(agent) {
+    if (agent !== "qwen") return undefined;
+    const context = {};
+    const file = fileInput.files[0];
+    if (file) {
+      if (!/\.(txt|md|csv|json)$/i.test(file.name) || file.size > 14000) {
+        throw new Error("Choose a TXT, MD, CSV or JSON file up to 3,500 characters.");
+      }
+      const body = await file.text();
+      if (body.length > 3500 || body.includes("\0")) {
+        throw new Error("The attachment must contain plain text up to 3,500 characters.");
+      }
+      context.file = file.name.slice(0, 120) + "\n" + body;
+    }
+    if (includeMarket.checked) {
+      const fields = [
+        ["Market", find("pairSelect").selectedOptions[0]?.textContent],
+        ["Price", find("quote").textContent + " USDT"],
+        ["Source/time displayed", find("quoteTime").textContent],
+        ["24h range", find("spineRange").textContent],
+        ["Forecast label", find("spineTargetLabel").textContent],
+        ["Forecast target", find("spineTarget").textContent],
+      ];
+      context.market = fields.map(([name, value]) => name + ": " + (value || "—").trim())
+        .join("\n").slice(0, 1200);
+    }
+    return context;
+  }
   let recognition;
   let available = {};
   let busy = false;
@@ -34,6 +104,10 @@
   function updateSubmit() {
     submit.disabled = busy;
     selector.disabled = busy;
+    clear.disabled = busy;
+    fileInput.disabled = busy;
+    includeMarket.disabled = busy;
+    contextPanel.hidden = selector.value !== "qwen";
   }
 
   function renderTranscript() {
@@ -72,6 +146,7 @@
   }
 
   find("openCodingAgents").addEventListener("click", () => {
+    renderTranscript();
     dialog.showModal();
     if (!busy) loadCapabilities();
   });
@@ -148,9 +223,12 @@
     const name = selector.selectedOptions[0].textContent;
     status.textContent = "Sending to " + name + "…";
     try {
-      const { id } = await request("/jobs", "POST", { agent, history });
+      const context = await chatContext(agent);
+      const { id } = await request("/jobs", "POST", { agent, history, context });
       prompt.value = "";
+      if (agent === "qwen") fileInput.value = "";
       append(agent, "You", message);
+      saveChats();
       status.textContent = name + " is working on GitHub Actions…";
       const { state, reply } = await waitForJob(id);
       append(agent, name, reply);
@@ -164,6 +242,7 @@
           window.speechSynthesis.speak(speech);
         }
       }
+      saveChats();
     } catch (error) {
       status.textContent = error.message;
     } finally {
