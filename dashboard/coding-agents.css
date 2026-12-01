@@ -1,6 +1,11 @@
 #codingAgents {
-  width: min(43rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem);
+  position: fixed;
+  inset: 4.75rem 1rem 1rem auto;
+  width: var(--stamp-chat-width);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
   box-sizing: border-box;
   padding: 1.2rem;
   border: 1px solid #435d72;
@@ -8,7 +13,29 @@
   background: #101820;
   color: #edf4f8;
 }
-#codingAgents::backdrop { background: #040a10cc; }
+body.nexus-preview { --stamp-chat-width: clamp(20rem, 27vw, 26rem); }
+body.nexus-preview > main { margin-inline-end: calc(var(--stamp-chat-width) + 1.5rem); }
+#codingAgents summary { cursor: pointer; font-size: .85rem; color: #bccbd7; }
+#codingAgents .agent-settings { margin-block-start: .45rem; }
+#codingContext { margin-block: .45rem; }
+#codingContext label { display: block; margin-block: .35rem; }
+#codingContext input[type="file"] { max-width: 100%; }
+@media (max-width: 900px) {
+  body.nexus-preview { --stamp-chat-height: clamp(14rem, 40dvh, 21rem); }
+  body.nexus-preview > main {
+    margin-inline-end: auto;
+    padding-bottom: calc(var(--stamp-chat-height) + 2rem + env(safe-area-inset-bottom));
+  }
+  #codingAgents {
+    inset: auto .4rem calc(.4rem + env(safe-area-inset-bottom)) .4rem;
+    width: auto;
+    height: var(--stamp-chat-height);
+    padding: .65rem .8rem;
+  }
+  #codingAgents #codingPrompt { font-size: 16px; min-height: 2.4rem; }
+  #codingAgents #codingStatus { margin-block: .3rem; }
+  #codingAgents #codingTranscript { min-height: 2rem; margin-bottom: .3rem; }
+}
 .agent-heading, .agent-options, .agent-actions {
   display: flex;
   align-items: center;
@@ -31,8 +58,8 @@
 #codingAgents button[aria-pressed="true"] { border-color: #f5a38d; }
 #codingStatus { min-height: 1.25em; color: #bccbd7; font-size: .9rem; }
 #codingTranscript {
+  flex: 1 1 auto;
   min-height: 5rem;
-  max-height: min(45dvh, 26rem);
   overflow: auto;
   border-block: 1px solid #435d72;
   margin-bottom: .8rem;
