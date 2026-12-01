@@ -92,6 +92,11 @@ class Workspace:
                         pass
                     process.wait()
                     reply = "The agent exceeded the 15-minute execution limit. Check the checkout for partial changes."
+                    output.seek(0, os.SEEK_END)
+                    output.seek(max(0, output.tell() - 12000))
+                    partial = output.read().decode("utf-8", errors="replace").strip()
+                    if partial:
+                        reply += "\n\nLast agent output:\n" + partial
                 else:
                     state = "completed" if status == 0 else "failed"
                     output.seek(max(0, output.tell() - 24000))

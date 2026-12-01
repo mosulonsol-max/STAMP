@@ -34,7 +34,8 @@ jobs:
       OLLAMA_NO_CLOUD: "1"
       OLLAMA_NUM_PARALLEL: "1"
       OLLAMA_CONTEXT_LENGTH: "8192"
-      MODEL: qwen3:4b
+      BASE_MODEL: qwen3:4b-instruct
+      MODEL: stamp-qwen3:4b
       CLIENT: ${{ matrix.client }}
     steps:
       - name: Install Ollama and start the local API
@@ -53,7 +54,11 @@ jobs:
           exit 1
 
       - name: Download the open model
-        run: ollama pull "$MODEL"
+        shell: bash
+        run: |
+          ollama pull "$BASE_MODEL"
+          printf 'FROM %s\nPARAMETER num_predict 768\n' "$BASE_MODEL" > "$RUNNER_TEMP/stamp-modelfile"
+          ollama create "$MODEL" -f "$RUNNER_TEMP/stamp-modelfile"
 
       - name: Verify coding response and tool calling
         if: matrix.client == 'model'
@@ -80,7 +85,6 @@ jobs:
               "model": model,
               "messages": [{"role": "user", "content": "اكتب دالة بايثون باسم add تجمع العددين a و b. اكتب الكود فقط."}],
               "stream": False,
-              "think": False,
               "options": {"temperature": 0, "num_predict": 160},
           })
           answer = coding["message"]["content"]
@@ -89,7 +93,7 @@ jobs:
 
           result = request("/v1/chat/completions", {
               "model": model,
-              "messages": [{"role": "user", "content": "Call read_project_file now, with path README.md. Use the tool, not a text answer. /no_think"}],
+              "messages": [{"role": "user", "content": "Call read_project_file now, with path README.md. Use the tool, not a text answer."}],
               "tools": [{"type": "function", "function": {
                   "name": "read_project_file",
                   "description": "Read the contents of a file in the project.",
@@ -174,11 +178,16 @@ jobs:
           prompt = (
               "Edit the existing file stamp_agent_smoke.py now. Change the return value "
               "of stamp_model_check from 17 to 42. Save the file; do not just print code. "
-              "Then summarize your change in one sentence. /no_think"
+              "Then summarize your change in one sentence."
           )
           workspace.run("smoke", agent, prompt)
           result = workspace.jobs["smoke"]
           print(result["reply"])
+          if result["state"] != "completed":
+              log = Path(os.environ["RUNNER_TEMP"], "ollama.log")
+              for line in log.read_text(errors="replace").splitlines()[-100:]:
+                  if "[GIN]" in line:
+                      print(line)
           assert result["state"] == "completed", result["state"]
           namespace = {}
           exec(fixture.read_text(encoding="utf-8"), namespace)
@@ -241,6 +250,7 @@ jobs:
           python - <<'PY'
           import json
           import os
+          import re
           import urllib.error
           import urllib.request
           from pathlib import Path
@@ -260,13 +270,15 @@ jobs:
               headers={"Content-Type": "application/json"},
               data=json.dumps({
                   "model": os.environ["MODEL"], "messages": messages, "stream": False,
-                  "think": False, "options": {"num_ctx": 4096, "num_predict": 384},
+                  "options": {"num_ctx": 4096, "num_predict": 384},
               }).encode(),
           )
           state, reply = "failed", "Qwen3 did not return a response. Try a shorter message."
           try:
               with urllib.request.urlopen(req, timeout=180) as response:
-                  answer = json.load(response)["message"]["content"].strip()
+                  answer = json.load(response)["message"]["content"]
+              answer = re.sub(r"<think\b[^>]*>.*?(?:</think\s*>|\Z)", "", answer,
+                              flags=re.IGNORECASE | re.DOTALL).strip()
               if answer:
                   state, reply = "completed", answer
           except (OSError, ValueError, KeyError):
