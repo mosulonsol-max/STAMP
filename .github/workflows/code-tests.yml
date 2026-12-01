@@ -1,5 +1,6 @@
 name: STAMP code regression tests
 on:
+  workflow_call:
   pull_request:
     branches: [main]
   push:
@@ -32,7 +33,7 @@ jobs:
       - name: Verify private dashboard browser JavaScript
         run: node --check dashboard/private.js && node tests/browser_runtime_smoke.cjs
       - name: Verify command JavaScript and market modules
-        run: node --check dashboard/command.js && node --test tests/test_command_model.cjs tests/market_stream.cjs tests/technical_overlays.cjs
+        run: node --check dashboard/command.js && node --check dashboard/coding-agents.js && node --test tests/test_command_model.cjs tests/market_stream.cjs tests/technical_overlays.cjs
       - name: Run all deterministic Python regression tests
         run: python -m unittest discover -s tests -v
 

@@ -1,0 +1,51 @@
+name: STAMP integrated development
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/stamp-integrated.yml'
+      - '.github/workflows/local-coding-model.yml'
+      - 'scripts/stamp_project_study.py'
+      - 'src/coding_agent_*.py'
+      - 'src/qwen_market_tools.py'
+
+permissions:
+  contents: read
+
+jobs:
+  project:
+    name: STAMP project checks
+    uses: ./.github/workflows/code-tests.yml
+
+  agents:
+    name: Qwen3 and all coding agents
+    uses: ./.github/workflows/local-coding-model.yml
+
+  study:
+    name: Qwen3 project study
+    needs: [project, agents]
+    uses: ./.github/workflows/local-coding-model.yml
+    with:
+      study_project: true
+
+  report:
+    name: Integrated status
+    needs: [project, agents, study]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarize the run
+        env:
+          PROJECT: ${{ needs.project.result }}
+          AGENTS: ${{ needs.agents.result }}
+          STUDY: ${{ needs.study.result }}
+        run: |
+          {
+            echo '## STAMP integrated development'
+            echo "Commit: \`$GITHUB_SHA\`"
+            echo ''
+            echo "| STAMP checks | Model and agent checks | Qwen study |"
+            echo "| --- | --- | --- |"
+            echo "| $PROJECT | $AGENTS | $STUDY |"
+          } >> "$GITHUB_STEP_SUMMARY"
