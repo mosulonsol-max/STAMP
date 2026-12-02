@@ -44,9 +44,10 @@ def dispatch_or_poll(suffix, body, no_redirect, *, include_step=False):
         "Content-Type": "application/json",
     }
 
-    def api(path, payload=None):
+    def api(path, payload=None, *, method=None):
         data = json.dumps(payload).encode() if payload is not None else None
-        with client.open(Request(REPO_API + path, data=data, headers=headers), timeout=8) as response:
+        endpoint = "https://api.github.com/graphql" if path == "/graphql" else REPO_API + path
+        with client.open(Request(endpoint, data=data, headers=headers, method=method), timeout=8) as response:
             return json.loads(response.read(262144))
 
     if suffix == "/capabilities":
