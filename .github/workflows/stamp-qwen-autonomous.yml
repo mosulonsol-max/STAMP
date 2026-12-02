@@ -14,6 +14,9 @@ on:
       - 'src/forecast_*.py'
       - 'src/market_*.py'
       - 'src/candlestick_features.py'
+      - 'dashboard/command-model.js'
+      - 'dashboard/market-stream.js'
+      - 'dashboard/technical-overlays.js'
       - 'data/workflow_health.json'
       - 'data/forecast_scorecard.json'
 
@@ -47,7 +50,9 @@ jobs:
       - name: Build a test image from trusted dependencies
         run: |
           docker build -t stamp-autonomous-test -f - . <<'EOF'
-          FROM python:3.11-slim
+          FROM node:22-bookworm-slim AS node_runtime
+          FROM python:3.11-slim-bookworm
+          COPY --from=node_runtime /usr/local/bin/node /usr/local/bin/node
           COPY requirements.txt /tmp/requirements.txt
           RUN pip install --no-cache-dir -r /tmp/requirements.txt
           EOF
@@ -57,7 +62,7 @@ jobs:
           git apply --check --index "$patch"
           git apply --index "$patch"
           test_path="$(python -m scripts.stamp_qwen_autonomous check-scope)"
-          source_path="$(git diff --cached --name-only --diff-filter=M -- src/)"
+          source_path="$(git diff --cached --name-only --diff-filter=M -- src/ dashboard/)"
           mapfile -t vendor_files < <(git diff --cached --name-only --diff-filter=A -- src/)
           test_pattern="${test_path##*/}"
           test_in_container() {
@@ -66,17 +71,25 @@ jobs:
               --user 65534:65534 -e PYTHONDONTWRITEBYTECODE=1 \
               -v "$PWD:/project:ro" -w /project stamp-autonomous-test "$@"
           }
+          if [[ "$test_path" == *.cjs ]]; then
+            regression=(node --test "$test_path")
+            failure_pattern='ERR_ASSERTION'
+          else
+            regression=(python -m unittest discover -s tests -p "$test_pattern")
+            failure_pattern='^FAIL:'
+          fi
           git show "HEAD:$source_path" > "$source_path"
           if (( ${#vendor_files[@]} )); then rm -- "${vendor_files[@]}"; fi
-          if test_in_container python -m unittest discover -s tests -p "$test_pattern" > "$RUNNER_TEMP/baseline.log" 2>&1; then
+          if test_in_container "${regression[@]}" > "$RUNNER_TEMP/baseline.log" 2>&1; then
             echo "The proposed test already passes on the baseline."
             exit 1
           fi
-          grep -q '^FAIL:' "$RUNNER_TEMP/baseline.log"
+          grep -q "$failure_pattern" "$RUNNER_TEMP/baseline.log"
           if grep -q '^ERROR:' "$RUNNER_TEMP/baseline.log"; then exit 1; fi
           git restore --worktree -- "$source_path" "${vendor_files[@]}"
-          test_in_container python -m unittest discover -s tests -p "$test_pattern"
+          test_in_container "${regression[@]}"
           test_in_container python -m unittest discover -s tests -q
+          test_in_container node --test tests/test_command_model.cjs tests/market_stream.cjs tests/technical_overlays.cjs
 
   publish:
     needs: validate
