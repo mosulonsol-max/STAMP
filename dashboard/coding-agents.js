@@ -196,7 +196,7 @@
     "غيّر الفريم إلى 15m — /frame 15m",
     "حدّث بيانات السوق — /refresh",
     "اعرض حالة المشروع — /status",
-    "/develop dashboard <توجيهك> — engine, api, dashboard, validation, performance",
+    "/develop project <توجيهك> — engine, api, dashboard, validation, performance, project",
     "/agent aider <مهمة تعديل الكود> — OpenCode, Cline, OpenHands, Aider",
   ].join("\n");
 
@@ -427,7 +427,7 @@
     }
     if (pending) return;
     const draft = message;
-    const development = message.match(/^\/develop\s+(engine|api|dashboard|validation|performance)\s+([\s\S]+)$/i);
+    const development = message.match(/^\/develop\s+(engine|api|dashboard|validation|performance|project)\s+([\s\S]+)$/i);
     const developmentArea = development?.[1].toLowerCase();
     if (developmentArea) {
       selector.value = "qwen";
