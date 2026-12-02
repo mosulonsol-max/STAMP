@@ -198,6 +198,11 @@
     "اعرض حالة المشروع — /status",
     "/develop project <توجيهك> — engine, api, dashboard, validation, performance, project",
     "/agent aider <مهمة تعديل الكود> — OpenCode, Cline, OpenHands, Aider",
+    "/github branches — فروع STAMP",
+    "/github pulls — طلبات الدمج المفتوحة",
+    "/github commits — آخر التعديلات",
+    "/github issues — التذاكر المفتوحة",
+    "/github issue <عنوان> — إنشاء تذكرة",
   ].join("\n");
 
   function setDashboardSelection(id, value, label) {
@@ -426,6 +431,32 @@
       return;
     }
     if (pending) return;
+    const githubRead = message.match(/^\/github\s+(repository|branches|pulls|commits|issues)$/i);
+    const githubIssue = message.match(/^\/github\s+issue\s+([^\r\n]+)$/i);
+    if (githubRead || githubIssue) {
+      busy = true;
+      updateSubmit();
+      status.textContent = "جارٍ التواصل مع GitHub…";
+      try {
+        const payload = githubIssue ? { action: "create_issue", title: githubIssue[1] } : { action: githubRead[1].toLowerCase() };
+        const { reply } = await request("/github", "POST", payload);
+        append(selector.value, "You", message);
+        append(selector.value, "GitHub", reply);
+        prompt.value = "";
+        saveChats();
+        status.textContent = "اكتمل طلب GitHub.";
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        busy = false;
+        updateSubmit();
+      }
+      return;
+    }
+    if (/^\/github\b/i.test(message)) {
+      append(selector.value, "STAMP", commandHelp);
+      return;
+    }
     const draft = message;
     const development = message.match(/^\/develop\s+(engine|api|dashboard|validation|performance|project)\s+([\s\S]+)$/i);
     const developmentArea = development?.[1].toLowerCase();

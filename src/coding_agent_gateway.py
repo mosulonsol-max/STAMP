@@ -25,7 +25,7 @@ def respond(handler, status, payload):
 
 def forward(handler, path, post=False):
     suffix = path.removeprefix(PREFIX)
-    if post and suffix == "/jobs":
+    if post and suffix in ("/jobs", "/github"):
         if (handler.headers.get("Sec-Fetch-Site") not in (None, "same-origin")
                 or handler.headers.get("Content-Type") != "application/json"):
             return respond(handler, 403, {"error": "Same-origin JSON is required."})
@@ -42,7 +42,7 @@ def forward(handler, path, post=False):
         return respond(handler, 404, {"error": "Unknown agent endpoint."})
 
     url = os.getenv("STAMP_AGENT_WORKER_URL", "").rstrip("/")
-    if not url:
+    if not url or suffix == "/github":
         return respond(handler, *dispatch_or_poll(
             suffix, body, NoRedirect,
             include_step=handler.headers.get("X-Stamp-Job-Detail") == "1",

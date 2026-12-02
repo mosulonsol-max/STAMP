@@ -12,12 +12,13 @@ try:
     from .coding_agent_worker import TOOLS, load_job
     from .stamp_development_policy import SCOPE_PREFIX, assigned_agent
     from .stamp_fast_chat import try_fast_chat
+    from .stamp_github_management import REPO_API, manage_repository
 except ImportError:
     from coding_agent_worker import TOOLS, load_job
     from stamp_development_policy import SCOPE_PREFIX, assigned_agent
     from stamp_fast_chat import try_fast_chat
+    from stamp_github_management import REPO_API, manage_repository
 
-REPO_API = "https://api.github.com/repos/mosulonsol-max/STAMP"
 WORKFLOW = "local-coding-model.yml"
 
 
@@ -56,6 +57,8 @@ def dispatch_or_poll(suffix, body, no_redirect, *, include_step=False):
             payload = json.loads(body)
             if not isinstance(payload, dict):
                 raise ValueError
+            if suffix == "/github":
+                return manage_repository(payload, api)
             area = payload.get("development_area")
             if area is not None:
                 selected = assigned_agent(area)

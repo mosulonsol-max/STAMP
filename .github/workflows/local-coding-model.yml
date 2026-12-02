@@ -186,6 +186,7 @@ jobs:
           from pathlib import Path
           from src.coding_agent_worker import TOOLS
           from src.qwen_market_tools import VENUES, public_spot_quote
+          from src.stamp_github_management import GITHUB_READS, public_github_snapshot
           from src.stamp_qwen_research import EVIDENCE, SOURCE_PATHS, read_evidence, search_project
           from src.stamp_development_policy import AREAS, SCOPE_PREFIX, assigned_agent
 
@@ -219,6 +220,8 @@ jobs:
               "Use search_project for source research and read_monitoring_evidence for recorded workflow, "
               "operations or forecast status. State the evidence source and time, and identify stale or "
               "missing evidence. Recorded snapshots do not prove current service health. "
+              "Use inspect_github_repository for current STAMP GitHub metadata, branches, commits, pull requests or issues. "
+              "For opening an issue, tell the owner they can explicitly submit /github issue <title>. "
               "For a current price, call get_public_spot_quote. Quote the venue and exchange timestamp "
               "with each current price. If the tool cannot verify a current price, say so. "
               "Do not mix quotes from different times or infer access to trading accounts."
@@ -232,6 +235,8 @@ jobs:
               ("search_project", "Find literal text in tracked STAMP source and documentation.", "query", {"type": "string"}),
               ("read_monitoring_evidence", "Read timestamped evidence recorded in the current checkout.", "topic",
                {"type": "string", "enum": list(EVIDENCE)}),
+              ("inspect_github_repository", "Read current GitHub information for the STAMP repository.", "topic",
+               {"type": "string", "enum": list(GITHUB_READS)}),
           ))
           tools.append({"type": "function", "function": {
               "name": "run_project_development",
@@ -305,6 +310,8 @@ jobs:
                           result = json.dumps(search_project(args.get("query")), ensure_ascii=False)
                       elif name == "read_monitoring_evidence":
                           result = json.dumps(read_evidence(args.get("topic")), ensure_ascii=False)
+                      elif name == "inspect_github_repository":
+                          result = json.dumps(public_github_snapshot(args.get("topic")), ensure_ascii=False)
                       elif name == "read_project_file":
                           p = args.get("path")
                           if isinstance(p, str) and p in allowed:
