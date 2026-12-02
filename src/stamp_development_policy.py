@@ -13,6 +13,10 @@ AREAS = {
         "dashboard/coding-agents.js", "src/stamp_fast_chat.py",
         ".github/workflows/local-coding-model.yml", "tests/test_stamp_fast_chat.py",
     ),
+    "project": (
+        "src/", "api/", "dashboard/", "docs/", "tests/", "browser-tests/", "scripts/",
+        "README.md", "requirements.txt",
+    ),
 }
 PROTECTED = {
     "src/stamp_development_policy.py",
