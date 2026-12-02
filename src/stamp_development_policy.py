@@ -24,6 +24,7 @@ PROTECTED = {
     "src/coding_agent_gateway.py",
     "src/coding_agent_worker.py",
     "src/stamp_github_management.py",
+    "src/stamp_github_discovery.py",
 }
 
 
