@@ -9,6 +9,12 @@ on:
       study_project:
         type: boolean
         default: false
+      autonomous_plan:
+        type: boolean
+        default: false
+    outputs:
+      patch_ready:
+        value: ${{ jobs.qwen3.outputs.patch_ready }}
   workflow_dispatch:
     inputs:
       client:
@@ -25,10 +31,12 @@ permissions:
 jobs:
   qwen3:
     name: Qwen3 4B / ${{ matrix.client }}
+    outputs:
+      patch_ready: ${{ steps.autonomous.outputs.ready }}
     strategy:
       fail-fast: false
       matrix:
-        client: ${{ fromJSON((inputs.verify_mirror || inputs.study_project) && '["model"]' || inputs.sealed_prompt && format('["{0}"]', inputs.client) || '["model","opencode","cline","openhands","aider"]') }}
+        client: ${{ fromJSON((inputs.verify_mirror || inputs.study_project || inputs.autonomous_plan) && '["model"]' || inputs.sealed_prompt && format('["{0}"]', inputs.client) || '["model","opencode","cline","openhands","aider"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
@@ -90,7 +98,7 @@ jobs:
           ollama create "$MODEL" -f "$RUNNER_TEMP/stamp-modelfile"
 
       - name: Verify coding response and tool calling
-        if: matrix.client == 'model' && !inputs.study_project
+        if: matrix.client == 'model' && !inputs.study_project && !inputs.autonomous_plan
         shell: bash
         run: |
           python - <<'PY'
@@ -139,6 +147,20 @@ jobs:
           ), message
           print("PASS: OpenAI-compatible API returned the expected tool call.")
           PY
+
+      - name: Let Qwen decide and prepare an autonomous patch
+        id: autonomous
+        if: inputs.autonomous_plan
+        run: python scripts/stamp_qwen_autonomous.py
+
+      - name: Store the proposed patch
+        if: steps.autonomous.outputs.ready == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: stamp-qwen-autonomous-patch
+          path: ${{ runner.temp }}/stamp-qwen.patch
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Study the verified STAMP checkout with Qwen3
         if: inputs.study_project
