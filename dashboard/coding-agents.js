@@ -203,6 +203,8 @@
     "/github commits — آخر التعديلات",
     "/github issues — التذاكر المفتوحة",
     "/github issue <عنوان> — إنشاء تذكرة",
+    "/github add <مسار> ثم محتوى الملف في سطر جديد — فتح طلب دمج",
+    "/github automerge <رقم الطلب> — تفعيل الدمج التلقائي",
   ].join("\n");
 
   function setDashboardSelection(id, value, label) {
@@ -433,12 +435,18 @@
     if (pending) return;
     const githubRead = message.match(/^\/github\s+(repository|branches|pulls|commits|issues)$/i);
     const githubIssue = message.match(/^\/github\s+issue\s+([^\r\n]+)$/i);
-    if (githubRead || githubIssue) {
+    const githubAdd = prompt.value.trimStart().match(/^\/github[ \t]+add[ \t]+(\S+)[ \t]*\r?\n([\s\S]+)$/i);
+    const githubMerge = message.match(/^\/github\s+automerge\s+(\d{1,8})$/i);
+    if (githubRead || githubIssue || githubAdd || githubMerge) {
       busy = true;
       updateSubmit();
       status.textContent = "جارٍ التواصل مع GitHub…";
       try {
-        const payload = githubIssue ? { action: "create_issue", title: githubIssue[1] } : { action: githubRead[1].toLowerCase() };
+        let payload;
+        if (githubAdd) payload = { action: "add_file", path: githubAdd[1], content: githubAdd[2] };
+        else if (githubMerge) payload = { action: "auto_merge", number: Number(githubMerge[1]) };
+        else if (githubIssue) payload = { action: "create_issue", title: githubIssue[1] };
+        else payload = { action: githubRead[1].toLowerCase() };
         const { reply } = await request("/github", "POST", payload);
         append(selector.value, "You", message);
         append(selector.value, "GitHub", reply);

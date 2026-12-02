@@ -1,7 +1,16 @@
 """Repository operations available to the authenticated STAMP dashboard."""
+import base64
+import hashlib
 import json
+import re
+from urllib.parse import quote
 from urllib.error import HTTPError
 from urllib.request import Request, build_opener
+
+try:
+    from .stamp_development_policy import accepts_path
+except ImportError:
+    from stamp_development_policy import accepts_path
 
 REPOSITORY = "mosulonsol-max/STAMP"
 REPO_API = f"https://api.github.com/repos/{REPOSITORY}"
@@ -45,10 +54,99 @@ def public_github_snapshot(topic):
     return github_snapshot(api, topic)
 
 
+def add_file(payload, api):
+    path, content = payload.get("path"), payload.get("content")
+    if (not isinstance(path, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.\-/]{0,199}", path)
+            or any(part in ("", ".", "..") or part.startswith(".") for part in path.split("/"))
+            or not accepts_path("project", path) or not isinstance(content, str) or not content.strip()
+            or len(content.encode()) > 16000):
+        return 400, {"error": "اختر مسار ملف جديد ضمن مجال المشروع وأرسل محتواه النصي."}
+    default = api("")["default_branch"]
+    base = api("/git/ref/heads/" + quote(default, safe=""))["object"]["sha"]
+    encoded_path = quote(path, safe="/")
+    try:
+        api(f"/contents/{encoded_path}?ref={quote(default, safe='')}")
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+    else:
+        return 409, {"error": "الملف موجود بالفعل في الفرع الرئيسي."}
+    digest = hashlib.sha256((base + "\0" + path + "\0" + content).encode()).hexdigest()[:20]
+    branch = "stamp-chat/add-" + digest
+    owner = REPOSITORY.split("/")[0]
+    query = f"/pulls?state=open&head={quote(owner + ':' + branch, safe='')}"
+    existing = api(query)
+    if existing:
+        pull = existing[0]
+    else:
+        try:
+            api("/git/refs", {"ref": "refs/heads/" + branch, "sha": base})
+        except HTTPError as error:
+            if error.code != 422:
+                raise
+            api("/git/ref/heads/" + quote(branch, safe=""))
+        try:
+            prior = api(f"/contents/{encoded_path}?ref={quote(branch, safe='')}")
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+            api(f"/contents/{encoded_path}", {
+                "message": "Add " + path, "branch": branch,
+                "content": base64.b64encode(content.encode()).decode(),
+            }, method="PUT")
+        else:
+            if base64.b64decode(prior["content"]) != content.encode():
+                return 409, {"error": "يوجد محتوى مختلف في فرع الإضافة."}
+        try:
+            pull = api("/pulls", {"title": "Add " + path, "head": branch, "base": default})
+        except HTTPError as error:
+            if error.code != 422:
+                raise
+            existing = api(query)
+            if not existing:
+                raise
+            pull = existing[0]
+    return 200, {"state": "completed", "reply": f"الملف {path} جاهز في طلب الدمج #{pull['number']}.\n{pull['html_url']}"}
+
+
+def auto_merge(payload, api):
+    number = payload.get("number")
+    if type(number) is not int or not 0 < number < 100000000:
+        return 400, {"error": "أرسل رقم طلب دمج صحيحاً."}
+    repo = api("")
+    if not repo.get("allow_auto_merge"):
+        return 409, {"error": "خيار Allow auto-merge غير مفعّل في إعدادات مستودع STAMP."}
+    pull = api(f"/pulls/{number}")
+    if (pull["state"] != "open" or pull.get("draft") or pull["base"]["ref"] != repo["default_branch"]
+            or (pull["head"].get("repo") or {}).get("full_name") != REPOSITORY):
+        return 409, {"error": "الدمج التلقائي متاح لطلب مفتوح وجاهز من فرع داخل STAMP إلى الفرع الرئيسي."}
+    if not pull.get("auto_merge"):
+        method = next((m for m in ("squash", "merge_commit", "rebase") if repo.get(f"allow_{m}_merge" if m != "merge_commit" else "allow_merge_commit")), None)
+        if not method:
+            return 409, {"error": "لا توجد طريقة دمج مفعّلة للمستودع."}
+        result = api("/graphql", {
+            "query": "mutation($input: EnablePullRequestAutoMergeInput!) { enablePullRequestAutoMerge(input: $input) { pullRequest { autoMergeRequest { enabledAt } } } }",
+            "variables": {"input": {"pullRequestId": pull["node_id"], "expectedHeadOid": pull["head"]["sha"],
+                                    "mergeMethod": "MERGE" if method == "merge_commit" else method.upper()}},
+        })
+        if result.get("errors") or not result.get("data", {}).get("enablePullRequestAutoMerge", {}).get("pullRequest", {}).get("autoMergeRequest"):
+            return 409, {"error": "لم يفعّل GitHub الدمج التلقائي. تحقق من شروط الفرع وصلاحية الكتابة وحالة الطلب."}
+    return 200, {"state": "completed", "reply": f"الدمج التلقائي مفعّل لطلب #{number}. يتولى GitHub الدمج عند استيفاء شروط الفرع.\n{pull['html_url']}"}
+
+
 def manage_repository(payload, api):
-    if not isinstance(payload, dict) or set(payload) - {"action", "title"}:
+    if not isinstance(payload, dict) or set(payload) - {"action", "title", "path", "content", "number"}:
         return 400, {"error": "طلب إدارة GitHub غير صالح."}
     action = payload.get("action")
+    if action in ("add_file", "auto_merge"):
+        try:
+            return (add_file if action == "add_file" else auto_merge)(payload, api)
+        except HTTPError as error:
+            if error.code in (401, 403):
+                return 403, {"error": "رفض GitHub عملية الكتابة. تحقق من صلاحيات Contents وPull requests على STAMP."}
+            return 503, {"error": "تعذّر تأكيد العملية. راجع الفروع وطلبات الدمج قبل إعادة المحاولة."}
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return 503, {"error": "تعذّر تأكيد العملية. راجع الفروع وطلبات الدمج قبل إعادة المحاولة."}
     if action == "create_issue":
         title = payload.get("title")
         if not isinstance(title, str) or not 3 <= len(title.strip()) <= 160 or any(c in title for c in "\r\n"):
