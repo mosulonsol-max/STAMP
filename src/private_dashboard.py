@@ -415,7 +415,9 @@ class Handler(BaseHTTPRequestHandler):
      body=json.dumps(market_source_health(int(time.monotonic()//60)),allow_nan=False).encode()
      return self.send(200,body,"application/json; charset=utf-8")
     except Exception:return self.send(503,b'{"error":"market_health_unavailable"}',"application/json; charset=utf-8")
-   return self.send(200 if healthy else 503,b"ok" if healthy else b"deployment_assets_or_research_missing")
+   revision=os.getenv("VERCEL_GIT_COMMIT_SHA","") or os.getenv("RENDER_GIT_COMMIT","")
+   revision_header={"X-Stamp-Revision":revision} if len(revision)==40 and all(c in "0123456789abcdef" for c in revision) else {}
+   return self.send(200 if healthy else 503,b"ok" if healthy else b"deployment_assets_or_research_missing",extra=revision_header)
   if path=="/assets/style.css" and not (authorized(self.headers.get("Authorization")) or session_valid(self.headers.get("Cookie"))):
    try:return self.send(200,(ROOT/"dashboard"/"private.css").read_bytes(),"text/css; charset=utf-8")
    except OSError:return self.send(503,b"Asset unavailable")

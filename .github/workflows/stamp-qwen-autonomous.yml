@@ -95,6 +95,8 @@ jobs:
     needs: validate
     if: github.ref == 'refs/heads/main' && needs.validate.result == 'success'
     runs-on: ubuntu-latest
+    outputs:
+      pull_request: ${{ steps.submit.outputs.pull_request }}
     permissions:
       contents: write
       pull-requests: write
@@ -107,6 +109,7 @@ jobs:
           name: stamp-qwen-autonomous-patch
           path: ${{ runner.temp }}/proposal
       - name: Open a pull request and enable GitHub auto-merge
+        id: submit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -128,3 +131,19 @@ jobs:
             --title "Qwen autonomous regression fix ($GITHUB_RUN_ID)" \
             --body "Qwen generated this patch. The regression failed on the original code and passed on the candidate. Full unit tests passed in an isolated runner.")"
           gh pr merge "$pull" --auto --squash --match-head-commit "$(git rev-parse HEAD)"
+          printf 'pull_request=%s\n' "${pull##*/}" >> "$GITHUB_OUTPUT"
+
+  verify_production:
+    needs: publish
+    if: needs.publish.outputs.pull_request != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Wait for the merged revision to appear on Vercel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAMP_PULL: ${{ needs.publish.outputs.pull_request }}
+        run: python -m scripts.verify_stamp_production
