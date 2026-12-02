@@ -107,14 +107,15 @@ class Workspace:
                     start_new_session=True,
                 )
                 try:
-                    status = process.wait(timeout=900)
+                    timeout = 300 if agent == "cline" else 900
+                    status = process.wait(timeout=timeout)
                 except subprocess.TimeoutExpired:
                     try:
                         os.killpg(process.pid, signal.SIGKILL)
                     except ProcessLookupError:
                         pass
                     process.wait()
-                    reply = "The agent exceeded the 15-minute execution limit. Check the checkout for partial changes."
+                    reply = f"The agent exceeded the {timeout // 60}-minute execution limit. Check the checkout for partial changes."
                     output.seek(0, os.SEEK_END)
                     output.seek(max(0, output.tell() - 12000))
                     partial = output.read().decode("utf-8", errors="replace").strip()

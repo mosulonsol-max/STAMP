@@ -9,6 +9,10 @@ AREAS = {
     "api": ("api/",),
     "dashboard": ("dashboard/",),
     "validation": ("tests/", "browser-tests/", "scripts/"),
+    "performance": (
+        "dashboard/coding-agents.js", "src/stamp_fast_chat.py",
+        ".github/workflows/local-coding-model.yml", "tests/test_stamp_fast_chat.py",
+    ),
 }
 PROTECTED = {
     "src/stamp_development_policy.py",
@@ -26,4 +30,6 @@ def assigned_agent(area):
 
 
 def accepts_path(area, path):
-    return path not in PROTECTED and path.startswith(AREAS[area])
+    return path not in PROTECTED and any(
+        path.startswith(rule) if rule.endswith("/") else path == rule for rule in AREAS[area]
+    )

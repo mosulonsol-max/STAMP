@@ -133,7 +133,7 @@
   let capabilitiesLoaded = false;
 
   async function request(path, method = "GET", payload, includeStep = false) {
-    const timeout = path.startsWith("/jobs/") ? 36000 : 12000;
+    const timeout = path.startsWith("/jobs/") ? 36000 : method === "POST" ? 22000 : 12000;
     const options = { method, credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(timeout) };
     if (payload) {
       options.headers = { "Content-Type": "application/json" };
@@ -177,6 +177,14 @@
     log.scrollTop = log.scrollHeight;
   }
 
+  function speakReply(reply) {
+    if (document.hidden || !find("codingSpeak").checked || !window.speechSynthesis) return;
+    const speech = new SpeechSynthesisUtterance(reply.slice(-1600));
+    speech.lang = voiceLanguage.value;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(speech);
+  }
+
   function append(agent, label, text) {
     const entries = messages.get(agent) || [];
     messages.set(agent, [...entries.slice(-31), { label, text }]);
@@ -188,7 +196,7 @@
     "غيّر الفريم إلى 15m — /frame 15m",
     "حدّث بيانات السوق — /refresh",
     "اعرض حالة المشروع — /status",
-    "/develop dashboard <توجيهك> — engine, api, dashboard, validation",
+    "/develop dashboard <توجيهك> — engine, api, dashboard, validation, performance",
     "/agent aider <مهمة تعديل الكود> — OpenCode, Cline, OpenHands, Aider",
   ].join("\n");
 
@@ -387,12 +395,7 @@
       saveChats();
       releasePending(state !== "completed");
       status.textContent = state === "completed" ? "Reply received." : "Task ended without a reply. You can send again.";
-      if (state === "completed" && !document.hidden && find("codingSpeak").checked && window.speechSynthesis) {
-        const speech = new SpeechSynthesisUtterance(reply.slice(-1600));
-        speech.lang = voiceLanguage.value;
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(speech);
-      }
+      if (state === "completed") speakReply(reply);
     } catch (error) {
       if (pending?.id === id) status.textContent = error.message + " Check the reply again or stop waiting.";
     } finally {
@@ -424,7 +427,7 @@
     }
     if (pending) return;
     const draft = message;
-    const development = message.match(/^\/develop\s+(engine|api|dashboard|validation)\s+([\s\S]+)$/i);
+    const development = message.match(/^\/develop\s+(engine|api|dashboard|validation|performance)\s+([\s\S]+)$/i);
     const developmentArea = development?.[1].toLowerCase();
     if (developmentArea) {
       selector.value = "qwen";
@@ -455,9 +458,18 @@
     status.textContent = developmentArea ? "Sending development task for " + developmentArea + "…" : "Sending to " + name + "…";
     try {
       const context = developmentArea ? undefined : await chatContext(agent);
-      const { id } = await request("/jobs", "POST", { agent, history, context, development_area: developmentArea });
+      const { id, state, reply } = await request("/jobs", "POST", { agent, history, context, development_area: developmentArea });
       prompt.value = "";
       if (agent === "qwen" && !developmentArea) fileInput.value = "";
+      if (state === "completed" && typeof reply === "string") {
+        append(agent, "You", draft);
+        append(agent, name, reply);
+        histories.set(agent, [...history, { role: "assistant", text: reply.slice(-6000) }].slice(-8));
+        saveChats();
+        status.textContent = "Reply received.";
+        speakReply(reply);
+        return;
+      }
       setPending({
         id, agent, created: Date.now(), developmentArea,
         ...(remember.checked ? { history, draft } : {}),
