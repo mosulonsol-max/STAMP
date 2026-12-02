@@ -1,14 +1,21 @@
 name: STAMP Qwen autonomous development
 
 on:
-  schedule:
-    - cron: '24 */6 * * *'
+  workflow_run:
+    workflows: ["STAMP frequent monitoring", "Autonomous Lab Integrity"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - '.github/workflows/stamp-qwen-autonomous.yml'
       - 'scripts/stamp_qwen_autonomous.py'
+      - 'src/forecast_*.py'
+      - 'src/market_*.py'
+      - 'src/candlestick_features.py'
+      - 'data/workflow_health.json'
+      - 'data/forecast_scorecard.json'
 
 permissions:
   contents: read
@@ -19,6 +26,7 @@ concurrency:
 
 jobs:
   plan:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request')
     uses: ./.github/workflows/local-coding-model.yml
     with:
       autonomous_plan: true
@@ -48,8 +56,9 @@ jobs:
           patch="$RUNNER_TEMP/proposal/stamp-qwen.patch"
           git apply --check --index "$patch"
           git apply --index "$patch"
-          test_path="$(python scripts/stamp_qwen_autonomous.py check-scope)"
-          source_path="$(git diff --cached --name-only -- src/)"
+          test_path="$(python -m scripts.stamp_qwen_autonomous check-scope)"
+          source_path="$(git diff --cached --name-only --diff-filter=M -- src/)"
+          mapfile -t vendor_files < <(git diff --cached --name-only --diff-filter=A -- src/)
           test_pattern="${test_path##*/}"
           test_in_container() {
             docker run --rm --network none --read-only --tmpfs /tmp \
@@ -58,13 +67,14 @@ jobs:
               -v "$PWD:/project:ro" -w /project stamp-autonomous-test "$@"
           }
           git show "HEAD:$source_path" > "$source_path"
+          if (( ${#vendor_files[@]} )); then rm -- "${vendor_files[@]}"; fi
           if test_in_container python -m unittest discover -s tests -p "$test_pattern" > "$RUNNER_TEMP/baseline.log" 2>&1; then
             echo "The proposed test already passes on the baseline."
             exit 1
           fi
           grep -q '^FAIL:' "$RUNNER_TEMP/baseline.log"
           if grep -q '^ERROR:' "$RUNNER_TEMP/baseline.log"; then exit 1; fi
-          git restore --worktree -- "$source_path"
+          git restore --worktree -- "$source_path" "${vendor_files[@]}"
           test_in_container python -m unittest discover -s tests -p "$test_pattern"
           test_in_container python -m unittest discover -s tests -q
 
@@ -93,7 +103,7 @@ jobs:
           fi
           patch="$RUNNER_TEMP/proposal/stamp-qwen.patch"
           git apply --index "$patch"
-          python scripts/stamp_qwen_autonomous.py check-scope
+          python -m scripts.stamp_qwen_autonomous check-scope
           branch="qwen-autonomous/$GITHUB_RUN_ID"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

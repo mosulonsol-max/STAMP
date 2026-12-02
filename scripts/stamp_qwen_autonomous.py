@@ -1,4 +1,5 @@
 """Ask Qwen for a small evidence-based STAMP change and validate its scope."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -6,20 +7,28 @@ import re
 import subprocess
 import sys
 from urllib.request import Request, urlopen
+from urllib.parse import quote
+
+from src.stamp_github_discovery import github_json, inspect_public_project, search_public_projects
 
 SOURCE = {
     "src/market_features.py", "src/forecast_health.py", "src/forecast_adaptation.py",
     "src/candlestick_features.py", "src/market_flow.py",
 }
 TEST = re.compile(r"tests/test_qwen_autonomous_[a-z0-9_]{1,45}\.py")
+VENDOR = re.compile(r"src/qwen_vendor_([a-z0-9_]{1,45})\.py")
+NOTICE = "docs/third-party/qwen_vendor_{}.md"
+PERMISSIVE = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC"}
 SCHEMA = {
     "type": "object",
     "properties": {
-        "decision": {"type": "string", "enum": ["skip", "change"]},
+        "decision": {"type": "string", "enum": ["skip", "change", "import"]},
         "reason": {"type": "string"},
         "source": {"type": "string", "enum": ["", *sorted(SOURCE)]},
         "old": {"type": "string"}, "new": {"type": "string"},
         "test_path": {"type": "string"}, "test_code": {"type": "string"},
+        "repository": {"type": "string"}, "upstream_path": {"type": "string"},
+        "vendor_name": {"type": "string"},
     },
     "required": ["decision", "reason", "source", "old", "new", "test_path", "test_code"],
     "additionalProperties": False,
@@ -27,7 +36,12 @@ SCHEMA = {
 
 
 def allowed_paths(paths):
-    return len(paths) == 2 and len(SOURCE.intersection(paths)) == 1 and sum(bool(TEST.fullmatch(path)) for path in paths) == 1
+    if len(SOURCE.intersection(paths)) != 1 or sum(bool(TEST.fullmatch(path)) for path in paths) != 1:
+        return False
+    if len(paths) == 2:
+        return True
+    vendors = [match[1] for path in paths if (match := VENDOR.fullmatch(path))]
+    return len(paths) == 4 and len(vendors) == 1 and NOTICE.format(vendors[0]) in paths
 
 
 def request_plan():
@@ -35,6 +49,7 @@ def request_plan():
     evidence = Path("data/workflow_health.json").read_text(encoding="utf-8")[:1600]
     content = {
         "source_excerpts": excerpts, "workflow_evidence": evidence,
+        "public_project_candidates": search_public_projects("language:Python topic:time-series archived:false"),
         "test_template": "tests/test_qwen_autonomous_<name>.py",
     }
     body = {
@@ -47,7 +62,12 @@ def request_plan():
                 "Prefer skip if no reproducible defect is visible. For a change, make one exact string replacement "
                 "in one listed source file and provide one new unittest regression file. The regression must "
                 "fail due to an assertion before the fix and pass after. Do not use network, time, subprocesses, "
-                "or modify dependencies, policy, deployment, or risk controls. Explain the decision briefly."
+                "or modify package dependencies, policy, deployment, or risk controls. You can decide import "
+                "for a demonstrably useful self-contained upstream Python source file. Set repository, "
+                "upstream_path and vendor_name (lowercase letters, digits or underscores), make the source "
+                "change import src.qwen_vendor_<vendor_name>, and test the correctness improvement. "
+                "Only use a public candidate with MIT, BSD-2-Clause, BSD-3-Clause, or ISC licensing. "
+                "If the fit or API is uncertain, skip. Explain the decision briefly."
             )},
             {"role": "user", "content": json.dumps(content)},
         ],
@@ -58,9 +78,45 @@ def request_plan():
         return json.loads(json.load(response)["message"]["content"])
 
 
+def import_files(plan):
+    repository, upstream, name = (plan.get(key) for key in ("repository", "upstream_path", "vendor_name"))
+    if (not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_]{1,45}", name)
+            or not isinstance(upstream, str) or not upstream.endswith(".py")
+            or not re.fullmatch(r"[A-Za-z0-9_./-]{1,180}", upstream)
+            or any(part in ("", ".", "..") for part in upstream.split("/"))):
+        raise ValueError("Invalid upstream source path or vendor name")
+    inspected = inspect_public_project(repository)
+    if inspected.get("state") != "ok" or inspected.get("license") not in PERMISSIVE:
+        raise ValueError("No verified permissive GitHub candidate")
+    revision = inspected["revision"]
+    prefix = "/repos/" + inspected["repository"]
+    code = github_json(f"{prefix}/contents/{quote(upstream, safe='/')}?ref={revision}")
+    license_file = github_json(f"{prefix}/license?ref={revision}")
+    if (code.get("type") != "file" or code.get("encoding") != "base64"
+            or license_file.get("encoding") != "base64"
+            or (license_file.get("license") or {}).get("spdx_id") != inspected["license"]):
+        raise ValueError("Upstream file or pinned license could not be verified")
+    source = base64.b64decode(code["content"]).decode("utf-8")
+    license_text = base64.b64decode(license_file["content"]).decode("utf-8")
+    if not 1 <= len(source) <= 12000 or not 1 <= len(license_text) <= 12000:
+        raise ValueError("Expected one small Python module and its license")
+    vendor = f"src/qwen_vendor_{name}.py"
+    compile(source, vendor, "exec")
+    if f"qwen_vendor_{name}" not in plan["new"]:
+        raise ValueError("The proposed change does not reference the imported module")
+    return {
+        vendor: source,
+        NOTICE.format(name): (
+            f"# {inspected['repository']}\n\n"
+            f"Source: {inspected['url']}/blob/{revision}/{quote(upstream, safe='/')}\n\n"
+            f"License: {inspected['license']}\n\n{license_text}"
+        ),
+    }
+
+
 def prepare():
     plan = request_plan()
-    if not isinstance(plan, dict) or plan.get("decision") not in ("skip", "change"):
+    if not isinstance(plan, dict) or plan.get("decision") not in ("skip", "change", "import"):
         raise ValueError("Invalid Qwen decision")
     if plan["decision"] == "skip":
         print("Qwen declined to modify STAMP without a reproducible defect.")
@@ -80,16 +136,28 @@ def prepare():
     compile(updated, source, "exec")
     compile(test_code, test_path, "exec")
     out = Path(os.environ["RUNNER_TEMP"])
-    test.write_text(test_code, encoding="utf-8")
+    additions = {test_path: test_code}
+    if plan["decision"] == "import":
+        additions.update(import_files(plan))
+    if any(Path(path).exists() or Path(path).is_symlink() for path in additions):
+        raise ValueError("An addition already exists")
+    created = []
     try:
+        for path, content in additions.items():
+            file = Path(path)
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(content, encoding="utf-8")
+            created.append(path)
         target.write_text(updated, encoding="utf-8")
-        subprocess.run(["git", "add", "-N", "--", test_path], check=True)
-        diff = subprocess.check_output(["git", "--no-pager", "diff", "--no-ext-diff", "--", source, test_path])
+        subprocess.run(["git", "add", "-N", "--", *created], check=True)
+        diff = subprocess.check_output(["git", "--no-pager", "diff", "--no-ext-diff", "--", source, *created])
         (out / "stamp-qwen.patch").write_bytes(diff)
     finally:
-        subprocess.run(["git", "reset", "--", test_path], check=True)
+        if created:
+            subprocess.run(["git", "reset", "-q", "--", *created], check=True)
         target.write_text(current, encoding="utf-8")
-        test.unlink()
+        for path in created:
+            Path(path).unlink()
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         output.write("ready=true\n")
 
@@ -101,12 +169,18 @@ def check_scope():
     if not allowed_paths(set(paths)):
         raise ValueError("Patch is outside the autonomous development scope")
     records = subprocess.check_output(["git", "diff", "--cached", "--raw", "--no-renames"], text=True)
-    if len(records.splitlines()) != 2 or any(
-        not re.fullmatch(r":(?:100644|000000) 100644 [a-f0-9]+ [a-f0-9]+ [AM]\t.+", line)
-        for line in records.splitlines()
-    ):
+    lines = records.splitlines()
+    if len(lines) != len(paths) or any(not valid_tree_change(line) for line in lines):
         raise ValueError("Expected only ordinary file additions and modifications")
     print(next(path for path in paths if TEST.fullmatch(path)))
+
+
+def valid_tree_change(line):
+    match = re.fullmatch(r":(100644|000000) 100644 [a-f0-9]+ [a-f0-9]+ ([AM])\t(.+)", line)
+    if not match:
+        return False
+    mode, change, path = match.groups()
+    return (mode, change) == (("100644", "M") if path in SOURCE else ("000000", "A"))
 
 
 if __name__ == "__main__":

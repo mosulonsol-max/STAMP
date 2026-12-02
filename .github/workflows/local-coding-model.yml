@@ -151,7 +151,7 @@ jobs:
       - name: Let Qwen decide and prepare an autonomous patch
         id: autonomous
         if: inputs.autonomous_plan
-        run: python scripts/stamp_qwen_autonomous.py
+        run: python -m scripts.stamp_qwen_autonomous
 
       - name: Store the proposed patch
         if: steps.autonomous.outputs.ready == 'true'
