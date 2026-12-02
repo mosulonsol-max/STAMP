@@ -1,0 +1,107 @@
+name: STAMP Qwen autonomous development
+
+on:
+  schedule:
+    - cron: '24 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/stamp-qwen-autonomous.yml'
+      - 'scripts/stamp_qwen_autonomous.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stamp-qwen-autonomous
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    uses: ./.github/workflows/local-coding-model.yml
+    with:
+      autonomous_plan: true
+
+  validate:
+    needs: plan
+    if: needs.plan.outputs.patch_ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stamp-qwen-autonomous-patch
+          path: ${{ runner.temp }}/proposal
+      - name: Build a test image from trusted dependencies
+        run: |
+          docker build -t stamp-autonomous-test -f - . <<'EOF'
+          FROM python:3.11-slim
+          COPY requirements.txt /tmp/requirements.txt
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt
+          EOF
+      - name: Verify the scope, reproduce the defect, and run regressions
+        run: |
+          patch="$RUNNER_TEMP/proposal/stamp-qwen.patch"
+          git apply --check --index "$patch"
+          git apply --index "$patch"
+          test_path="$(python scripts/stamp_qwen_autonomous.py check-scope)"
+          source_path="$(git diff --cached --name-only -- src/)"
+          test_pattern="${test_path##*/}"
+          test_in_container() {
+            docker run --rm --network none --read-only --tmpfs /tmp \
+              --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 \
+              --user 65534:65534 -e PYTHONDONTWRITEBYTECODE=1 \
+              -v "$PWD:/project:ro" -w /project stamp-autonomous-test "$@"
+          }
+          git show "HEAD:$source_path" > "$source_path"
+          if test_in_container python -m unittest discover -s tests -p "$test_pattern" > "$RUNNER_TEMP/baseline.log" 2>&1; then
+            echo "The proposed test already passes on the baseline."
+            exit 1
+          fi
+          grep -q '^FAIL:' "$RUNNER_TEMP/baseline.log"
+          if grep -q '^ERROR:' "$RUNNER_TEMP/baseline.log"; then exit 1; fi
+          git restore --worktree -- "$source_path"
+          test_in_container python -m unittest discover -s tests -p "$test_pattern"
+          test_in_container python -m unittest discover -s tests -q
+
+  publish:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && needs.validate.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: stamp-qwen-autonomous-patch
+          path: ${{ runner.temp }}/proposal
+      - name: Open a pull request and enable GitHub auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]]; then
+            echo "Main moved after validation. The next run will evaluate the new commit."
+            exit 0
+          fi
+          patch="$RUNNER_TEMP/proposal/stamp-qwen.patch"
+          git apply --index "$patch"
+          python scripts/stamp_qwen_autonomous.py check-scope
+          branch="qwen-autonomous/$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git -c core.hooksPath=/dev/null commit -m "Apply Qwen regression fix"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          pull="$(gh pr create --base main --head "$branch" \
+            --title "Qwen autonomous regression fix ($GITHUB_RUN_ID)" \
+            --body "Qwen generated this patch. The regression failed on the original code and passed on the candidate. Full unit tests passed in an isolated runner.")"
+          gh pr merge "$pull" --auto --squash --match-head-commit "$(git rev-parse HEAD)"
