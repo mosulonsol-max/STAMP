@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from urllib.request import Request, urlopen
 from urllib.parse import quote
 
@@ -45,16 +46,19 @@ def allowed_paths(paths):
 
 
 def request_plan():
-    excerpts = {path: Path(path).read_text(encoding="utf-8")[:2400] for path in sorted(SOURCE)}
-    evidence = Path("data/workflow_health.json").read_text(encoding="utf-8")[:1600]
+    excerpts = {path: Path(path).read_text(encoding="utf-8")[:1400] for path in sorted(SOURCE)}
+    evidence = Path("data/workflow_health.json").read_text(encoding="utf-8")[:1000]
+    candidates = search_public_projects("language:Python topic:time-series archived:false")
+    if candidates.get("state") == "ok":
+        candidates["projects"] = candidates["projects"][:3]
     content = {
         "source_excerpts": excerpts, "workflow_evidence": evidence,
-        "public_project_candidates": search_public_projects("language:Python topic:time-series archived:false"),
+        "public_project_candidates": candidates,
         "test_template": "tests/test_qwen_autonomous_<name>.py",
     }
     body = {
-        "model": os.environ["MODEL"], "stream": False, "format": SCHEMA,
-        "options": {"temperature": 0, "num_predict": 1800},
+        "model": os.environ["MODEL"], "stream": True, "format": SCHEMA,
+        "options": {"temperature": 0, "num_predict": 900},
         "messages": [
             {"role": "system", "content": (
                 "You decide whether STAMP needs a narrowly scoped market-data or forecast correctness fix. "
@@ -74,8 +78,23 @@ def request_plan():
     }
     request = Request(f"http://{os.environ['OLLAMA_HOST']}/api/chat",
                       data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
-    with urlopen(request, timeout=300) as response:
-        return json.loads(json.load(response)["message"]["content"])
+    deadline = time.monotonic() + 360
+    pieces = []
+    with urlopen(request, timeout=180) as response:
+        for line in response:
+            if time.monotonic() > deadline:
+                raise TimeoutError("Qwen's autonomous decision exceeded six minutes of processing")
+            if not line.strip():
+                continue
+            chunk = json.loads(line)
+            if chunk.get("error"):
+                raise RuntimeError("Ollama reported an autonomous planning error")
+            pieces.append(chunk.get("message", {}).get("content", ""))
+            if chunk.get("done"):
+                if chunk.get("done_reason") == "length":
+                    raise ValueError("Qwen exhausted the planning output budget before giving a complete decision")
+                return json.loads("".join(pieces))
+    raise ValueError("Ollama ended without a complete autonomous decision")
 
 
 def import_files(plan):
