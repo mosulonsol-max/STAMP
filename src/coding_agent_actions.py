@@ -11,9 +11,11 @@ from urllib.request import Request, build_opener
 try:
     from .coding_agent_worker import TOOLS, load_job
     from .stamp_development_policy import SCOPE_PREFIX, assigned_agent
+    from .stamp_fast_chat import try_fast_chat
 except ImportError:
     from coding_agent_worker import TOOLS, load_job
     from stamp_development_policy import SCOPE_PREFIX, assigned_agent
+    from stamp_fast_chat import try_fast_chat
 
 REPO_API = "https://api.github.com/repos/mosulonsol-max/STAMP"
 WORKFLOW = "local-coding-model.yml"
@@ -61,6 +63,10 @@ def dispatch_or_poll(suffix, body, no_redirect, *, include_step=False):
                     raise ValueError
                 payload = {**payload, "agent": selected}
             agent, prompt = load_job(payload, allow_chat=True)
+            if agent == "qwen" and not payload.get("context"):
+                reply = try_fast_chat(client, prompt)
+                if reply:
+                    return 200, {"state": "completed", "reply": reply}
             if area is not None:
                 prompt = SCOPE_PREFIX + json.dumps({"area": area, "prompt": prompt})
             encrypted = cipher.encrypt(prompt.encode()).decode()
