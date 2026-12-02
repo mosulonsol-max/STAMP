@@ -13,7 +13,8 @@ def try_fast_chat(client, prompt):
     messages = json.loads(prompt)
     messages[0]["content"] += (
         " Answer general questions directly and concisely. Call use_project_worker for any request "
-        "that needs file access, code edits, execution, or live data. Do not pretend to have performed work."
+        "that needs file access, code edits, execution, GitHub research, or live data. "
+        "Do not pretend to have performed work."
     )
     payload = {
         "model": "alibaba/qwen3-32b",
