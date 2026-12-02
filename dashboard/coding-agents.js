@@ -146,6 +146,7 @@
     if (!response.ok) {
       const error = new Error(result.error || "Coding service request failed.");
       error.status = response.status;
+      error.code = result.code;
       throw error;
     }
     return result;
@@ -394,8 +395,14 @@
         status.textContent = name + " · " + phases[phase] + " · " + elapsed + " ث";
       } catch (error) {
         if (pending?.id !== id) return;
-        if (error.status === 404) return { state: "failed", reply: error.message };
-        if (++failures >= 3) throw error;
+        if (error.status === 404) {
+          if (error.code !== "github_run_not_visible" || Date.now() - created >= 60000) {
+            return { state: "failed", reply: error.message };
+          }
+          status.textContent = name + " · أُرسل الطلب، بانتظار ظهوره في GitHub Actions.";
+        } else if (++failures >= 3) {
+          throw error;
+        }
       }
       await new Promise((resolve) => setTimeout(resolve, 6000));
     }

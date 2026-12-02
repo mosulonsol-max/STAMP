@@ -93,7 +93,7 @@ def dispatch_or_poll(suffix, body, no_redirect, *, include_step=False):
         run = api(f"/actions/runs/{run_id}")
     except HTTPError as error:
         if error.code == 404:
-            return 404, {"error": "This GitHub Actions job is no longer available."}
+            return 404, {"code": "github_run_not_visible", "error": "GitHub Actions لم يعرض هذا الطلب بعد أو لم يعد الطلب متاحاً."}
         return 503, {"error": "GitHub Actions could not check the job status."}
     except (OSError, ValueError):
         return 503, {"error": "GitHub Actions could not check the job status."}
