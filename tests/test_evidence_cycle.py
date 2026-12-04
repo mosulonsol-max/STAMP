@@ -1,5 +1,5 @@
 """Verify causal labels, immutable issuance, aligned returns and real burn parsing."""
-import copy,datetime as dt,json,pathlib,sys,tempfile,unittest
+import copy,datetime as dt,json,math,pathlib,sys,tempfile,unittest
 from unittest.mock import patch
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"src"))
@@ -8,9 +8,17 @@ import public_refresh as live
 from prediction_engine import clean,dataset,evaluate
 from evidence_sources import correlation,burn_instructions,CONTRACT
 
+def contiguous_hourly_fixture(count):
+ start=1_700_002_800_000
+ bars=[]
+ for i in range(count):
+  close=math.exp(.0004*i+.045*math.sin(i/13))
+  bars.append(dict(t=start+i*3_600_000,o=close,h=close*1.01,l=close*.99,c=close,v=100+i%17))
+ return bars
+
 class EvidenceCycleTests(unittest.TestCase):
  def test_multihour_targets_are_purged_and_validation_is_nonoverlapping(self):
-  cs=json.loads((ROOT/"data/candles/1h.json").read_text())
+  cs=contiguous_hourly_fixture(640)
   now=dt.datetime.fromtimestamp((cs[-1]["t"]+3600000)/1000,dt.timezone.utc)+dt.timedelta(minutes=5)
   report=evaluate(cs,"4h",now)
   self.assertGreater(report["validation_samples"],0)
@@ -23,7 +31,7 @@ class EvidenceCycleTests(unittest.TestCase):
   # A failed approval gate must not hide the experimental output.
   if not report["champion"]:self.assertEqual(f["forecast_class"],"research_unvalidated")
  def test_future_and_disconnected_labels_never_enter_training(self):
-  cs=json.loads((ROOT/"data/candles/1h.json").read_text())[-80:]
+  cs=contiguous_hourly_fixture(80)
   limit=cs[-2]["t"]+3600000
   self.assertEqual(clean(cs,limit)[-1]["t"],cs[-2]["t"])
   damaged=cs[:40]+cs[41:]
@@ -49,7 +57,7 @@ class EvidenceCycleTests(unittest.TestCase):
    self.assertEqual(modified["analysis"]["forecast_1h"]["forecast"]["predicted_price"],1.01)
    self.assertEqual(len([r for r in audit.read() if r["event"]=="forecast"]),4)
  def test_correlation_joins_exact_return_times_without_forward_filling(self):
-  cs=json.loads((ROOT/"data/candles/1h.json").read_text())[-100:]
+  cs=contiguous_hourly_fixture(100)
   right=cs[:50]+cs[51:]
   report=correlation(cs,right)
   self.assertEqual(report["samples"],97)
