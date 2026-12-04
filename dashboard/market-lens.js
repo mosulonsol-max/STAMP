@@ -120,7 +120,7 @@
   if (replay) details.push(copy("إعادة عرض تاريخية للشموع المغلقة.","Historical replay of closed candles."));
   else if (valid(current)) {
    details.push(copy(fresh ? "السعر المباشر من MEXC" : "آخر سعر متاح من MEXC", fresh ? "Live MEXC quote" : "Last available MEXC quote") +
-    " · " + current.toString() + " USDT" + (time ? " · " + stamp(time,true) : ""));
+    " · " + current.toString() + " " + (market?.provenance?.price_currency || "USDT") + (time ? " · " + stamp(time,true) : ""));
    if (change !== null) details.push(copy("تغير 24 ساعة","24h change") + " " + percent(change));
   } else details.push(copy("بانتظار بيانات السعر.","Waiting for price data."));
   set("lensSummary", details.join(" · "));

@@ -14,7 +14,8 @@ def assess(root=ROOT,now=None):
  except (OSError,ValueError):journal=[]
  try:snapshot=json.loads((data/"latest.json").read_text())
  except (OSError,ValueError):snapshot={}
- forecasts=[x for x in journal if x.get("event")=="forecast"]
+ market_id=((snapshot.get("raw") or {}).get("market") or {}).get("id")
+ forecasts=[x for x in journal if x.get("event")=="forecast" and x.get("market_id")==market_id]
  last=forecasts[-1] if forecasts else {}
  issued=parse(last.get("created_at_utc"))
  market=parse((snapshot.get("raw") or {}).get("collected_at_utc"))

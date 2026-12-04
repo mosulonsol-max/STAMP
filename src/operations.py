@@ -80,6 +80,7 @@ def archived_observations(raw, health):
         "mexc_candles": feed_observation(mexc.get("klines_15m"), collected),
         "mexc_orderbook": feed_observation(mexc.get("book"), collected),
         "mexc_trades": feed_observation(mexc.get("trades"), collected),
+        **{"pumpswap_"+name:feed_observation(entry,collected) for name,entry in (raw.get("pumpswap") or {}).items()},
         "dexscreener": feed_observation(raw.get("dex"), collected),
     }
 

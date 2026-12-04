@@ -13,7 +13,7 @@ from model_governor import journal_metrics,read_events
 
 @threadpool_limits.wrap(limits=1)
 def diagnose(root,saved,now,source_commit):
- raw=(root/'data/candles/1h.json').read_bytes();cs=clean(json.loads(raw),int(now.timestamp()*1000));inputs=Inputs(root);events=read_events(root/'data/forecast_journal.jsonl');result={}
+ raw=(root/'data/candles/1h.json').read_bytes();cs=clean(json.loads(raw),int(now.timestamp()*1000));market=saved.get('market');inputs=Inputs(root,market_id=market['id'] if market else None);events=read_events(root/'data/forecast_journal.jsonl');result={}
  for h,r in saved['horizons'].items():
   trace=[x for x in r.get('validation_trace',[]) if x.get('phase')=='evaluation' and x['model']==r['selected_model']]
   actual=[x['actual_log_return'] for x in trace];pred=[x['predicted_log_return'] for x in trace]
@@ -24,7 +24,7 @@ def diagnose(root,saved,now,source_commit):
     'learned_group_importance':r.get('model_group_importance'),
     'prospective':journal_metrics(events,(r.get('forecast') or {}).get('model_version'),h,now)}
   if reproduced and len(trace)>=20:
-   rows,_=rows_for(cs,HORIZONS[h],inputs);by={(x['feature_ms'],x['target_ms']):x for x in rows};test=[by[(t['feature_ms'],t['target_ms'])] for t in trace if (t['feature_ms'],t['target_ms']) in by]
+   rows,_=rows_for(cs,HORIZONS[h],inputs,market);by={(x['feature_ms'],x['target_ms']):x for x in rows};test=[by[(t['feature_ms'],t['target_ms'])] for t in trace if (t['feature_ms'],t['target_ms']) in by]
    # Fixed model family, full vs group deletion, same 3 purged blocks.
    family=r['selected_model'] if r['selected_model']!='no_change' else 'forest_absolute';variants={};values=[]
    profiles=['full','base_only']+list(GROUPS)

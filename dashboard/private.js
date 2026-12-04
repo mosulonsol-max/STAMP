@@ -164,8 +164,8 @@ function inspectScene(id,load=false){
   rows.push([copy("تباعد الأسعار الوسطية","Midpoint dispersion"),n(topology?.mid_dispersion_pct)===null?"—":pct(topology.mid_dispersion_pct)]);
  }else if(id==="model"){
   const decision=data?.model_decisions?.[horizon], forecast=data?.forecasts?.[horizon], projection=forecast?.forecast;
-  rows.push([copy("مصدر شموع النموذج","Model candle source"),"MEXC"],[t("model"),decision?.selected_model||"—"],
-   [t("forecastHorizon"),horizon],[t("nextForecast"),n(projection?.predicted_price)===null?"—":price(projection.predicted_price)+" USDT"],
+  rows.push([copy("مصدر شموع النموذج","Model candle source"),stampPool()?"PumpSwap · USD":"MEXC"],[t("model"),decision?.selected_model||"—"],
+   [t("forecastHorizon"),horizon],[t("nextForecast"),n(projection?.predicted_price)===null?"—":price(projection.predicted_price)+" "+marketCurrency()],
    [t("due"),stamp(projection?.due_at_utc)],[t("decisionSource"),decision?stamp(decision.decided_at_utc):"—"]);
   if(decision)rows.push([t("quality"),decision.status==="approved"?t("approved"):t("experimental")],
    [t("skill"),n(decision.forward_validation?.skill_vs_zero)===null?"—":pct(decision.forward_validation.skill_vs_zero*100)],
@@ -191,7 +191,7 @@ function renderSceneTimeline(){
   detail:n(e.notional)===null?(e.source||""):number(e.notional)+" USDT"}));
  for(const row of data?.forecast_review?.rows||[]){
   if(row.horizon!==horizon)continue;
-  entries.push({time:Date.parse(row.created_utc),label:t("predicted"),detail:price(row.predicted_price)+" USDT"});
+  entries.push({time:Date.parse(row.created_utc),label:t("predicted"),detail:price(row.predicted_price)+" "+marketCurrency()});
   if(n(row.actual_price)>0)entries.push({time:Date.parse(row.evaluated_utc),label:t("measured"),
    detail:price(row.actual_price)+" USDT · "+t("target")+" "+price(row.predicted_price)});
  }
@@ -245,7 +245,7 @@ function drawNeuralScene(){
   const [x,y]=card.point,venue=sceneVenues.includes(card.id),state=venue?sceneVenueState(card.quote):"stage";
   const color=state==="ready"?"#69dfbf":state==="late"?"#efbe72":state==="stage"?"#baaaff":"#899bb3";
   const sub=venue?(card.quote?.status==="ok"?price(card.quote.mid)+" · "+pct(card.quote.spread_pct):copy("غير متاح","Unavailable")):
-   card.id==="model"?"MEXC · "+horizon:card.id==="validation"?(topology?.available_venues??"—")+" / 7":selectedAsset;
+   card.id==="model"?(stampPool()?"PumpSwap":"MEXC")+" · "+horizon:card.id==="validation"?(topology?.available_venues??"—")+" / 7":selectedAsset;
   const group=mk("g",{tabindex:0,role:"button","aria-label":card.label,"data-scene-node":card.id,transform:"translate("+x+" "+y+")"});
   mk("path",{d:"M-62 -19 l10 -8 h124 l-10 8 v38 l10 -8 v-38",fill:"#28405a",stroke:"#3d536a"},undefined,group);
   mk("rect",{x:-62,y:-19,width:124,height:38,rx:5,fill:"#121f31",stroke:color},undefined,group);
@@ -526,19 +526,19 @@ function paintCandleEvidence(bars,records){
   Math.max(evaluated,Date.parse(forecast.measurement_time_utc))<=cutoff);
  const metric=(label,value)=>[label,value];
  const candles=bar?[
-  metric(copy("الافتتاح ← الإغلاق","Open → close"),price(bar.o)+" → "+price(bar.c)+" USDT"),
+  metric(copy("الافتتاح ← الإغلاق","Open → close"),price(bar.o)+" → "+price(bar.c)+" "+marketCurrency()),
   metric(copy("التغيّر","Change"),pct((bar.c/bar.o-1)*100)),
   metric(copy("الصفقات المسجّلة في العينة","Recorded executions in sample"),String(matches.filter(e=>e.kind==="trade").length)),
   metric(copy("أحداث السيولة المسجّلة","Recorded liquidity events"),String(matches.filter(e=>["liquidity_add","liquidity_remove"].includes(e.kind)).length))
  ]:[];
  const prediction=forecast?[
-  metric(t("predicted"),price(forecast.predicted_price)+" USDT"),
+  metric(t("predicted"),price(forecast.predicted_price)+" "+marketCurrency()),
   metric(t("recordedAt"),stamp(forecast.created_utc,true)),
   metric(t("due"),stamp(forecast.due_utc,true)),
   metric(t("model"),forecast.model||"—")
  ]:[metric(copy("أفق التوقع","Forecast horizon"),horizon),metric(copy("السجل المتاح","Available record"),copy("لا توقع مسجّل لهذه الشمعة وهذا الأفق","No recorded forecast for this candle and horizon"))];
  const outcome=known?[
-  metric(t("measured"),price(actual)+" USDT"),
+  metric(t("measured"),price(actual)+" "+marketCurrency()),
   metric(copy("وقت القياس","Measurement time"),stamp(forecast.measurement_time_utc,true)),
   metric(copy("خطأ التوقع / ثبات السعر · USDT","Forecast / no-change error · USDT"),
    price(Math.abs(actual-forecast.predicted_price))+" / "+(n(forecast.reference_price)>0?price(Math.abs(actual-forecast.reference_price)):"—"))
@@ -658,7 +658,7 @@ function paintReplay(forecast){
  el("replayStep").disabled=atEnd;
  el("replayBack").disabled=replay.index===1;
  set("replayForecast",forecast
-  ? copy("توقع منشور حينها","Forecast published at that point")+" · "+stamp(forecast.created_utc,true)+" · "+price(forecast.predicted_price)+" USDT · "+copy("الموعد","Due")+" "+stamp(forecast.due_utc,true)
+  ? copy("توقع منشور حينها","Forecast published at that point")+" · "+stamp(forecast.created_utc,true)+" · "+price(forecast.predicted_price)+" "+marketCurrency()+" · "+copy("الموعد","Due")+" "+stamp(forecast.due_utc,true)
   : copy("لا يوجد توقع جارٍ موثق عند هذا التوقيت لهذا الأفق","No active recorded forecast at this time for this horizon"));
 }
 function pauseReplay(){
@@ -748,7 +748,7 @@ function renderForecasts(){
   set("modelStatus",!proposed?t("noForecast"):expired?copy("توقع منتهي · للأرشيف","Expired · historical forecast"):t("experimental"));
   el("modelStatus").className="model-status";
   set("forecastSummary",proposed
-   ? frame+" · "+t("target")+" "+ltr(price(proposed.predicted_price)+" USDT")+"\n"+t("due")+" · "+stamp(proposed.due_at_utc)+(expired?"\n"+t("forecastExpired"):"")
+   ? frame+" · "+t("target")+" "+ltr(price(proposed.predicted_price)+" "+marketCurrency())+"\n"+t("due")+" · "+stamp(proposed.due_at_utc)+(expired?"\n"+t("forecastExpired"):"")
    : t("noForecast"));
   for(const id of ["outcomeSummary","modelDecisionTime","modelReason","forecastHistory"])set(id,"");
   return;
@@ -762,7 +762,7 @@ function renderForecasts(){
  set("modelStatus",state==="approved"&&!decisionFresh?t("oldDecision"):state==="approved"?t("approved"):state==="experimental"?t("experimental"):t("awaiting"));el("modelStatus").className="model-status"+(state==="approved"&&decisionFresh?" approved":"");
  if(f){
   const expired=Date.parse(f.due_at_utc)<=Date.now();
-  set("forecastSummary",horizon.toUpperCase()+" · "+t("target")+" "+ltr(price(f.predicted_price)+" USDT")+" · "+ltr(pct(Math.expm1(f.predicted_log_return)*100))+
+  set("forecastSummary",horizon.toUpperCase()+" · "+t("target")+" "+ltr(price(f.predicted_price)+" "+marketCurrency())+" · "+ltr(pct(Math.expm1(f.predicted_log_return)*100))+
    "\n"+t("due")+" · "+stamp(f.due_at_utc)+(expired?"\n"+t("forecastExpired"):""));
  }
  else set("forecastSummary",t("noForecast"));
@@ -815,6 +815,8 @@ function paintMarketLens(force=false){
   frame, interval:FRAME_MS[frame], replay:!!replay, stamp, copy
  });
 }
+const stampPool=()=>selectedAsset==="STAMPUSDT"&&data?.market?.provenance?.market_type==="AMM";
+const marketCurrency=()=>stampPool()?"USD":"USDT";
 function paintQuote(){
  const quote=quoteLive,market=data?.market;
  if(!quote&&!market)return;
@@ -822,14 +824,14 @@ function paintQuote(){
  const usable=n(quote?.price)>0||n(market?.price)>0;
  const status=fresh?t("live"):!usable?t("unavailable"):!quote?t("archive"):
   quote.price_kind==="trade"?copy("آخر صفقة","Last trade"):copy("آخر رصد","Latest snapshot");
- const change=quote?.stats_at_utc?n(quote.change_24h_pct):n(market?.change)===null?null:market.change*100;
+ const change=stampPool()&&quote?.change_24h_pct!=null?n(quote.change_24h_pct):quote?.stats_at_utc?n(quote.change_24h_pct):n(market?.change)===null?null:market.change*100;
  set("status",status);
  el("status").className=fresh?"fresh":"stale";
  set("price",price(quote?.price??market?.price));
- set("mapTrade",usable?price(quote?.price??market?.price)+" USDT · "+status:"—");
+ set("mapTrade",usable?price(quote?.price??market?.price)+" "+marketCurrency()+" · "+status:"—");
  set("change",pct(change));
  el("change").style.color=change===null?"":change>=0?"var(--up)":"var(--down)";
- set("volume",number(quote?.stats_at_utc?quote.volume_24h_usdt:market?.volume));
+ set("volume",number(stampPool()?(quote?.volume_24h_usd??market?.volume):quote?.stats_at_utc?quote.volume_24h_usdt:market?.volume));
  set("high24",price(quote?.stats_at_utc?quote.high_24h:market?.high_24h));
  set("low24",price(quote?.stats_at_utc?quote.low_24h:market?.low_24h));
  const method=quote?.transport==="websocket"?" · WebSocket":quote?.transport==="rest"?" · REST":"";
@@ -850,7 +852,7 @@ function updateFreshness(){
  ].filter(Boolean).join(" · "));
  const streamReady=streamState==="live";
  const fallback=isFreshQuote(q)&&q?.transport==="rest";
- set("streamStatus",assetCache?.venue&&assetCache.venue!=="MEXC"?assetCache.venue+" · REST · "+stamp(assetCache.retrieved_at_utc):
+ set("streamStatus",stampPool()?"PumpSwap · REST":assetCache?.venue&&assetCache.venue!=="MEXC"?assetCache.venue+" · REST · "+stamp(assetCache.retrieved_at_utc):
   streamReady?t("streamLive"):fallback?copy("MEXC · تحديث احتياطي","MEXC · REST fallback"):
   streamState==="connecting"||streamState==="subscribing"?t("streamConnecting"):t("streamFallback"));
  el("streamStatus").className=streamReady||fallback?"fresh":"stale";
@@ -912,6 +914,7 @@ async function pollMarket(force=false){
   if(!response.ok)throw Error("HTTP "+response.status);
   const result=await response.json();
   if(marketRequest!==controller||symbol!==selectedAsset||result.symbol!==symbol||result.frame!==tf)return;
+  if(result.market?.id!==data?.market?.provenance?.id)return;
   acceptQuote(result.quote);
   const bars=Array.isArray(result.closed)?result.closed:[];
   const closedChanged=mergeClosed(tf,bars),formingChanged=storeForming(tf,result.forming);
@@ -924,7 +927,7 @@ async function pollMarket(force=false){
    marketRequest=null;
    marketFailures=received?0:marketFailures+1;
    const healthyStream=streamState==="live"&&quoteLive?.transport==="websocket"&&isFreshQuote(quoteLive);
-   nextMarketPoll=Date.now()+(received?(healthyStream?20000:4000):Math.min(30000,4000*2**Math.min(marketFailures-1,3)));
+   nextMarketPoll=Date.now()+(received?(healthyStream||stampPool()?20000:4000):Math.min(30000,4000*2**Math.min(marketFailures-1,3)));
    updateFreshness();
   }
  }
@@ -939,7 +942,7 @@ function startStream(){
  stream?.stop();
  stream=null;
  streamState="reconnecting";
- if(!window.StampMarket||!window.WebSocket||offline||document.hidden||(selectedAsset!=="STAMPUSDT"&&assetCache?.venue!=="MEXC"))return;
+ if(stampPool()||!window.StampMarket||!window.WebSocket||offline||document.hidden||(selectedAsset!=="STAMPUSDT"&&assetCache?.venue!=="MEXC"))return;
  const symbol=selectedAsset;
  const connection=new window.StampMarket.Stream({symbol,onState:state=>{
   if(stream!==connection)return;
@@ -1333,7 +1336,7 @@ function paintPipeline(){
   const info=sceneCatalog?.assets?.[selectedMarketPair]||{};
   const market=sceneWindowRows.get(selectedMarketPair)||{};
   const formatCap=value=>Number.isFinite(value)?new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:2}).format(value):"—";
-  const formatPrice=value=>Number.isFinite(value)?new Intl.NumberFormat("en-US",{maximumSignificantDigits:8}).format(value)+" USDT":"—";
+  const formatPrice=value=>Number.isFinite(value)?new Intl.NumberFormat("en-US",{maximumSignificantDigits:8}).format(value)+" "+marketCurrency():"—";
   rows.splice(0,rows.length,
    [copy("القيمة السوقية المتداولة","Circulating market cap"),formatCap(info.market_cap_usd)],
    [copy("المعروض المتداول","Circulating supply"),Number.isFinite(info.circulating_supply)?number(info.circulating_supply):"—"],
@@ -1721,7 +1724,17 @@ function paintSystem(){
 }
 function render(result){
  if(!result||!result.market)throw Error("Invalid research payload");
+ const previousMarket=data?.market?.provenance?.id;
  data=result;
+ if(stampPool()&&previousMarket!==result.market.provenance.id){
+  quoteLive=null;liveCandles.clear();closedLiveCandles.clear();startStream();
+ }
+ if(stampPool()){
+  set("coinName","STAMP / ZEC");
+  set("venueLine","PumpSwap · Solana");
+  const volumeLabel=document.querySelector('[data-i18n="volume24"]');
+  if(volumeLabel)volumeLabel.textContent=copy("حجم التداول 24 ساعة · USD","24H volume · USD");
+ }
  if(selectedAsset==="STAMPUSDT")systemSnapshot=result;
  paintSystem();
  paintPipeline();
@@ -1729,8 +1742,8 @@ function render(result){
  if(selectedAsset==="STAMPUSDT"&&result.operations)operationsReport=result.operations;
  paintOperations();
  const liquidity=result.liquidity||{};
- const flow=result.market?.trades;
- set("mapFlow",n(flow?.net_aggressive_notional_usdt)!==null?number(flow.net_aggressive_notional_usdt)+" USDT · "+copy("فرق العينة","Sample difference"):
+ const flow=result.market?.trades, netFlow=stampPool()?flow?.net_aggressive_notional_usd:flow?.net_aggressive_notional_usdt;
+ set("mapFlow",n(netFlow)!==null?number(netFlow)+" "+marketCurrency()+" · "+copy("فرق العينة","Sample difference"):
   copy("السوق أو زوج محدد","Whole market or a pair"));
  const lab=systemSnapshot?.laboratory, health=systemSnapshot?.health;
  set("mapLab",lab?.evaluated!=null?number(lab.evaluated)+" · "+copy("تجربة مقيّمة","experiments evaluated"):"—");
@@ -1738,9 +1751,9 @@ function render(result){
  set("liquidity",money(liquidity.liquidity_usd));
  set("marketCap",money(liquidity.market_cap_usd));
  set("liquidityTime",liquidity.observed_utc?"DEX · "+stamp(liquidity.observed_utc)+(liquidity.source?" · "+liquidity.source:""):"");
- set("sourceLine",(assetCache?.venue||"MEXC")+" / USDT · "+t("candles")+" · "+stamp(result.model_observed_utc||result.observed_utc));
+ set("sourceLine",(stampPool()?"PumpSwap · STAMP/ZEC · USD":(assetCache?.venue||"MEXC")+" / USDT")+" · "+t("candles")+" · "+stamp(result.model_observed_utc||result.observed_utc));
  set("chartZone",zone);
- if(result.live_quote?.status==="fresh")acceptQuote(result.live_quote);
+ if(["fresh","snapshot"].includes(result.live_quote?.status))acceptQuote(result.live_quote);
  renderIntelligence();renderForecasts();renderChart();renderAssurance();renderInputs();
  paintQuote();
 }

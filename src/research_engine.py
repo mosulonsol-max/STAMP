@@ -6,17 +6,27 @@ def archive(snapshot,root=ROOT):
     from monitor import candles
     d=root/"data"/"candles";d.mkdir(parents=True,exist_ok=True)
     report={}
+    raw=snapshot["raw"];market=raw.get("market");source="pumpswap" if market else "mexc"
     for tf,ms in INTERVALS.items():
-        key="klines_"+tf;incoming=candles(snapshot["raw"]["mexc"][key],ms)
+        key="klines_"+tf;incoming=candles(raw[source][key],ms)
         path=d/(tf+".json")
         try:old=json.loads(path.read_text()) if path.exists() else []
         except (ValueError,OSError):old=[]
+        if market:
+            legacy=[c for c in old if not c.get("market_id")]
+            if legacy:
+                folder=d/"mexc";folder.mkdir(exist_ok=True)
+                saved=folder/path.name
+                if not saved.exists():saved.write_text(json.dumps(legacy,separators=(",",":"))+"\n")
+            old=[c for c in old if c.get("market_id")==market["id"]]
+            incoming=[dict(c,market_id=market["id"],price_currency=market["price_currency"],
+                           volume_currency="USD",source=raw[source][key]["source"]) for c in incoming]
         rows={}
         for c in old+incoming:
             try:
                 t=int(c["t"]);o,h,l,close,v=[float(c[k]) for k in ("o","h","l","c","v")]
                 if not all(map(math.isfinite,(o,h,l,close,v))) or not (0<l<=min(o,close)<=max(o,close)<=h) or v<0:continue
-                rows[t]={"t":t,"o":o,"h":h,"l":l,"c":close,"v":v}
+                rows[t]={**{k:c[k] for k in ("market_id","price_currency","volume_currency","source") if k in c},"t":t,"o":o,"h":h,"l":l,"c":close,"v":v}
             except (ValueError,KeyError,TypeError):continue
         ordered=[rows[k] for k in sorted(rows)]
         path.write_text(json.dumps(ordered,separators=(",",":"))+"\n")

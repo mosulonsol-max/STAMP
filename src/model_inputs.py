@@ -63,16 +63,16 @@ def extract(snapshot,available_at):
   if not observed or not available or observed>available:return
   values={k:number(values.get(k)) for k in GROUPS[group]}
   row=dict(schema=SCHEMA,contract=CONTRACT,group=group,observed_ms=observed,available_ms=available,
-    values=values,status=status,reason=reason,source=source)
+    values=values,status=status,reason=reason,source=source,**({'market_id':raw['market']['id']} if raw.get('market') and group in ('ticker','orderbook','trades') else {}))
   row['id']=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest();rows.append(row)
- mexc=raw.get('mexc') or {};ticker=mexc.get('ticker') or {};q=ticker.get('data') or {}
- if not isinstance(q,dict) or q.get('symbol')!='STAMPUSDT':q={};ticker=dict(ticker,error='symbol_not_verified')
+ market=raw.get('market') or {};mexc=raw.get('pumpswap' if market else 'mexc') or {};ticker=mexc.get('ticker') or {};q=ticker.get('data') or {}
+ if not isinstance(q,dict) or q.get('symbol')!=('STAMP' if market else 'STAMPUSDT'):q={};ticker=dict(ticker,error='symbol_not_verified')
  price=number(q.get('lastPrice'));hi=number(q.get('highPrice'));lo=number(q.get('lowPrice'))
- add('ticker',ticker.get('retrieved_at_utc'),{'return_since_closed_reference':price,'change_24h':q.get('priceChangePercent'),'turnover_log':log(q.get('quoteVolume')),'high_low_range':(hi-lo)/price if price and hi is not None and lo is not None else None},'unavailable' if ticker.get('error') else 'measured',source='MEXC ticker; raw price normalized against reference at vector construction')
+ add('ticker',ticker.get('retrieved_at_utc'),{'return_since_closed_reference':price,'change_24h':q.get('priceChangePercent'),'turnover_log':log(q.get('quoteVolume')),'high_low_range':(hi-lo)/price if price and hi is not None and lo is not None else None},'unavailable' if ticker.get('error') else 'measured',source=ticker.get('source') or 'MEXC ticker; raw price normalized against reference at vector construction')
  book=a.get('order_book_features') or {};depth=book.get('depth_200bps') or {}
  add('orderbook',(mexc.get('book') or {}).get('retrieved_at_utc'),{'spread_bps':book.get('spread_bps'),'imbalance_50bps':(book.get('depth_50bps') or {}).get('imbalance'),'imbalance_200bps':depth.get('imbalance'),'bid_depth_log':log(depth.get('bid_notional_usdt')),'ask_depth_log':log(depth.get('ask_notional_usdt'))},'measured' if book.get('status')=='snapshot' else 'unavailable',source='MEXC depth snapshot')
- trade=a.get('recent_executed_trades') or {};buy=number(trade.get('aggressive_buy_notional_usdt'));sell=number(trade.get('aggressive_sell_notional_usdt'));last=number(trade.get('last_trade_ms'));first=number(trade.get('first_trade_ms'))
- add('trades',iso(last) if last else None,{'taker_buy_fraction':trade.get('taker_buy_fraction'),'net_flow_ratio':(buy-sell)/(buy+sell) if buy is not None and sell is not None and buy+sell>0 else None,'window_minutes':(last-first)/60000 if last and first else None},source='MEXC limited executed trade sample')
+ trade=a.get('recent_executed_trades') or {};buy=number(trade.get('aggressive_buy_notional_usd' if market else 'aggressive_buy_notional_usdt'));sell=number(trade.get('aggressive_sell_notional_usd' if market else 'aggressive_sell_notional_usdt'));last=number(trade.get('last_trade_ms'));first=number(trade.get('first_trade_ms'))
+ add('trades',iso(last) if last else None,{'taker_buy_fraction':trade.get('taker_buy_fraction'),'net_flow_ratio':(buy-sell)/(buy+sell) if buy is not None and sell is not None and buy+sell>0 else None,'window_minutes':(last-first)/60000 if last and first else None},source=trade.get('source') or 'MEXC limited executed trade sample')
  dex=raw.get('dex') or {};d=summarize(dex.get('data'),dex.get('retrieved_at_utc'))
  add('dex',dex.get('retrieved_at_utc'),{'liquidity_log':log(d['liquidity_usd']),'market_cap_log':log(d['market_cap_usd']),'pool_count_log':log(d['pools'])},d['status'],source='DexScreener exact mint, pool deduplication')
  chain=a.get('onchain') or {}
@@ -136,9 +136,11 @@ def backfill(root):
  (root/'data/model_input_migration.json').write_text(json.dumps({'schema':SCHEMA,'imported_events':count,'policy':'never backdate current onchain or news snapshots'})+'\n')
 
 class Inputs:
- def __init__(self,root):
+ def __init__(self,root,market_id=None):
+  self.market_id=market_id
   self.root=root;self.by={};self.cache={};self.journal=list(events(root/'data/forecast_journal.jsonl'))
   for r in events(root/'data/model_input_events.jsonl'):
+   if r.get('group') in ('ticker','orderbook','trades') and r.get('market_id')!=market_id:continue
    if r.get('contract')==CONTRACT and r.get('schema')==SCHEMA and r.get('group') in TTL and isinstance(r.get('available_ms'),int) and isinstance(r.get('observed_ms'),int) and r['observed_ms']<=r['available_ms']:self.by.setdefault(r['group'],[]).append(r)
   for g,rs in self.by.items():rs.sort(key=lambda r:r['available_ms'])
   self.times={g:[r['available_ms'] for r in rs] for g,rs in self.by.items()}
@@ -187,7 +189,7 @@ class Inputs:
     out.extend([max(-1000000,min(1000000,v)) if v is not None else 0.,1. if v is not None else 0.])
   return out
  def feedback(self,cut):
-  fs={e.get('id'):e for e in self.journal if e.get('event')=='forecast' and e.get('horizon')=='1h' and str(e.get('model_version','')).startswith('context_walk_forward_v3_')}
+  fs={e.get('id'):e for e in self.journal if e.get('event')=='forecast' and e.get('horizon')=='1h' and e.get('market_id')==self.market_id and str(e.get('model_version','')).startswith('context_walk_forward_v3_')}
   verified={}
   for e in self.journal:
    f=fs.get(e.get('forecast_id'))
@@ -195,7 +197,7 @@ class Inputs:
    available=ms(e.get('evaluated_at_utc'));due=ms(f.get('due_at_utc'));measured=ms(e.get('measurement_time_utc'));issued=ms(f.get('created_at_utc'));reference=ms(f.get('reference_at_utc'))
    if None in (available,due,measured,issued,reference) or not reference<=issued<due<=cut or not measured<=available<=cut:continue
    offset=abs(measured-due)
-   if not (e.get('status')=='evaluated' and offset<=120000 or e.get('status')=='evaluated_historical' and offset==0 and e.get('price_source')=='MEXC_15m_completed_candle'):continue
+   if not (e.get('status')=='evaluated' and offset<=120000 or e.get('status')=='evaluated_historical' and offset==0 and e.get('price_source')==('PumpSwap_15m_completed_candle' if self.market_id else 'MEXC_15m_completed_candle')):continue
    base=number(f.get('reference_price'));actual=number(e.get('actual_price'));pred=number(f.get('predicted_log_return'))
    if base is None or actual is None or pred is None or min(base,actual)<=0:continue
    ret=math.log(actual/base);verified[f['id']]=(reference,due,abs(ret-pred),abs(ret),None if ret==0 or pred==0 else (ret>0)==(pred>0))

@@ -1,0 +1,139 @@
+"""Exact-mint PumpSwap market data. Pool executions and valuations are in USD."""
+import datetime as dt
+import math
+import time
+from urllib.parse import urlencode
+
+try:
+    from src.multi_asset import public_json
+    from src.trade_tape import dex_rows
+except ImportError:
+    from multi_asset import public_json
+    from trade_tape import dex_rows
+
+MINT = "EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc"
+POOL = "Bgf45Fjqeobgd5viMX8P8AfhiydRewEFKPd7nmcFNQRb"
+QUOTE_MINT = "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS"
+SOURCE = "GeckoTerminal · PumpSwap"
+MARKET = {"id": "pumpswap:" + POOL, "venue": "PumpSwap", "network": "solana",
+          "pool": POOL, "base_mint": MINT, "quote_mint": QUOTE_MINT,
+          "pool_quote": "ZEC", "price_currency": "USD", "market_type": "AMM"}
+POOL_URL = "https://api.geckoterminal.com/api/v2/networks/solana/pools/" + POOL
+FRAMES = {"15m": ("minute", 15, 900_000, 1000), "1h": ("hour", 1, 3_600_000, 1000),
+          "4h": ("hour", 4, 14_400_000, 500), "1d": ("day", 1, 86_400_000, 300)}
+
+
+def retrieve(url, parse, source=SOURCE):
+    try:
+        data = parse(public_json(url, timeout=8, limit=2_000_000))
+        error = None
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
+        data, error = None, str(exc)[:200]
+    return {"source": source, "url": url, "market": MARKET, "data": data,
+            "retrieved_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(), "error": error}
+
+
+def number(value, minimum=0):
+    n = float(value)
+    if not math.isfinite(n) or n < minimum:
+        raise ValueError("invalid_provider_number")
+    return n
+
+
+def pool_quote(payload):
+    pool = payload["data"]
+    a, refs = pool["attributes"], pool["relationships"]
+    if (pool["id"] != "solana_" + POOL or a["address"] != POOL or
+        refs["dex"]["data"]["id"] != "pumpswap" or
+        refs["base_token"]["data"]["id"] != "solana_" + MINT or
+        refs["quote_token"]["data"]["id"] != "solana_" + QUOTE_MINT):
+        raise ValueError("unverified_pumpswap_pool")
+    return {"symbol": "STAMP", "lastPrice": number(a["base_token_price_usd"], 1e-20),
+            "price_zec": number(a["base_token_price_quote_token"], 1e-20),
+            "priceChangePercent": number(a["price_change_percentage"]["h24"], -math.inf) / 100,
+            "quoteVolume": number(a["volume_usd"]["h24"]),
+            "liquidity_usd": number(a["reserve_in_usd"])}
+
+
+def dexscreener_quote(payload):
+    pairs = [p for p in payload["pairs"] if p["chainId"] == "solana" and
+             p["dexId"] == "pumpswap" and p["pairAddress"] == POOL and
+             p["baseToken"]["address"] == MINT and p["quoteToken"]["address"] == QUOTE_MINT]
+    if len(pairs) != 1:
+        raise ValueError("unverified_pumpswap_pool")
+    pair = pairs[0]
+    return {"symbol": "STAMP", "lastPrice": number(pair["priceUsd"], 1e-20),
+            "price_zec": number(pair["priceNative"], 1e-20),
+            "priceChangePercent": number(pair["priceChange"]["h24"], -math.inf) / 100,
+            "quoteVolume": number(pair["volume"]["h24"]),
+            "liquidity_usd": number(pair["liquidity"]["usd"])}
+
+
+def ticker():
+    result = retrieve(POOL_URL, pool_quote)
+    if result["data"] is not None:
+        return result
+    alternative = retrieve("https://api.dexscreener.com/latest/dex/pairs/solana/" + POOL,
+                           dexscreener_quote, "DexScreener · PumpSwap")
+    return dict(alternative, primary_error=result["error"])
+
+
+def candle_record(frame, limit=None):
+    unit, aggregate, step, size = FRAMES[frame]
+    url = POOL_URL + "/ohlcv/" + unit + "?" + urlencode({
+        "aggregate": aggregate, "limit": limit or size, "currency": "usd",
+        "token": "base", "include_empty_intervals": "false"})
+
+    def parse(payload):
+        meta = payload["meta"]
+        if meta["base"]["address"] != MINT or meta["quote"]["address"] != QUOTE_MINT:
+            raise ValueError("unexpected_candle_mints")
+        result = {}
+        now = int(time.time() * 1000)
+        for stamp, o, h, l, c, v in payload["data"]["attributes"]["ohlcv_list"]:
+            start = int(stamp) * 1000
+            o, h, l, c, v = map(number, (o, h, l, c, v))
+            if 0 < start <= now and start % step == 0 and 0 < l <= min(o, c) <= max(o, c) <= h and v > 0:
+                result[start] = [start, o, h, l, c, v, start + step]
+        return [result[t] for t in sorted(result)]
+
+    return retrieve(url, parse)
+
+
+def recent_trades():
+    def parse(payload):
+        rows = [row for row in payload["data"] if {
+            row["attributes"]["from_token_address"], row["attributes"]["to_token_address"]
+        } == {MINT, QUOTE_MINT}]
+        return dex_rows("solana", MINT, {"address": POOL, "venue": SOURCE}, rows, int(time.time() * 1000))
+
+    return retrieve(POOL_URL + "/trades", parse)
+
+
+def trade_summary(rows):
+    if rows is None:
+        return {"status": "unavailable"}
+    unique = list({row["id"]: row for row in rows}.values())
+    buy = sum(row["notional"] for row in unique if row["side"] == "buy")
+    sell = sum(row["notional"] for row in unique if row["side"] == "sell")
+    times = [row["time_ms"] for row in unique]
+    return {"status": "limited_recent_trades_snapshot" if times else "empty",
+            "source": SOURCE, "market_type": "AMM", "quote_currency": "USD",
+            "unique_trade_ids": len(unique),
+            "aggressive_buy_count": sum(row["side"] == "buy" for row in unique),
+            "aggressive_sell_count": sum(row["side"] == "sell" for row in unique),
+            "aggressive_buy_notional_usd": buy, "aggressive_sell_notional_usd": sell,
+            "net_aggressive_notional_usd": buy - sell,
+            "taker_buy_fraction": buy / (buy + sell) if buy + sell else None,
+            "first_trade_ms": min(times, default=None), "last_trade_ms": max(times, default=None)}
+
+
+def live_quote(symbol="STAMPUSDT"):
+    entry = ticker()
+    q = entry["data"]
+    if not q:
+        return {"status": "unavailable", "source": entry["source"], "symbol": symbol, "error": entry["error"]}
+    return {"status": "snapshot", "source": entry["source"], "symbol": symbol, "market": MARKET,
+            "price": q["lastPrice"], "price_kind": "pool_usd_valuation", "transport": "rest",
+            "retrieved_at_utc": entry["retrieved_at_utc"], "change_24h_pct": q["priceChangePercent"] * 100,
+            "volume_24h_usd": q["quoteVolume"], "liquidity_usd": q["liquidity_usd"]}

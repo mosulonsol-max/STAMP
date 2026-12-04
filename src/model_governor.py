@@ -34,10 +34,13 @@ def journal_metrics(events,version,horizon,now):
         measured=timestamp(outcome.get("measurement_time_utc"));reference=timestamp(f.get("reference_at_utc")) or created
         if not all((created,due,measured,reference)) or not reference<=created<due<=now or measured>now:continue
         offset=abs((measured-due).total_seconds())
+        market_id=f.get("market_id")
+        if market_id!=outcome.get("market_id"):continue
         timely=outcome.get("status")=="evaluated" and offset<=120
+        candle_source="PumpSwap_15m_completed_candle" if market_id else "MEXC_15m_completed_candle"
         # An immutable forecast issued before its target, measured at the exact
         # target candle close, is prospective evidence even if collected later.
-        exact=outcome.get("status")=="evaluated_historical" and offset==0 and f.get("reference_at_utc") and outcome.get("price_source")=="MEXC_15m_completed_candle"
+        exact=outcome.get("status")=="evaluated_historical" and offset==0 and f.get("reference_at_utc") and outcome.get("price_source")==candle_source
         if not (timely or exact):continue
         try:
             base=float(f["reference_price"]);actual_price=float(outcome["actual_price"]);pred=float(f["predicted_log_return"])

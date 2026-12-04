@@ -20,18 +20,20 @@ def read():
 def append(event):
     JOURNAL.parent.mkdir(exist_ok=True)
     with JOURNAL.open("a") as f:f.write(json.dumps(event,ensure_ascii=False,sort_keys=True)+"\n")
-def historical_close(due,now,root=ROOT):
+def historical_close(due,now,root=ROOT,market_id=None):
     """Nearest *completed* 15m exchange candle close at/after due (max 15m late).
 
     This is a retrospective, approximate outcome, never a live-at-due tick.
     """
     path=root/"data"/"candles"/"15m.json"
+    if not market_id and (path.parent/"mexc"/path.name).exists():path=path.parent/"mexc"/path.name
     try: candles=json.loads(path.read_text())
     except (OSError,ValueError):return None
     due_ms=int(due.timestamp()*1000)
     now_ms=int(now.timestamp()*1000)
     choices=[]
     for c in candles:
+        if c.get("market_id")!=market_id:continue
         try:
             close_ms=int(c["t"])+900000
             price=float(c["c"])
@@ -42,7 +44,7 @@ def historical_close(due,now,root=ROOT):
     close_ms,price=min(choices)
     return price,dt.datetime.fromtimestamp(close_ms/1000,dt.timezone.utc)
 
-def evaluate(rows,now,price,root=ROOT):
+def evaluate(rows,now,price,root=ROOT,market_id=None):
     """Use exchange candle history when GitHub scheduled runs arrive too late.
 
     Preserve original missing outcomes and append a separately labelled recovery;
@@ -57,14 +59,15 @@ def evaluate(rows,now,price,root=ROOT):
         due=utc(event["due_at_utc"])
         elapsed=(now-due).total_seconds()
         if elapsed<0:continue
-        observation=historical_close(due,now,root)
+        origin=event.get("market_id")
+        observation=historical_close(due,now,root,origin)
         if observation is not None:
             actual_price,measurement_time=observation
             status="evaluated_historical"
-            provenance={"price_source":"MEXC_15m_completed_candle","measurement_time_utc":measurement_time.isoformat(),
+            provenance={"price_source":"PumpSwap_15m_completed_candle" if origin else "MEXC_15m_completed_candle","market_id":origin,"measurement_time_utc":measurement_time.isoformat(),
                         "measurement_offset_seconds":round((measurement_time-due).total_seconds()),
                         "historical_reconstruction":True}
-        elif 0<=elapsed<=120 and not previous:
+        elif origin is None and market_id is None and 0<=elapsed<=120 and not previous:
             # Accept only a ticker sampled within 2 minutes of due; otherwise await the completed 15m candle.
             actual_price=price
             status="evaluated"
@@ -87,12 +90,13 @@ def evaluate(rows,now,price,root=ROOT):
                 **provenance})
 def run(snapshot):
     now=utc(snapshot["raw"]["collected_at_utc"])
-    ticker=snapshot["raw"]["mexc"]["ticker"]["data"]
+    raw=snapshot["raw"];market=raw.get("market") or {}
+    ticker=raw["pumpswap" if market else "mexc"]["ticker"]["data"]
     if not isinstance(ticker,dict):return {"status":"no_ticker"}
     price=float(ticker["lastPrice"])
     if not math.isfinite(price) or price<=0:return {"status":"invalid_price"}
     rows=read()
-    evaluate(rows,now,price)
+    evaluate(rows,now,price,market_id=market.get("id"))
     model=snapshot["analysis"]["ml_experimental"]
     reports=snapshot["analysis"].get("prediction_report",{}).get("horizons")
     if reports:
@@ -113,6 +117,7 @@ def run(snapshot):
                        baseline_mae=report.get("baseline_mae"),evidence_flags=snapshot["analysis"].get("flags",[]))
             append(event);issued.append(event["id"])
         return {"status":"forecast_issued" if issued else "already_issued_or_abstained","ids":issued}
+    if market:return {"status":"abstain","reason":"No same-market model report"}
     # Predictions are issued only when out-of-sample gate passed.
     validated=model.get("status")=="experimental_validated"
     # Shadow forecasts accumulate evidence even when ML fails validation; never publish as signals.

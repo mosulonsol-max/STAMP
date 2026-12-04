@@ -68,6 +68,30 @@ def market_fear_greed(_refresh_bucket):
   raise ValueError("invalid_fear_greed_reading")
  return {"value":value,"classification":classification,"observed_at_utc":stamp.isoformat(),"source":"Alternative.me"}
 
+try:
+ from src import stamp_pool
+except ImportError:
+ import stamp_pool
+
+@lru_cache(maxsize=20)
+def _stamp_market_update(frame,bucket):
+ if frame not in stamp_pool.FRAMES:raise ValueError("invalid_live_interval")
+ with ThreadPoolExecutor(max_workers=2) as pool:
+  quote=pool.submit(stamp_pool.live_quote)
+  record=stamp_pool.candle_record(frame,limit=8)
+ now_ms=int(time.time()*1000)
+ try:
+  from src.market_updates import recent_candles
+ except ImportError:
+  from market_updates import recent_candles
+ closed,forming=recent_candles(record["data"],stamp_pool.FRAMES[frame][2],now_ms)
+ return {"symbol":"STAMPUSDT","frame":frame,"quote":quote.result(),"market":stamp_pool.MARKET,
+         "closed":closed,"forming":forming,"observed_at_utc":record["retrieved_at_utc"],
+         "candle_source":record["source"],"candle_error":record["error"]}
+
+def stamp_market_update(frame):
+ return _stamp_market_update(frame,int(time.monotonic()//20))
+
 def fetch_mexc_quote(symbol="STAMPUSDT"):
  """Independently timestamped public MEXC ticker; never a substitute for archived analytics."""
  url="https://api.mexc.com/api/v3/ticker/24hr?symbol="+quote(symbol,safe="")
@@ -104,11 +128,23 @@ def fetch_mexc_quote(symbol="STAMPUSDT"):
 def market_source_health(minute):
  # Public health metadata verifies egress from the deployed runtime. Prices
  # and candles are served only by the authenticated market update route.
- result=market_update("STAMPUSDT","15m",fetch_mexc_quote)
+ result=stamp_market_update("15m")
+ archive=read_embedded() or {}
+ provenance=(archive.get("market") or {}).get("provenance") or {}
+ matching=provenance.get("id")==stamp_pool.MARKET["id"]
+ forecasts=archive.get("forecasts") or {}
  return {
-  "source":"MEXC REST","symbol":result["symbol"],"checked_utc":result["observed_at_utc"],
+  "source":stamp_pool.SOURCE,"market":stamp_pool.MARKET,"symbol":result["symbol"],"checked_utc":result["observed_at_utc"],
   "quote_status":result["quote"]["status"],"forming_candle":result["forming"] is not None,
   "closed_candles":bool(result["closed"]),
+  "archive": {
+   "observed_utc":archive.get("observed_utc") if matching else None,
+   "workflow_run":(archive.get("health") or {}).get("run") if matching else None,
+   "closed_hourly_candles":len((archive.get("candles") or {}).get("1h",[])) if matching else 0,
+   "forecast_horizons":[h for h,r in forecasts.items() if isinstance(r,dict) and
+                        (r.get("forecast") or {}).get("market_id")==stamp_pool.MARKET["id"]],
+   "measured_outcomes":((archive.get("forecast_review") or {}).get("summary") or {}).get("evaluated",0) if matching else 0,
+  },
  }
 
 def build():
@@ -129,14 +165,19 @@ def build():
   try:live_quote=quote_task.result()
   except Exception as exc:live_quote={"status":"unavailable","error":type(exc).__name__}
  latest=items["latest.json"];raw=latest.get("raw") or {};a=latest.get("analysis") or {}
- ticker=((raw.get("mexc") or {}).get("ticker") or {}).get("data") or {}
+ market=raw.get("market") or {}; feed=raw.get("pumpswap" if market else "mexc") or {}
+ ticker=(feed.get("ticker") or {}).get("data") or {}
+ if market:live_quote=stamp_pool.live_quote()
  observed=raw.get("collected_at_utc");seconds=age(observed)
+ journal=items["forecast_journal.jsonl"]
+ forecast_ids={e.get("id") for e in journal if e.get("event")=="forecast" and e.get("market_id")==market.get("id")}
+ active_journal=[e for e in journal if e.get("id") in forecast_ids or e.get("forecast_id") in forecast_ids] if market else journal
  health=items["workflow_health.json"];learning=items["learning_controller.json"];score=items["forecast_scorecard.json"];activity=items["forecast_activity.json"]
  frames={}
  for tf in ("15m","1h","4h","1d"):
   frames[tf]=[]
   for c in (items["candles/"+tf+".json"] if isinstance(items["candles/"+tf+".json"],list) else [])[-5000:]:
-   if not isinstance(c,dict):continue
+   if not isinstance(c,dict) or c.get("market_id")!=market.get("id"):continue
    t=num(c.get("t"));vals=[num(c.get(k)) for k in ("o","h","l","c","v")]
    if t is not None and all(v is not None and v>0 for v in vals[:4]) and vals[1]>=max(vals[0],vals[3]) and vals[2]<=min(vals[0],vals[3]):
     frames[tf].append(dict(t=int(t),o=vals[0],h=vals[1],l=vals[2],c=vals[3],v=vals[4]))
@@ -153,6 +194,7 @@ def build():
           "mexc_1h_candles":(raw.get("mexc") or {}).get("klines_1h"),
           "dexscreener":raw.get("dex"),"project_github":raw.get("project"),
           "macro_coingecko":raw.get("macro")}
+ if market:sources.update({"pumpswap_"+name:feed.get(name) for name in ("ticker","trades","klines_15m","klines_1h","klines_4h","klines_1d")})
  source_health={}
  for name,entry in sources.items():
   valid=isinstance(entry,dict)
@@ -163,8 +205,8 @@ def build():
  payload=dict(fetched_utc=dt.datetime.now(dt.timezone.utc).isoformat(),source="private_github_api" if token else "deployment_snapshot",
   observed_utc=observed,age_seconds=seconds,market_status="FRESH" if seconds is not None and seconds<=900 else "STALE",
   live_quote=live_quote,source_health=source_health,operations=archive_view(items["operations.json"],raw,health),
-  market=dict(price=num(ticker.get("lastPrice")),change=num(ticker.get("priceChangePercent")),bid=num(ticker.get("bidPrice")),ask=num(ticker.get("askPrice")),volume=num(ticker.get("quoteVolume")),base_volume_24h=num(ticker.get("volume")),high_24h=num(ticker.get("highPrice")),low_24h=num(ticker.get("lowPrice")),book=a.get("order_book_features") or {},trades=a.get("recent_executed_trades") or {},book_at_utc=((raw.get("mexc") or {}).get("book") or {}).get("retrieved_at_utc"),trades_at_utc=((raw.get("mexc") or {}).get("trades") or {}).get("retrieved_at_utc"),flags=a.get("flags") or []),
-  technical=a.get("advanced_indicators") or {},forecasts={tf:a.get("forecast_"+tf) for tf in ("1h","4h","24h","7d")},forecast_history=recent_forecasts(items["forecast_journal.jsonl"]),forecast_review=forecast_review_report(items["forecast_journal.jsonl"]),forecast_activity=activity,candles=frames,dex=pools[:10],learning=learning,scorecard=score,
+  market=dict(price=num(ticker.get("lastPrice")),change=num(ticker.get("priceChangePercent")),bid=num(ticker.get("bidPrice")),ask=num(ticker.get("askPrice")),volume=num(ticker.get("quoteVolume")),base_volume_24h=num(ticker.get("volume")),high_24h=num(ticker.get("highPrice")),low_24h=num(ticker.get("lowPrice")),book=a.get("order_book_features") or {},trades=a.get("recent_executed_trades") or {},book_at_utc=((raw.get("mexc") or {}).get("book") or {}).get("retrieved_at_utc"),trades_at_utc=(feed.get("trades") or {}).get("retrieved_at_utc"),flags=a.get("flags") or []),
+  technical=a.get("advanced_indicators") or {},forecasts={tf:a.get("forecast_"+tf) for tf in ("1h","4h","24h","7d")},forecast_history=recent_forecasts(active_journal),forecast_review=forecast_review_report(active_journal),forecast_activity=activity,candles=frames,dex=pools[:10],learning=learning,scorecard=score,
   health=dict(passed=health.get("pipeline_passed"),production_smoke_passed=health.get("production_smoke_passed"),
               at=health.get("timestamp_utc"),event=health.get("event_name"),run=health.get("run_id"),steps=health.get("steps") or {},trace=health.get("trace") or []),
   errors=errors,note="Research only. Experimental model outputs are not executable trading signals.")
@@ -173,7 +215,14 @@ def build():
  except ImportError:
   from market_overview import summarize
  payload["asset"]={"name":"STAMP","symbol":"STAMP","quote_asset":"USDT","venue":"MEXC","contract":raw.get("contract") or "EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc"}
+ if market:
+  payload["asset"].update(venue=market["venue"],quote_asset=market["price_currency"],pool_quote=market["pool_quote"])
+  payload["market"].update(provenance=market)
  payload["liquidity"]=summarize((raw.get("dex") or {}).get("data"),(raw.get("dex") or {}).get("retrieved_at_utc"))
+ if market:
+  payload["liquidity"]={"status":"measured" if ticker.get("liquidity_usd") is not None else "unavailable",
+                        "liquidity_usd":ticker.get("liquidity_usd"),"market_type":"AMM","pool":market["pool"],
+                        "source":(feed.get("ticker") or {}).get("source"),"observed_utc":(feed.get("ticker") or {}).get("retrieved_at_utc")}
  payload["model_decisions"]=a.get("model_decisions") or {h:r.get("model_decision") for h,r in (learning.get("horizons") or {}).items() if r.get("model_decision")}
  # Lab artifacts are recorded evidence; missing artifacts are explicitly unavailable.
  lab=items.get("autonomous_lab.json") or {}
@@ -286,7 +335,7 @@ def cached():
    result=read_embedded()
    if result is not None:
     # Only the exchange quote is fetched live. Research remains an archived snapshot.
-    result["live_quote"]=fetch_mexc_quote()
+    result["live_quote"]=stamp_pool.live_quote() if result.get("market",{}).get("provenance") else fetch_mexc_quote()
     result["source"]="deployment_snapshot"
     result["fetched_utc"]=dt.datetime.now(dt.timezone.utc).isoformat()
     result["age_seconds"]=age(result.get("observed_utc"))
@@ -622,7 +671,8 @@ class Handler(BaseHTTPRequestHandler):
   if path=="/api/market-update":
    query=parse_qs(urlsplit(self.path).query)
    try:
-    result=market_update(query.get("symbol",[""])[0],query.get("frame",[""])[0],fetch_mexc_quote)
+    pair=event_symbol(query.get("symbol",[""])[0]);frame=query.get("frame",[""])[0]
+    result=stamp_market_update(frame) if pair==STAMP else market_update(pair,frame,fetch_mexc_quote)
     return self.send(200,json.dumps(result,allow_nan=False).encode(),"application/json; charset=utf-8")
    except ValueError as exc:
     return self.send(400,json.dumps({"error":str(exc)}).encode(),"application/json; charset=utf-8")
@@ -632,7 +682,8 @@ class Handler(BaseHTTPRequestHandler):
    # Independently fetched public exchange quote; research can remain archived.
    # Endpoint stays authenticated, like the rest of the private dashboard.
    try:
-    live_quote=fetch_mexc_quote()
+    archive=CACHE.get("payload") or read_embedded() or {}
+    live_quote=stamp_pool.live_quote() if (archive.get("market") or {}).get("provenance") else fetch_mexc_quote()
     return self.send(200,json.dumps({"quote":live_quote,"server_utc":dt.datetime.now(dt.timezone.utc).isoformat()},allow_nan=False).encode(),"application/json; charset=utf-8")
    except Exception as exc:
     return self.send(503,json.dumps({"error":"quote_unavailable","code":type(exc).__name__}).encode(),"application/json; charset=utf-8")

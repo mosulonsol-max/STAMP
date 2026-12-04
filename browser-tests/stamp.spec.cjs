@@ -16,7 +16,7 @@ test('compact market, automatic decision, real interactive chart and forecast ou
  await expect(page.locator('#price')).not.toHaveText('—',{timeout:25000});
  await expect(page.locator('#chart canvas').first()).toBeVisible({timeout:25000});
  await expect.poll(async()=>Number(await page.locator('#chart').getAttribute('data-bar-count'))).toBeGreaterThan(10);
- for(const id of ['liquidity','volume','high24','low24'])await expect(page.locator('#'+id)).not.toHaveText('—');
+ for(const id of ['liquidity','volume'])await expect(page.locator('#'+id)).not.toHaveText('—');
  await expect(page.locator('#modelStatus')).toContainText(/آلي/);
  const response=await page.request.get(HOST+'/api/dashboard',{headers:{Authorization:'Basic '+Buffer.from('test-user:long-test-password').toString('base64')}});expect(response.status()).toBe(200);const data=await response.json();
  expect(data.model_decisions['1h'].automatic).toBe(true);
@@ -24,9 +24,11 @@ test('compact market, automatic decision, real interactive chart and forecast ou
  expect(data.forecasts['1h'].input_manifest.features).toBeGreaterThan(100);
  await page.locator('#inputDetails summary').click();await expect(page.locator('#inputTable')).toContainText('BTC / ETH / SOL / ZEC');await expect(page.locator('#inputTable')).toContainText('أخطاء التوقعات السابقة');await page.locator('#inputDetails summary').click();
  expect(['approved','experimental']).toContain(data.model_decisions['1h'].status);
- expect(data.market.high_24h).toBeGreaterThanOrEqual(data.market.low_24h);
+ expect(data.market.provenance).toMatchObject({venue:'PumpSwap',pool_quote:'ZEC',price_currency:'USD',market_type:'AMM'});
+ expect(data.market.book.status).toBe('not_applicable');
  await expect.poll(async()=>Number(await page.locator('#chart').getAttribute('data-forecast-points'))).toBeGreaterThan(0);
- await expect.poll(async()=>Number(await page.locator('#chart').getAttribute('data-actual-points'))).toBeGreaterThan(0);
+ const actualTimes=new Set(data.forecast_review.rows.filter(row=>row.horizon==='1h'&&row.actual_price!==null&&row.measurement_time_utc).map(row=>row.measurement_time_utc));
+ await expect.poll(async()=>Number(await page.locator('#chart').getAttribute('data-actual-points'))).toBe(actualTimes.size);
  await page.locator('button[data-frame="1h"]').click();await expect(page.locator('#chart')).toHaveAttribute('data-frame','1h');
  const initial=await page.locator('#chart').getAttribute('data-visible-from');
  const plot=await page.locator('#chart').boundingBox();await page.mouse.move(plot.x+plot.width*.5,plot.y+plot.height*.5);await page.mouse.wheel(0,-350);
@@ -146,6 +148,13 @@ test('technical layers draw on closed candles and follow the selected timeframe'
 test('stream changes price and candle, falls back automatically, and follows a new symbol',async({page})=>{
  const {field,message,ticker}=require('../tests/market_stream.cjs');
  let socket,restPrice=.0001111,quoteRequests=0;
+ // Exercise the separate legacy CEX stream path using the production candle payload.
+ await page.route('**/api/dashboard',async route=>{
+  const response=await route.fetch(),json=await response.json();
+  delete json.market.provenance;
+  delete json.live_quote;
+  await route.fulfill({json});
+ });
  await page.routeWebSocket('wss://wbs-api.mexc.com/ws',ws=>{socket=ws;ws.onMessage(()=>{})});
  await page.route('**/api/market-update?*',async route=>{
   quoteRequests++;

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """STAMP hourly data acquisition and evidence-gated analysis. Public endpoints; no trading."""
-import os, json, time, math, datetime, pathlib, statistics
+import json, time, datetime, pathlib
 import requests
 from concurrent.futures import ThreadPoolExecutor
-from market_features import technical,orderbook,trades
+from market_features import technical
+import stamp_pool
 from candlestick_features import analyze as candle_patterns
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 CONTRACT="EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc"
@@ -15,19 +16,6 @@ def get(url,params=None):
     except Exception as e: return None,str(e)[:240]
 def record(source,url,data,error=None):
     return {"source":source,"url":url,"retrieved_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"data":data,"error":error}
-def mexc():
-    base="https://api.mexc.com/api/v3"
-    out={}
-    for label,path,params in [
-      ("ticker","/ticker/24hr",{"symbol":"STAMPUSDT"}),
-      ("book","/depth",{"symbol":"STAMPUSDT","limit":100}),
-      ("trades","/trades",{"symbol":"STAMPUSDT","limit":1000}),
-      ("klines_15m","/klines",{"symbol":"STAMPUSDT","interval":"15m","limit":500}),
-      ("klines_1h","/klines",{"symbol":"STAMPUSDT","interval":"60m","limit":500}),
-      ("klines_4h","/klines",{"symbol":"STAMPUSDT","interval":"4h","limit":500}),
-      ("klines_1d","/klines",{"symbol":"STAMPUSDT","interval":"1d","limit":300})]:
-        u=base+path; d,e=get(u,params);out[label]=record("MEXC",u,d,e)
-    return out
 def dex():
     url="https://api.dexscreener.com/token-pairs/v1/solana/"+CONTRACT
     d,e=get(url)
@@ -86,52 +74,47 @@ def metrics(cs):
       "macd_line_previous":prev12-prev26 if prev12 and prev26 else None,
       "atr14":atr(cs),"volume_last_vs_prev20":v[-1]/(sum(v[-21:-1])/20) if sum(v[-21:-1])>0 else None,
       "highest_high_prev20":max(x["h"] for x in cs[-21:-1]),"lowest_low_prev20":min(x["l"] for x in cs[-21:-1])}
-def depth(d):
-    if not isinstance(d,dict):return {"quality":"unavailable"}
-    try:
-        bids=[(float(p),float(q)) for p,q in d["bids"]];asks=[(float(p),float(q)) for p,q in d["asks"]]
-        if not bids or not asks:return {"quality":"empty"}
-        mid=(bids[0][0]+asks[0][0])/2
-        return {"quality":"snapshot_only","bid":bids[0][0],"ask":asks[0][0],"spread_pct":100*(asks[0][0]-bids[0][0])/mid,
-        "bid_depth_usdt_2pct":sum(p*q for p,q in bids if p>=mid*.98),
-        "ask_depth_usdt_2pct":sum(p*q for p,q in asks if p<=mid*1.02),
-        "levels_bids":len(bids),"levels_asks":len(asks)}
-    except (KeyError,ValueError,TypeError,IndexError,ZeroDivisionError):return {"quality":"invalid"}
 def main():
     global NOW
     NOW=datetime.datetime.now(datetime.timezone.utc).isoformat()
-    data={"collected_at_utc":NOW,"contract":CONTRACT,"mexc":mexc(),"dex":dex(),"project":project(),"macro":macro()}
-    indicators={tf:metrics(candles(data["mexc"][key],ms)) for tf,key,ms in [
-        ("15m","klines_15m",900000),("1h","klines_1h",3600000),("4h","klines_4h",14400000),("1d","klines_1d",86400000)]}
-    advanced={tf:technical(candles(data["mexc"][key],ms)) for tf,key,ms in [("15m","klines_15m",900000),("1h","klines_1h",3600000),("4h","klines_4h",14400000),("1d","klines_1d",86400000)]}
-    candle_analysis={tf:candle_patterns(candles(data['mexc'][key],ms)) for tf,key,ms in [('15m','klines_15m',900000),('1h','klines_1h',3600000),('4h','klines_4h',14400000),('1d','klines_1d',86400000)]}
-    executed_trades=trades(data["mexc"]["trades"].get("data"))
-    book_features=orderbook(data["mexc"]["book"].get("data"))
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        ticker=pool.submit(stamp_pool.ticker)
+        tape=pool.submit(stamp_pool.recent_trades)
+        bars={tf:pool.submit(stamp_pool.candle_record,tf) for tf in stamp_pool.FRAMES}
+        overview,project_info,macro_info=[pool.submit(fn) for fn in (dex,project,macro)]
+        market={"ticker":ticker.result(),"trades":tape.result(),
+                **{"klines_"+tf:task.result() for tf,task in bars.items()}}
+        data={"contract":CONTRACT,"market":stamp_pool.MARKET,"pumpswap":market,
+              "dex":overview.result(),"project":project_info.result(),"macro":macro_info.result()}
+    NOW=datetime.datetime.now(datetime.timezone.utc).isoformat()
+    data["collected_at_utc"]=NOW
+    series={tf:candles(market["klines_"+tf],step) for tf,(_,_,step,_) in stamp_pool.FRAMES.items()}
+    indicators={tf:metrics(rows) for tf,rows in series.items()}
+    advanced={tf:technical(rows) for tf,rows in series.items()}
+    candle_analysis={tf:candle_patterns(rows) for tf,rows in series.items()}
+    executed_trades=stamp_pool.trade_summary(market["trades"]["data"])
     ml={"status":"awaiting_archived_research"}
-    ob=depth(data["mexc"]["book"].get("data"))
+    ob={"quality":"not_applicable","market_type":"AMM"}
+    book_features={"status":"not_applicable","market_type":"AMM"}
     flags=[]
-    if ob.get("quality")=="snapshot_only" and ob.get("bid_depth_usdt_2pct",0)<500:flags.append("thin_visible_bid_depth")
     for tf,m in indicators.items():
         if m.get("count",0)<35:flags.append("insufficient_"+tf+"_candles")
-        elif m.get("volume_last_vs_prev20",0)>1.5 and m["last_close"]>m["highest_high_prev20"]:flags.append("confirmed_closed_candle_breakout_"+tf)
-        elif m.get("volume_last_vs_prev20",0)>1.5 and m["last_close"]<m["lowest_low_prev20"]:flags.append("confirmed_closed_candle_breakdown_"+tf)
+        elif (m.get("volume_last_vs_prev20") or 0)>1.5 and m["last_close"]>m["highest_high_prev20"]:flags.append("confirmed_closed_candle_breakout_"+tf)
+        elif (m.get("volume_last_vs_prev20") or 0)>1.5 and m["last_close"]<m["lowest_low_prev20"]:flags.append("confirmed_closed_candle_breakdown_"+tf)
     analysis={"computed_at_utc":NOW,"order_book":ob,"order_book_features":book_features,"recent_executed_trades":executed_trades,"advanced_indicators":advanced,"candlestick_analysis":candle_analysis,"indicators":indicators,"flags":flags,"ml_experimental":ml,
       "forecast_1h":"لا توجد بيانات كافية لتوقع موثوق",
       "forecast_4h":"لا توجد بيانات كافية لتوقع موثوق",
       "forecast_24h":"لا توجد بيانات كافية لتوقع موثوق",
       "forecast_7d":"لا توجد بيانات كافية لتوقع موثوق",
       "reason":"No validated walk-forward calibrated predictive model; indicators are descriptive, not price forecasts.",
-      "limitations":["MEXC API may not support this symbol/interval","CoinGecko may rate-limit","order book is cancellable not executed volume","on-chain burns/holders and aligned correlations not yet implemented"]}
+      "limitations":["PumpSwap liquidity is a pool reserve valuation","Empty trading intervals are left as gaps","GeckoTerminal and CoinGecko may rate-limit"]}
     (ROOT/"data").mkdir(exist_ok=True)
     (ROOT/"data"/"latest.json").write_text(json.dumps({"raw":data,"analysis":analysis},ensure_ascii=False,indent=2)+"\n")
     with (ROOT/"data"/"observations.jsonl").open("a") as f:
-        f.write(json.dumps({"at":NOW,"mexc_ticker":data["mexc"]["ticker"],"mexc_book_summary":ob,"dex":data["dex"],"project":data["project"],"macro":data["macro"],"indicators":indicators,"advanced_indicators":advanced,"candlestick_analysis":candle_analysis,"order_book_features":book_features,"recent_executed_trades":executed_trades,"flags":flags},ensure_ascii=False)+"\n")
-    errors={k:v["error"] for k,v in data["mexc"].items() if v["error"]}
-    critical=[]
-    for k in ("ticker","book","klines_1h"):
-        if data["mexc"][k]["error"] or data["mexc"][k]["data"] is None:
-            critical.append(k)
-    if ob.get("quality")!="snapshot_only":critical.append("invalid_order_book")
+        f.write(json.dumps({"at":NOW,"market":stamp_pool.MARKET,"pumpswap_ticker":market["ticker"],"dex":data["dex"],"project":data["project"],"macro":data["macro"],"indicators":indicators,"advanced_indicators":advanced,"candlestick_analysis":candle_analysis,"order_book_features":book_features,"recent_executed_trades":executed_trades,"flags":flags},ensure_ascii=False)+"\n")
+    errors={k:v["error"] for k,v in market.items() if v["error"]}
+    critical=[k for k in ("ticker","trades","klines_15m","klines_1h","klines_4h","klines_1d")
+              if market[k]["data"] is None]
     if indicators["1h"].get("count",0)<35:critical.append("insufficient_hourly_candles")
     print(json.dumps({"timestamp":NOW,"flags":flags,"errors":errors,"critical":critical},ensure_ascii=False))
     if critical:

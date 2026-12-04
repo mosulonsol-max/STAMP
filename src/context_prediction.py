@@ -36,7 +36,23 @@ def factories():
   'forest_absolute':lambda:RandomForestRegressor(**FOREST),
   'market_absolute':lambda:Profile(HistGradientBoostingRegressor(**HIST),{'regime','market'}),
   'technical_absolute':lambda:Profile(HistGradientBoostingRegressor(**HIST),{'regime'})}
-def rows_for(cs,hours,inputs):
+def pool_features(bars,stamp):
+ bar=bars[stamp]
+ def ret(end,start):
+  return math.log(bars[end]['c']/bars[start]['c']) if end in bars and start in bars else math.nan
+ f=[ret(stamp-j*HOUR,stamp-(j+1)*HOUR) for j in (0,1,2,3,5,12,23)]
+ return f+[(bar['h']-bar['l'])/bar['c'],math.log1p(bar['v']),ret(stamp,stamp-6*HOUR)]
+
+def rows_for(cs,hours,inputs,market=None):
+ if market:
+  bars={c['t']:c for c in cs}
+  rows=[];skipped=0
+  for i,c in enumerate(cs[25:],25):
+   t=c['t'];target=bars.get(t+hours*HOUR)
+   if not target or t-cs[0]['t']<24*HOUR:skipped+=1;continue
+   rows.append(dict(x=pool_features(bars,t)+inputs.vector(cs,i),y=math.log(target['c']/c['c']),
+                    feature_ms=t+HOUR,target_ms=target['t']+HOUR))
+  return rows,skipped
  rows=[];skipped=0
  for i in range(25,len(cs)-hours):
   f=features(cs,i)
@@ -52,10 +68,10 @@ def score(actual,pred):
   empirical_abs_log_error_p90=float(np.quantile(e,.9)),eligible=len(a)>=100 and n>=100 and base>0 and mae<base*.9 and low is not None and low>.5)
 
 @threadpool_limits.wrap(limits=1)
-def evaluate(cs,horizon,now,inputs,include_diagnostics=False):
- cs=clean(cs,int(now.timestamp()*1000));hours=HORIZONS[horizon];rows,skipped=rows_for(cs,hours,inputs)
+def evaluate(cs,horizon,now,inputs,include_diagnostics=False,market=None):
+ cs=clean(cs,int(now.timestamp()*1000));hours=HORIZONS[horizon];rows,skipped=rows_for(cs,hours,inputs,market)
  runtime={'python':platform.python_version(),**{n:importlib.metadata.version(n) for n in ('numpy','scikit-learn','scipy')}}
- signature=hashlib.sha256(json.dumps({'schema':SCHEMA,'names':BASE_NAMES+NAMES,'engine':VERSION,'spec':SPEC,'runtime':runtime},sort_keys=True).encode()).hexdigest()[:12]
+ signature=hashlib.sha256(json.dumps({'schema':SCHEMA,'names':BASE_NAMES+NAMES,'engine':VERSION,'spec':SPEC,'runtime':runtime,**({'market':market,'sparse_features':1} if market else {})},sort_keys=True).encode()).hexdigest()[:12]
  report=dict(at_utc=now.isoformat(),horizon=horizon,engine=VERSION,feature_schema=SCHEMA,feature_signature=signature,runtime=runtime,
   samples=len(rows),skipped_gap_windows=skipped,data_quality='gaps_present' if skipped else 'contiguous_windows',
   status='insufficient_data',selected_model=None,champion=None,forecast=None,challengers={},folds=[],validation_samples=0,
@@ -99,12 +115,14 @@ def evaluate(cs,horizon,now,inputs,include_diagnostics=False):
  indices=[next(i for i,c in enumerate(cs) if c['t']+HOUR==r['feature_ms']) for r in (rows[j] for j in selected[selection_count:])]
  vectors=[inputs.vector(cs,i) for i in indices]
  report['feature_coverage']={g:dict(evaluation_points=len(indices),points_with_data=sum(any(v[j+1] for j,nm in enumerate(NAMES) if nm.startswith(g+'.') and not nm.endswith('__available')) for v in vectors)) for g in GROUPS}
- latest=features(cs,len(cs)-1);ref=cs[-1]['t']+HOUR;due=ref+hours*HOUR;report['asof_candle_close_ms']=ref
+ latest=pool_features({c['t']:c for c in cs},cs[-1]['t']) if market else features(cs,len(cs)-1);ref=cs[-1]['t']+HOUR;due=ref+hours*HOUR;report['asof_candle_close_ms']=ref
  if latest is None or int(now.timestamp()*1000)-ref>HOUR or due<=int(now.timestamp()*1000):report['inference_status']='stale_or_disconnected_latest_window';return report
  model=makers[chosen]();model.fit(np.array([r['x'] for r in rows]),np.array([r['y'] for r in rows]));p=float(model.predict(np.array([latest+inputs.vector(cs,len(cs)-1)]))[0])
  if not math.isfinite(p) or abs(p)>5:report['inference_status']='invalid_prediction';return report
  reference=cs[-1]['c'];error=selected_score['empirical_abs_log_error_p90']
  report['forecast']=dict(created_at_utc=now.isoformat(),reference_at_utc=dt.datetime.fromtimestamp(ref/1000,dt.timezone.utc).isoformat(),due_at_utc=dt.datetime.fromtimestamp(due/1000,dt.timezone.utc).isoformat(),horizon=horizon,source_candle=str(cs[-1]['t']),reference_price=reference,predicted_log_return=p,predicted_price=reference*math.exp(p),empirical_error_range=[reference*math.exp(max(-10,p-error)),reference*math.exp(min(10,p+error))],range_label='Empirical later-test error band, not calibrated coverage',model_version=VERSION+'_'+signature+'_'+chosen+'_'+horizon,forecast_class='research_unvalidated',approval_passed=False,validation_samples=n,feature_signature=signature,input_reference_utc=report['input_manifest']['reference_utc'])
+ if market:
+  report['forecast'].update(market_id=market['id'],price_currency=market['price_currency'],price_source='GeckoTerminal PumpSwap USD candle')
  report['model_group_importance']=group_importance(model)
  return report
 
