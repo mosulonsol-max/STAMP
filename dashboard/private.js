@@ -787,6 +787,15 @@ function renderAssurance(){
  const due=Date.parse(h.target_at_utc),checked=Date.parse(a.checked_at_utc),current=Number.isFinite(due)&&due>Date.now()&&Number.isFinite(checked)&&Date.now()-checked<30000;
  set("assuranceSummary",t("production")+": "+t(current&&h.production_status==="valid"?"healthy":"degraded")+" · "+t("quality")+": "+t(h.predictive_validity)+" · "+t("overdue")+": "+a.overdue_unverified_in_recent_journal+". "+t("rolloutBlocked"));
  set("assuranceBadge",t("production")+": "+t(current&&h.production_status==="valid"?"healthy":"degraded")+" · "+t("quality")+": "+t(h.predictive_validity)+" · "+(lang==="ar"?"التعميم: غير معتمد":"All-pair rollout: not approved"));
+ const report=data?.forecasts?.[horizon]||{},learning=report.learning_update||{};
+ const feedback=report.input_manifest?.groups?.feedback?.verified_outcomes;
+ const learningLine=[
+  report.last_reassessment_at_utc?copy("آخر تقييم","Last reassessment")+" · "+stamp(report.last_reassessment_at_utc):null,
+  report.reused_unchanged_training_inputs===true?copy("أُعيد استخدام النموذج لأن مدخلات التدريب لم تتغير","Model reused with unchanged training inputs"):report.reused_unchanged_training_inputs===false?copy("أعيد تقييم النموذج على مدخلات الدورة","Model reevaluated on this cycle’s inputs"):null,
+  learning.new_matured_labels!=null?copy("عينات تدريب مكتملة جديدة","New matured training labels")+" · "+number(learning.new_matured_labels):null,
+  feedback!=null?copy("نتائج متاحة للتعلم وقت التوقع","Outcomes available to learn from at forecast time")+" · "+number(feedback):null
+ ].filter(Boolean);
+ set("assuranceSummary",el("assuranceSummary").textContent+" · "+copy("الأموال الحقيقية: التنفيذ غير مفعّل","Real funds: execution disabled")+(learningLine.length?" · "+learningLine.join(" · "):""));
  const f=h.forward||{},v=h.prospective||{};
  const interval=x=>Array.isArray(x)&&x.every(v=>n(v)!==null)?x.map(v=>pct(v*100)).join(" — "):"—";
  el("assuranceMetrics").innerHTML='<table><thead><tr><th>'+esc(horizon)+'</th><th>'+esc(t("forward"))+'</th><th>'+esc(t("prospective"))+'</th></tr></thead><tbody>'+[["samples",f.samples,v.samples],["skill",n(f.skill_vs_zero)===null?"—":pct(f.skill_vs_zero*100),n(v.skill_vs_zero)===null?"—":pct(v.skill_vs_zero*100)],["direction",n(f.direction_accuracy)===null?"—":pct(f.direction_accuracy*100),n(v.direction_accuracy)===null?"—":pct(v.direction_accuracy*100)],["interval",interval(f.direction_wilson_95),interval(v.direction_wilson_95)]].map(r=>'<tr><th>'+esc(t(r[0]))+'</th><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>').join("")+'</tbody></table>';
