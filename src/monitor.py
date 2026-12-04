@@ -78,9 +78,9 @@ def main():
     global NOW
     NOW=datetime.datetime.now(datetime.timezone.utc).isoformat()
     with ThreadPoolExecutor(max_workers=8) as pool:
-        ticker=pool.submit(stamp_pool.ticker)
-        tape=pool.submit(stamp_pool.recent_trades)
-        bars={tf:pool.submit(stamp_pool.candle_record,tf) for tf in stamp_pool.FRAMES}
+        ticker=pool.submit(stamp_pool.ticker,retry=True)
+        tape=pool.submit(stamp_pool.recent_trades,retry=True)
+        bars={tf:pool.submit(stamp_pool.candle_record,tf,retry=True) for tf in stamp_pool.FRAMES}
         overview,project_info,macro_info=[pool.submit(fn) for fn in (dex,project,macro)]
         market={"ticker":ticker.result(),"trades":tape.result(),
                 **{"klines_"+tf:task.result() for tf,task in bars.items()}}

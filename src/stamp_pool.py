@@ -2,6 +2,7 @@
 import datetime as dt
 import math
 import time
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 
 try:
@@ -23,9 +24,20 @@ FRAMES = {"15m": ("minute", 15, 900_000, 1000), "1h": ("hour", 1, 3_600_000, 100
           "4h": ("hour", 4, 14_400_000, 500), "1d": ("day", 1, 86_400_000, 300)}
 
 
-def retrieve(url, parse, source=SOURCE):
+def load_json(url, retry):
+    for delay in ((4, 20, None) if retry else (None,)):
+        try:
+            return public_json(url, timeout=8, limit=2_000_000)
+        except HTTPError as exc:
+            if exc.code not in (429, 502, 503, 504) or delay is None:
+                raise
+            retry = exc.headers.get("Retry-After", "") if exc.headers else ""
+            time.sleep(min(60, max(delay, int(retry))) if retry.isdigit() else delay)
+
+
+def retrieve(url, parse, source=SOURCE, retry=False):
     try:
-        data = parse(public_json(url, timeout=8, limit=2_000_000))
+        data = parse(load_json(url, retry))
         error = None
     except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
         data, error = None, str(exc)[:200]
@@ -69,8 +81,8 @@ def dexscreener_quote(payload):
             "liquidity_usd": number(pair["liquidity"]["usd"])}
 
 
-def ticker():
-    result = retrieve(POOL_URL, pool_quote)
+def ticker(retry=False):
+    result = retrieve(POOL_URL, pool_quote, retry=retry)
     if result["data"] is not None:
         return result
     alternative = retrieve("https://api.dexscreener.com/latest/dex/pairs/solana/" + POOL,
@@ -78,7 +90,7 @@ def ticker():
     return dict(alternative, primary_error=result["error"])
 
 
-def candle_record(frame, limit=None):
+def candle_record(frame, limit=None, retry=False):
     unit, aggregate, step, size = FRAMES[frame]
     url = POOL_URL + "/ohlcv/" + unit + "?" + urlencode({
         "aggregate": aggregate, "limit": limit or size, "currency": "usd",
@@ -97,17 +109,17 @@ def candle_record(frame, limit=None):
                 result[start] = [start, o, h, l, c, v, start + step]
         return [result[t] for t in sorted(result)]
 
-    return retrieve(url, parse)
+    return retrieve(url, parse, retry=retry)
 
 
-def recent_trades():
+def recent_trades(retry=False):
     def parse(payload):
         rows = [row for row in payload["data"] if {
             row["attributes"]["from_token_address"], row["attributes"]["to_token_address"]
         } == {MINT, QUOTE_MINT}]
         return dex_rows("solana", MINT, {"address": POOL, "venue": SOURCE}, rows, int(time.time() * 1000))
 
-    return retrieve(POOL_URL + "/trades", parse)
+    return retrieve(POOL_URL + "/trades", parse, retry=retry)
 
 
 def trade_summary(rows):

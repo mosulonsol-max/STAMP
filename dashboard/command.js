@@ -415,7 +415,7 @@ function renderCurrencyList(){
  const previous=$('pairSelect').value,rows=Model.currencyList(catalog,$('pair').value);
  const typed=$('pair').value.toUpperCase().replace(/\//g,'').trim();if(!rows.length&&/^[A-Z0-9]{1,22}USDT$/.test(typed))rows.push(typed);$('pairSelect').replaceChildren();
  if(!rows.length){const o=element('option','No matching currencies');o.value='';$('pairSelect').append(o);return}
- for(const symbol of rows){const venues=catalog.venues?.[symbol]||[];const o=element('option',symbol.replace('USDT',' / USDT')+(venues.length?' · '+venues.join(', '):' · listing unverified'));o.value=symbol;$('pairSelect').append(o)}
+ for(const symbol of rows){const venues=catalog.venues?.[symbol]||[];const label=symbol==='STAMPUSDT'?'STAMP / ZEC · PumpSwap':symbol.replace('USDT',' / USDT')+(venues.length?' · '+venues.join(', '):' · listing unverified');const o=element('option',label);o.value=symbol;$('pairSelect').append(o)}
  const exact=typed.endsWith('USDT')?typed:typed+'USDT';if(typed&&rows.includes(exact))$('pairSelect').value=exact;else if(rows.includes(previous))$('pairSelect').value=previous;else if(rows.includes(pair))$('pairSelect').value=pair;
  set('catalogStatus',rows.length+' matching markets · '+Model.currencyList(catalog).length+' exchange / watched USDT symbols'+(catalog.retrieved_at_utc?' · fetched '+utc(catalog.retrieved_at_utc):' · starter list; refreshing exchange catalogs'));
 }
@@ -818,6 +818,7 @@ async function prioritizePair(){
 }
 async function choosePair(){
  const value=$('pairSelect').value;if(!/^[A-Z0-9]{1,22}USDT$/.test(value)){notify('Select a currency from the list.','error');return}
+ if(value==='STAMPUSDT'){location.assign('/legacy');return}
  epoch++;for(const key of ['engine','market','quote','news','spine-book']){pending.get(key)?.abort();pending.delete(key)}if(pair!==value){tapeIdentity=null;$('tapeContract').value='';resetTape();
   newsSnapshot=null;
   set('newsToggleLabel','Tracked headlines');
