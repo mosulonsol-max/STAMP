@@ -1,7 +1,10 @@
 """Read public, timestamped STAMP market quotes for the Qwen chat workflow."""
 import datetime as dt
 
-from .multi_asset import VENUES, quote_snapshot, symbol
+from .multi_asset import VENUES as CEX_VENUES, quote_snapshot, symbol
+from .stamp_pool import live_quote
+
+VENUES = (*CEX_VENUES, "PumpSwap")
 
 
 def public_spot_quote(pair, venue):
@@ -9,6 +12,11 @@ def public_spot_quote(pair, venue):
         return {"state": "invalid_request"}
     try:
         pair = symbol(pair)
+        if venue == "PumpSwap":
+            if pair != "STAMPUSDT":
+                return {"state": "invalid_request", "reason": "PumpSwap is configured only for the exact STAMP pool"}
+            quote = live_quote(pair)
+            return {"state": "pool_valuation" if quote["status"] == "snapshot" else "unavailable", **quote}
         quote = quote_snapshot(pair, venue)
         provider_time = quote["provider_at_utc"]
         if not provider_time:

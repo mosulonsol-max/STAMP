@@ -11,6 +11,11 @@ EVIDENCE = {
         "timestamp_utc", "run_id", "steps", "pipeline_passed", "production_smoke_passed", "production_smoke_outcome",
     )),
     "operations": ("operations.json", ("checked_utc", "sources", "incidents", "scan")),
+    "activity": ("forecast_activity.json", (
+        "checked_at_utc", "status", "forecast_total", "last_forecast_utc", "last_forecast_class",
+        "last_market_observation_utc", "model_validated", "reasons",
+    )),
+    "learning": ("learning_controller.json", ("at_utc", "market", "engine")),
     "forecasts": ("forecast_scorecard.json", (
         "generated_at_utc", "forecasts_total", "pending_total", "evaluated_total",
         "evaluation_coverage", "live_evaluation_coverage", "reliability_warning",
@@ -46,6 +51,21 @@ def read_evidence(topic):
     except (OSError, ValueError, subprocess.SubprocessError):
         return {"state": "unavailable", "source": path}
     evidence = {key: value[key] for key in keys if key in value}
+    if topic == "learning":
+        evidence["horizons"] = {}
+        for horizon in ("1h", "4h", "24h", "7d"):
+            report = (value.get("horizons") or {}).get(horizon) or {}
+            forecast = report.get("forecast") or {}
+            feedback = ((report.get("input_manifest") or {}).get("groups") or {}).get("feedback") or {}
+            evidence["horizons"][horizon] = {
+                "selected_model": report.get("selected_model"),
+                "reassessed_at_utc": report.get("last_reassessment_at_utc"),
+                "reused_inputs": report.get("reused_unchanged_training_inputs"),
+                "validation_samples": report.get("validation_samples"),
+                "feedback_outcomes_at_reference": feedback.get("verified_outcomes"),
+                "forecast_class": forecast.get("forecast_class"),
+                "target_at_utc": forecast.get("due_at_utc"),
+            }
     if topic == "operations" and isinstance(evidence.get("incidents"), list):
         evidence["incidents"] = evidence["incidents"][:4]
     return {"state": "recorded_snapshot", "source": path, "evidence": evidence}
