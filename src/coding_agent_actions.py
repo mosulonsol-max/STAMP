@@ -73,6 +73,12 @@ def dispatch_or_poll(suffix, body, no_redirect, *, include_step=False):
                     raise ValueError
                 payload = {**payload, "agent": selected}
             agent, prompt = load_job(payload, allow_chat=True)
+            latest = payload["history"][-1]["text"].strip()
+            if agent == "qwen" and latest.split(maxsplit=1)[0].casefold() == "/aider":
+                brief = latest[len("/aider"):].strip()
+                agent, prompt = load_job({"agent": "aider", "history": [{"role": "user", "text": brief}]})
+            elif agent == "qwen" and latest.casefold() in ("/lab", "/river", "/mlflow"):
+                agent, prompt = "forecast_lab", "forecast lab replay"
             if agent == "qwen" and not payload.get("context"):
                 reply = try_fast_chat(client, prompt)
                 if reply:

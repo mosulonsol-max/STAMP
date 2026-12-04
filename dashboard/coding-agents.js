@@ -198,6 +198,8 @@
     "حدّث بيانات السوق — /refresh",
     "اعرض حالة المشروع — /status",
     "/develop project <توجيهك> — engine, api, dashboard, validation, performance, project",
+    "شغّل تقييم River وسجّل النتائج في MLflow — /lab",
+    "اطلب من كوين تشغيل Aider — /aider <مهمة تعديل الكود>",
     "/agent aider <مهمة تعديل الكود> — OpenCode, Cline, OpenHands, Aider",
     "أنشئ نسخة Fork لمشروع عام — /github fork owner/repo",
     "اعرض فروع GitHub — /github branches",
@@ -539,6 +541,10 @@
     } else if (!developmentArea && /^\/agent\b/i.test(message)) {
       append(selector.value, "STAMP", commandHelp);
       return;
+    }
+    if (/^\/(?:lab|river|mlflow)$/i.test(message) || /^\/aider\s+\S/i.test(message)) {
+      selector.value = "qwen";
+      renderTranscript();
     }
     const agent = selector.value;
     busy = true;
