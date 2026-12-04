@@ -40,6 +40,7 @@ SCHEMA = {
         "test_path": {"type": "string"}, "test_code": {"type": "string"},
         "repository": {"type": "string"}, "upstream_path": {"type": "string"},
         "vendor_name": {"type": "string"},
+        "upstream_old": {"type": "string"}, "upstream_new": {"type": "string"},
     },
     "required": ["decision", "reason", "source", "old", "new", "test_path", "test_code"],
     "additionalProperties": False,
@@ -155,7 +156,8 @@ def request_plan():
                 "fail due to an assertion before the fix and pass after. Do not use network, time, subprocesses, "
                 "or modify package dependencies, policy, deployment, or risk controls. You can decide import "
                 "for a demonstrably useful self-contained upstream Python source file. Set repository, "
-                "upstream_path and vendor_name (lowercase letters, digits or underscores), make the source "
+                "upstream_path and vendor_name (lowercase letters, digits or underscores). Optional upstream_old "
+                "and upstream_new describe one exact replacement in the forked module. Make the STAMP source "
                 "change import src.qwen_vendor_<vendor_name>, and test the correctness improvement. "
                 "Only use a public candidate with MIT, BSD-2-Clause, BSD-3-Clause, or ISC licensing. "
                 "If the fit or API is uncertain, skip. Explain the decision briefly."
@@ -206,6 +208,12 @@ def import_files(plan):
     license_text = base64.b64decode(license_file["content"]).decode("utf-8")
     if not 1 <= len(source) <= 12000 or not 1 <= len(license_text) <= 12000:
         raise ValueError("Expected one small Python module and its license")
+    old, new = plan.get("upstream_old"), plan.get("upstream_new")
+    if old is not None or new is not None:
+        if (not isinstance(old, str) or not isinstance(new, str) or not 1 <= len(old) <= 2400
+                or len(new) > 3600 or old == new or source.count(old) != 1):
+            raise ValueError("The upstream adaptation must uniquely match the pinned file")
+        source = source.replace(old, new, 1)
     vendor = f"src/qwen_vendor_{name}.py"
     compile(source, vendor, "exec")
     if f"qwen_vendor_{name}" not in plan["new"]:

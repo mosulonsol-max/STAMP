@@ -13,6 +13,7 @@ on:
     paths:
       - '.github/workflows/stamp-qwen-autonomous.yml'
       - 'scripts/stamp_qwen_autonomous.py'
+      - 'scripts/stamp_qwen_fork.py'
       - 'src/forecast_*.py'
       - 'src/market_*.py'
       - 'src/candlestick_features.py'
@@ -132,6 +133,15 @@ jobs:
         with:
           name: stamp-qwen-autonomous-patch
           path: ${{ runner.temp }}/proposal
+      - name: Create the verified fork and preserve its tested adaptation
+        env:
+          STAMP_QWEN_FORK_TOKEN: ${{ secrets.STAMP_QWEN_FORK_TOKEN }}
+        run: |
+          patch="$RUNNER_TEMP/proposal/stamp-qwen.patch"
+          git apply --index "$patch"
+          python -m scripts.stamp_qwen_autonomous check-scope
+          python -m scripts.stamp_qwen_fork
+          git restore --staged --worktree -- .
       - name: Open a pull request and enable GitHub auto-merge
         id: submit
         env:
