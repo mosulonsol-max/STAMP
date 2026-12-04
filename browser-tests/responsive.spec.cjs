@@ -35,3 +35,33 @@ test('STAMP adapts its chart and Qwen chat to desktop, tablet and phone widths',
     await expect(trigger).toBeFocused();
   }
 });
+
+test('the 4D observatory shows recorded results and replays handoffs in time order', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.route('**/api/observatory', route => route.fulfill({json:{
+    run:'1234',passed:true,recorded_at_utc:'2026-11-01T12:00:00Z',issued:1,measured:1,approved:0,currency:'USD',
+    recent_measurements:[{horizon:'1h',actual_price:0.00004,predicted_price:0.000041,status:'evaluated_historical',measurement_time_utc:'2026-11-01T12:00:00Z'}],
+    forecasts:{'1h':{currency:'USD',predicted_price:0.000041,due_at_utc:'2026-11-01T13:00:00Z'}},
+    stages:[
+      {stage:'monitor',status:'success',finished_utc:'2026-11-01T11:59:00Z'},
+      {stage:'research',status:'success',finished_utc:'2026-11-01T12:00:00Z',
+       handoffs:[{from:'monitor',to:'research',observed_utc:'2026-11-01T11:59:30Z',artifact:'data/latest.json'}]},
+    ]
+  }}));
+  await page.goto(host);
+  await expect(page.locator('.login-shell')).toBeVisible();
+  await expect(page.locator('button[type="submit"]')).toBeInViewport();
+  await page.locator('#user').fill('test-user');
+  await page.locator('#password').fill('long-test-password');
+  await page.locator('form[action="/login"] button').click();
+  await expect(page.locator('#engineScene')).toBeVisible();
+  await expect(page.locator('#projectForecasts')).toContainText('0.000041 USD');
+  await expect(page.locator('#projectMeasurements')).toContainText('0.00004 USD');
+  await expect(page.locator('#projectRun')).toHaveAttribute('href','https://github.com/mosulonsol-max/STAMP/actions/runs/1234');
+  await page.locator('#projectPlay').click();
+  await expect(page.locator('#projectEvent')).toContainText('جلب البيانات');
+  await expect(page.locator('#projectEvent')).toContainText('data/latest.json');
+  await page.locator('#projectLive').click();
+  await expect(page.locator('#projectLive')).toHaveAttribute('aria-pressed','true');
+});

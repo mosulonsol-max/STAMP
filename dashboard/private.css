@@ -257,14 +257,32 @@ dialog label { font-size: .85rem; color: var(--muted); }
 .pair-results small { color: var(--muted); }
 .pair-more { margin-top: 5px; }
 
-.login-page { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at 50% 0%, #1b3031 0%, var(--bg) 59%); }
-.login-card { width: min(100%, 410px); padding: 28px; box-shadow: 0 18px 55px #070a0e70; }
-.login-card .brand { margin-bottom: 19px; }
-.login-card h1 { font-size: 1.35rem; margin-bottom: 18px; }
-.login-card form { display: grid; gap: 12px; }
-.login-card label { display: block; color: var(--muted); margin-bottom: 4px; font-size: .85rem; }
-.login-card input { width: 100%; }
-.login-card button { background: var(--accent); color: #102523; font-weight: 750; border-color: var(--accent); margin-top: 3px; }
+.login-page {
+ min-height:100vh;min-height:100dvh;display:grid;place-items:center;
+ padding:max(18px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+ background:radial-gradient(ellipse at 77% 10%,#183b4b,#09131e 60%);
+}
+.login-shell{
+ width:min(100%,920px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+ overflow:hidden;border:1px solid #39556c;border-radius:24px;background:#101e2b;box-shadow:0 25px 85px #0008;
+}
+.login-intro{padding:clamp(26px,5vw,62px);display:grid;align-content:center;min-width:0;background:linear-gradient(135deg,#1a3f4f,#122635)}
+.login-intro .brand{margin-block-end:18px}
+.login-intro h1{font-size:clamp(2rem,4.5vw,3.6rem);margin:0}
+.login-intro p{color:#c2d8e5;max-width:32ch;margin:10px 0 0}
+.login-card{min-width:0;padding:clamp(22px,4vw,44px);border:0;border-radius:0;background:#101e2b}
+.login-card h2{font-size:1.3rem;margin:0 0 16px}
+.login-card form{display:grid;gap:14px}
+.login-card form p{margin:0}
+.login-card label{display:block;color:#c3d4df;margin:0 0 5px;font-size:.9rem}
+.login-card input,.login-card button{width:100%;min-height:48px;font-size:16px}
+.login-card button{background:#8ee8cd;color:#102523;font-weight:750;border-color:#8ee8cd;margin-top:4px}
+@media(max-width:720px){
+ .login-shell{grid-template-columns:minmax(0,1fr);max-width:460px;border-radius:18px}
+ .login-intro{padding:20px 22px}
+ .login-intro .brand{margin-block-end:10px}
+ .login-card{padding:21px 22px 24px}
+}
 
 @media (max-width: 1000px) {
   .trade-grid { grid-template-columns: minmax(0, 1fr) minmax(250px, .42fr); gap: 10px; }

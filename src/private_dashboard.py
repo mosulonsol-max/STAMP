@@ -421,16 +421,46 @@ def session_valid(cookie_header):
   expected=hmac.new(session_key(),body.encode(),hashlib.sha256).hexdigest()
   return bool(os.getenv("DASHBOARD_USER") and os.getenv("DASHBOARD_PASSWORD")) and hmac.compare_digest(sig,expected)
  except (ValueError,TypeError):return False
+def observatory_archive(snapshot):
+ health=snapshot.get("health") or {};activity=snapshot.get("forecast_activity") or {}
+ review=snapshot.get("forecast_review") or {}
+ decisions=snapshot.get("model_decisions") or {}
+ market=(snapshot.get("market") or {}).get("provenance") or {}
+ stages=[]
+ for run in (health.get("trace") or [])[-24:]:
+  if not isinstance(run,dict):continue
+  stage={k:run.get(k) for k in ("stage","status","started_utc","finished_utc")}
+  stage["handoffs"]=[{k:edge.get(k) for k in ("from","to","observed_utc","artifact")}
+                     for edge in (run.get("handoffs") or [])[:20] if isinstance(edge,dict)]
+  stages.append(stage)
+ forecasts={}
+ for horizon,report in (snapshot.get("forecasts") or {}).items():
+  if horizon not in ("1h","4h","24h","7d") or not isinstance(report,dict):continue
+  forecast=report.get("forecast")
+  if isinstance(forecast,dict):
+   forecasts[horizon]={k:forecast.get(k) for k in ("created_at_utc","due_at_utc","predicted_price","forecast_class")}
+   forecasts[horizon]["currency"]=forecast.get("price_currency") or market.get("price_currency") or "USDT"
+ measured=[{k:row.get(k) for k in ("horizon","actual_price","predicted_price","measurement_time_utc","status")}
+           for row in (review.get("rows") or []) if isinstance(row,dict) and
+           row.get("status") in ("evaluated","evaluated_historical") and row.get("actual_price") is not None][:3]
+ return {"run":health.get("run"),"recorded_at_utc":health.get("at"),"passed":health.get("passed"),
+         "stages":stages,"forecasts":forecasts,"issued":activity.get("forecast_total"),
+         "measured":(review.get("summary") or {}).get("evaluated"),"recent_measurements":measured,
+         "currency":market.get("price_currency") or "USDT",
+         "approved":sum(r.get("status")=="approved" for r in decisions.values() if isinstance(r,dict)) if decisions else None}
+
+
 def login_html(error=False, trades=False, preview=False):
  message='<p class="warning" role="alert">تحقّق من اسم المستخدم وكلمة المرور.</p>' if error else ''
- return ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+ return ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
  '<meta name="robots" content="noindex,nofollow"><title>STAMP | تسجيل الدخول</title>'
- '<link rel="stylesheet" href="/assets/style.css?v=venue-scene-4"></head><body class="login-page">'
- '<main class="panel login-card"><div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>STAMP</span></div>'
- '<h1>الدخول إلى لوحة السوق</h1>'+message+
+ '<link rel="stylesheet" href="/assets/style.css?v=observatory-4d-1"></head><body class="login-page">'
+ '<main class="login-shell"><section class="login-intro" aria-labelledby="login-title"><div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>STAMP</span></div>'
+ '<h1 id="login-title">مرصد السوق</h1><p>تابع حركة بيانات السوق وتوقعات STAMP ونتائجها عبر الزمن.</p></section>'
+ '<section class="panel login-card" aria-labelledby="login-form-title"><h2 id="login-form-title">الدخول إلى لوحة السوق</h2>'+message+
  '<form method="post" action="'+('/login?view=preview' if preview else '/login?view=trades' if trades else '/login')+'"><p><label for="user">اسم المستخدم</label><input id="user" name="user" autocomplete="username" required></p>'
  '<p><label for="password">كلمة المرور</label><input id="password" type="password" name="password" autocomplete="current-password" required></p>'
- '<button type="submit">تسجيل الدخول</button></form></main></body></html>').encode("utf-8")
+ '<button type="submit">تسجيل الدخول</button></form></section></main></body></html>').encode("utf-8")
 
 try:
  from src.coding_agent_gateway import PREFIX as AGENT_PREFIX, forward as forward_agent
@@ -693,6 +723,10 @@ class Handler(BaseHTTPRequestHandler):
     # Return a machine-readable, non-secret error code for client recovery.
     code=type(exc).__name__
     return self.send(503,json.dumps({"error":"dashboard_unavailable","code":code}).encode(),"application/json; charset=utf-8")
+  if path=="/api/observatory":
+   snapshot=cached_research_only()
+   if not snapshot:return self.send(503,b'{"error":"no_embedded_research"}',"application/json; charset=utf-8")
+   return self.send(200,json.dumps(observatory_archive(snapshot),allow_nan=False).encode(),"application/json; charset=utf-8")
   if path=="/api/dashboard-lite":
    try:
     data=cached_research_only()

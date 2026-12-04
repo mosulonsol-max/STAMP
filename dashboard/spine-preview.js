@@ -7,12 +7,13 @@
  };
  const turns=Array.from({length:97},(_,i)=>i*tau/96);
  const major=124, minor=49;
- function draw(ctx,{w,h,angle,stage,available,evidence,matched,trace,reduceMotion,now}){
+ function draw(ctx,{w,h,angle,stage,available,evidence,matched,trace,reduceMotion,now,stageTone}){
   const scale=Math.min(w/590,h/470);
   const project=(x,y,z)=>{
-   const depth=z*Math.cos(angle)+x*Math.sin(angle);
+   const yawDepth=z*Math.cos(angle)+x*Math.sin(angle);
+   const depth=.92*yawDepth+.32*y;
    const k=720/(720-depth);
-   return {x:w*.49+(x*Math.cos(angle)-z*Math.sin(angle))*scale*k,y:h*.47+(y+.16*depth)*scale*k,z:depth};
+   return {x:w*.49+(x*Math.cos(angle)-z*Math.sin(angle))*scale*k,y:h*.48+(.95*y-.31*yawDepth)*scale*k,z:depth};
   };
   const torus=(u,v)=>{
    const radius=major+minor*Math.cos(v);
@@ -40,14 +41,14 @@
   const glow=ctx.createRadialGradient(middle.x,middle.y,8,middle.x,middle.y,200*scale);
   glow.addColorStop(0,'#3678a216');glow.addColorStop(.7,'#3d64b01d');glow.addColorStop(1,'#05081600');
   ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-  for(let lane=0;lane<37;lane++){
-   const v=lane*tau/37;
+  for(let lane=0;lane<22;lane++){
+   const v=lane*tau/22;
    stroke(turns.map(u=>torus(u,v)),'#8bb7ef52',.68);
    stroke(turns.map(u=>torus(u,v+u*(lane%2===0?2:-2))),
     lane%3===0?'#9deae44f':'#b7cafa40',.68);
   }
-  for(let lane=0;lane<48;lane++){
-   const u=lane*tau/48,v=lane*2.399963;
+  for(let lane=0;lane<30;lane++){
+   const u=lane*tau/30,v=lane*2.399963;
    stroke(turns.filter((_,i)=>i%4===0).map(t=>torus(u,t)),'#a3beff36',.6);
    const p=torus(u,v);
    dot(p,p.z>0?'#d8edffb5':'#a1c6e560',lane%8===0?1.8:1);
@@ -89,7 +90,7 @@
   let activeNode=null;
   if(trace){
    const route=trace.path.map(id=>gates[id]);
-   const progress=reduceMotion?1:Math.min(1,Math.max(0,(now-trace.at)/trace.duration));
+   const progress=trace.progress??(reduceMotion?1:Math.min(1,Math.max(0,(now-trace.at)/trace.duration)));
    const step=progress*(route.length-1);
    const index=Math.min(route.length-2,Math.floor(step));
    const a=route[index],b=route[index+1],t=step-index;
@@ -107,7 +108,7 @@
   const hits=[];
   for(const [id,name] of Object.entries(names)){
    const p=gates[id],source=Object.hasOwn(available,id);
-   const tone=id===activeNode?trace.color:source&&!available[id]?'#8e9eac':colors[id];
+   const tone=id===activeNode?trace.color:id===stage&&stageTone?stageTone:source&&!available[id]?'#8e9eac':colors[id];
    dot(p,'#060b12',7);dot(p,tone,id===activeNode?6:id===stage?5:3.2);
    label({x:p.x,y:p.y-14},name,tone,source?'left':'center');
    hits.push({x:p.x,y:p.y-6,radius:22,kind:id==='ranking'||id==='tape'||id==='sessions'||id==='discovery'||id==='news'||id==='mood'?'table':source?'source':'stage',id});
@@ -115,5 +116,140 @@
   ctx.restore();
   return {hits,gates};
  }
- window.StampSpine={draw};
+ const stages={
+  monitor:['collect','جلب البيانات'],archive:['collect','أرشفة الشموع'],
+  evidence:['collect','جمع الأدلة'],research:['compute','إعادة التدريب'],
+  audit:['verify','قياس التوقعات'],governance:['learn','مراجعة اعتماد النموذج'],
+  diagnosis:['learn','تشخيص النموذج'],multi_asset_governance:['forecast','توقعات الأصول'],
+  forecast_health:['verify','فحص التوقعات'],production_smoke:['verify','فحص الموقع'],
+  dashboard:['forecast','نشر نتائج اللوحة'],
+ };
+ const byId=id=>document.getElementById(id);
+ const formatTime=new Intl.DateTimeFormat('ar-IQ',{dateStyle:'short',timeStyle:'medium',timeZone:'Asia/Baghdad'});
+ const marketNumber=new Intl.NumberFormat('en-US',{maximumSignificantDigits:8});
+ const integer=new Intl.NumberFormat('ar-IQ');
+ const palette={success:'#8ef0c7',failure:'#ff9098',handoff:'#86dfff'};
+ let timeline=[],cursor=null,playTimer=null,loading=false,cursorStarted=0;
+ const notify=()=>document.dispatchEvent(new Event('stamp-observatory-frame'));
+ const formatDate=value=>Number.isFinite(Date.parse(value))?formatTime.format(Date.parse(value)):'—';
+ function buildTimeline(rows){
+  const items=[];
+  function add(row){
+   if(Number.isFinite(Date.parse(row.when)))items.push(row);
+  }
+  for(const row of Array.isArray(rows)?rows:[]){
+   const pair=Object.hasOwn(stages,row?.stage)?stages[row.stage]:null;
+   if(!pair)continue;
+   if(row.status==='success'||row.status==='failure'){
+    const [node,title]=pair;
+    add({node,title,when:row.finished_utc,status:row.status});
+   }
+   for(const edge of Array.isArray(row.handoffs)?row.handoffs:[]){
+    const from=Object.hasOwn(stages,edge?.from)?stages[edge.from]:null;
+    const to=Object.hasOwn(stages,edge?.to)?stages[edge.to]:null;
+    if(!from||!to||typeof edge.artifact!=='string')continue;
+    add({node:to[0],route:from[0]===to[0]?null:[from[0],to[0]],
+     title:'من '+from[1]+' إلى '+to[1]+' · '+edge.artifact,when:edge.observed_utc,status:'handoff'});
+   }
+  }
+  return items.sort((a,b)=>Date.parse(a.when)-Date.parse(b.when)).slice(-120);
+ }
+ function activeEvent(){return cursor===null?null:timeline[cursor]||null}
+ function playback(now=performance.now(),reduceMotion=false){
+  const event=activeEvent();
+  if(!event)return null;
+  const color=palette[event.status];
+  const progress=reduceMotion?1:Math.min(1,Math.max(0,(now-cursorStarted)/850));
+  return {stage:event.node,color,animating:!!event.route&&progress<1,
+   trace:event.route?{path:event.route,color,progress}:null};
+ }
+ function refreshControls(){
+  const range=byId('projectTime'),event=activeEvent();
+  range.max=String(Math.max(0,timeline.length-1));
+  range.value=String(cursor??Math.max(0,timeline.length-1));
+  range.disabled=!timeline.length;
+  range.setAttribute('aria-valuetext',event?event.title+' · '+formatDate(event.when):'الآن');
+  byId('projectLive').setAttribute('aria-pressed',String(cursor===null));
+  byId('projectPlay').disabled=!timeline.length;
+  byId('projectPlay').textContent=playTimer===null?'إعادة التشغيل':'إيقاف الإعادة';
+  byId('projectEvent').textContent=event?
+   ({success:'اكتمل',failure:'تعثّر',handoff:'انتقال بيانات موثّق'}[event.status]+' · '+event.title+' · '+formatDate(event.when)+' بغداد'):
+   (timeline.length?integer.format(timeline.length)+' حدثًا محفوظًا · حرّك المؤشر لاستعراضها':'لا توجد أحداث مسجّلة في الأرشيف.');
+  notify();
+ }
+ function stopPlayback(){
+  if(playTimer!==null)window.clearInterval(playTimer);
+  playTimer=null;
+ }
+ function metric(id,value){
+  byId(id).textContent=Number.isSafeInteger(value)&&value>=0?integer.format(value):'—';
+ }
+ function paintResults(data){
+  const previous=activeEvent();
+  timeline=buildTimeline(data.stages);
+  if(previous){
+   const matched=timeline.findIndex(event=>event.when===previous.when&&event.title===previous.title);
+   if(matched<0)stopPlayback();
+   cursor=matched<0?null:matched;
+  }
+  byId('projectStatus').textContent=Number.isFinite(Date.parse(data.recorded_at_utc))?
+   'آخر أرشيف تشغيل · '+formatDate(data.recorded_at_utc)+' بغداد':'توقيت الأرشيف غير متاح';
+  byId('projectCycle').textContent=data.passed===true?'ناجحة':data.passed===false?'تعثّرت':'غير متاحة';
+  byId('projectCycle').dataset.result=data.passed===true?'success':data.passed===false?'failure':'unknown';
+  metric('projectIssued',data.issued);metric('projectMeasured',data.measured);metric('projectApproved',data.approved);
+  const run=byId('projectRun');
+  run.hidden=!/^[0-9]+$/.test(String(data.run));
+  if(!run.hidden)run.href='https://github.com/mosulonsol-max/STAMP/actions/runs/'+data.run;
+  const outputs=byId('projectForecasts');outputs.replaceChildren();
+  for(const key of ['1h','4h','24h','7d']){
+   const item=data.forecasts?.[key];
+   if(!item||typeof item.predicted_price!=='number'||!Number.isFinite(item.predicted_price))continue;
+   const card=document.createElement('div'),name=document.createElement('span'),value=document.createElement('strong'),stamp=document.createElement('small');
+   card.className='project-forecast';name.textContent=key;value.dir='ltr';
+   value.textContent=marketNumber.format(item.predicted_price)+' '+(item.currency||'');
+   stamp.textContent=(item.forecast_class==='approved_internal_model'?'بحثي معتمد':'تجريبي')+' · موعد القياس '+formatDate(item.due_at_utc);
+   card.append(name,value,stamp);outputs.append(card);
+  }
+  const measurements=byId('projectMeasurements');
+  measurements.replaceChildren();
+  for(const item of Array.isArray(data.recent_measurements)?data.recent_measurements:[]){
+   if(!Number.isFinite(item?.actual_price))continue;
+   const line=document.createElement('li'),values=document.createElement('bdi'),time=document.createElement('small');
+   const forecast=Number.isFinite(item.predicted_price)?marketNumber.format(item.predicted_price):'—';
+   values.textContent=marketNumber.format(item.actual_price)+' '+(data.currency||'');
+   time.textContent='توقّع '+forecast+' · '+formatDate(item.measurement_time_utc)+
+    (item.status==='evaluated_historical'?' · قياس من شمعة مؤرشفة':'');
+   line.append(document.createTextNode((item.horizon||'')+' · '),values,time);
+   measurements.append(line);
+  }
+  byId('projectMeasurementSection').hidden=!measurements.childElementCount;
+  refreshControls();
+ }
+ async function updateProject(){
+  if(loading||document.hidden)return;
+  loading=true;
+  try{
+   const response=await fetch('/api/observatory',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(9000)});
+   if(!response.ok)throw new Error('unavailable');
+   paintResults(await response.json());
+  }catch{
+   if(!timeline.length)byId('projectStatus').textContent='تعذّر تحميل سجل المشروع.';
+  }finally{loading=false}
+ }
+ if(byId('projectTime')){
+  byId('projectTime').addEventListener('input',event=>{stopPlayback();cursor=Number(event.target.value);cursorStarted=performance.now();refreshControls()});
+  byId('projectLive').addEventListener('click',()=>{stopPlayback();cursor=null;refreshControls()});
+  byId('projectPlay').addEventListener('click',()=>{
+   if(playTimer!==null){stopPlayback();refreshControls();return}
+   cursor=0;cursorStarted=performance.now();
+   playTimer=window.setInterval(()=>{
+    if(cursor+1<timeline.length){cursor+=1;cursorStarted=performance.now()}else stopPlayback();
+    refreshControls();
+   },1050);
+   refreshControls();
+  });
+  updateProject();
+  window.setInterval(updateProject,30000);
+ }
+ window.StampSpine={draw,playback};
 })();

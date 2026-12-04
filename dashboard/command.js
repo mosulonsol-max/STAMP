@@ -1101,12 +1101,13 @@ function draw(now=performance.now()){
    const pressed=String(button.dataset.evidence===sourceDetail);
    if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
   }
+  const replay=previewSpine.playback?.(now,motionPreference.matches);
   const internal=active&&{...active,at:active.at+(active.bridge?.in?600:0),duration:active.duration-(active.bridge?.in?600:0)-(active.bridge?.out?650:0)};
-  const rendered=previewSpine.draw(ctx,{w,h,angle,stage:sourceDetail?null:stage,
-   available:{trades:venueTrades.length>0,liquidity:bookFresh,candles:candles.length>0},
-   evidence:{trades:venueTrades.slice(-24),bids:bookFresh?book.bids:[],asks:bookFresh?book.asks:[],candles:candles.slice(-15)},
-   matched:activeRecord()?.calculation?.matches_recorded===true,trace:internal,reduceMotion:motionPreference.matches,now});
-  hitboxes=rendered.hits;sceneGates=rendered.gates;paintBridge(now,active);
+  const rendered=previewSpine.draw(ctx,{w,h,angle,stage:replay?.stage||(sourceDetail?null:stage),stageTone:replay?.color,
+   available:replay?{trades:false,liquidity:false,candles:false}:{trades:venueTrades.length>0,liquidity:bookFresh,candles:candles.length>0},
+   evidence:replay?{trades:[],bids:[],asks:[],candles:[]}:{trades:venueTrades.slice(-24),bids:bookFresh?book.bids:[],asks:bookFresh?book.asks:[],candles:candles.slice(-15)},
+   matched:!replay&&activeRecord()?.calculation?.matches_recorded===true,trace:replay?replay.trace:internal,reduceMotion:motionPreference.matches,now});
+  hitboxes=rendered.hits;sceneGates=rendered.gates;paintBridge(now,replay?null:active);
   return;
  }
  const compact=w<580,scale=Math.min(w/(compact?550:800),h/(compact?540:435));
@@ -1244,6 +1245,7 @@ canvas.addEventListener('pointerup',event=>{
 canvas.addEventListener('pointercancel',()=>{drag=null});
 canvas.addEventListener('pointerleave',()=>{drag=null});
 new ResizeObserver(()=>draw()).observe(canvas);
+document.addEventListener("stamp-observatory-frame",()=>draw());
 let sceneVisible=true;
 if(previewSpine&&'IntersectionObserver' in window){
  const observer=new IntersectionObserver(([entry])=>{
@@ -1256,10 +1258,10 @@ function animate(now){
  if(previewSpine&&!document.hidden){
   while(sceneEvents.length&&now>=sceneEvents[0].at+sceneEvents[0].duration+220)sceneEvents.shift();
   const active=sceneEvents[0]?.at<=now?sceneEvents[0]:null;
-  if(!sceneVisible||motionPreference.matches||!active)paintBridge(now,active);
+  if(!sceneVisible||motionPreference.matches||!active||previewSpine.playback?.())paintBridge(now,previewSpine.playback?.()?null:active);
  }
  if(!sceneVisible){requestAnimationFrame(animate);return;}
- if(!document.hidden&&!motionPreference.matches&&(rotate||sceneEvents.some(event=>now-event.at<(event.duration||eventLifetime)))){
+ if(!document.hidden&&!motionPreference.matches&&(rotate||previewSpine?.playback?.(now)?.animating||sceneEvents.some(event=>now-event.at<(event.duration||eventLifetime)))){
   if(now-lastDraw>(previewSpine?45:33)){
    if(rotate&&!drag){angle=(previewSpine ? .34 : .26)*Math.sin(now/(previewSpine ? 5100 : 4100));continuous=true}
    draw(now);lastDraw=now;
