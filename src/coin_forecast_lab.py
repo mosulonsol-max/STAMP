@@ -40,8 +40,15 @@ def score(events, model_factory):
         except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
             continue
         market, horizon = forecast.get("market_id"), forecast.get("horizon")
+        outcome_market = outcome.get("market_id")
+        if market is None and outcome_market is None and outcome.get("price_source") in (
+            "MEXC_15m_completed_candle", "MEXC_current_ticker",
+        ):
+            # Older STAMP forecasts predate market IDs. Keep their verified MEXC
+            # outcomes separate from the later PumpSwap forecasts.
+            market = outcome_market = "mexc:STAMPUSDT:legacy"
         if (not isinstance(market, str) or not market or not isinstance(horizon, str) or not horizon
-                or outcome.get("market_id") != market or created >= due or measured < created
+                or outcome_market != market or created >= due or measured < created
                 or available < measured or not all(map(math.isfinite, (predicted, actual)))):
             continue
         groups[market, horizon].append((created, fid, max(due, available), predicted, actual))
