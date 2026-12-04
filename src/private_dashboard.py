@@ -426,6 +426,7 @@ def observatory_archive(snapshot):
  review=snapshot.get("forecast_review") or {}
  decisions=snapshot.get("model_decisions") or {}
  market=(snapshot.get("market") or {}).get("provenance") or {}
+ lab=snapshot.get("laboratory") or {}
  stages=[]
  for run in (health.get("trace") or [])[-24:]:
   if not isinstance(run,dict):continue
@@ -443,7 +444,11 @@ def observatory_archive(snapshot):
  measured=[{k:row.get(k) for k in ("horizon","actual_price","predicted_price","measurement_time_utc","status")}
            for row in (review.get("rows") or []) if isinstance(row,dict) and
            row.get("status") in ("evaluated","evaluated_historical") and row.get("actual_price") is not None][:3]
+ comparison=[{k:row.get(k) for k in ("horizon","reference_price","predicted_price","actual_price",
+                                      "created_utc","due_utc","measurement_time_utc","status")}
+             for row in (review.get("rows") or [])[:24] if isinstance(row,dict)]
  return {"run":health.get("run"),"recorded_at_utc":health.get("at"),"passed":health.get("passed"),
+         "comparison":comparison,"laboratory":{k:lab.get(k) for k in ("status","proposals","evaluated","audited_at_utc")},
          "stages":stages,"forecasts":forecasts,"issued":activity.get("forecast_total"),
          "measured":(review.get("summary") or {}).get("evaluated"),"recent_measurements":measured,
          "currency":market.get("price_currency") or "USDT",
@@ -477,7 +482,7 @@ class Handler(BaseHTTPRequestHandler):
   self.end_headers();self.wfile.write(body)
  def do_GET(self):
   path=urlsplit(self.path).path
-  public_assets={"/assets/chart.js":("vendor/lightweight-charts-5.0.9.js","text/javascript; charset=utf-8"),"/assets/workspace-tabs.js":("workspace-tabs.js","text/javascript; charset=utf-8"),"/assets/chart-license.txt":("vendor/LICENSE-lightweight-charts.txt","text/plain; charset=utf-8")}
+  public_assets={"/assets/stamp-prism-blue.jpg":("stamp-prism-blue.jpg","image/jpeg"),"/assets/chart.js":("vendor/lightweight-charts-5.0.9.js","text/javascript; charset=utf-8"),"/assets/workspace-tabs.js":("workspace-tabs.js","text/javascript; charset=utf-8"),"/assets/chart-license.txt":("vendor/LICENSE-lightweight-charts.txt","text/plain; charset=utf-8")}
   if path in public_assets:
    name,kind=public_assets[path]
    try:return self.send(200,(ROOT/"dashboard"/name).read_bytes(),kind)

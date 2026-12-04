@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>STAMP NEXUS · Observatory</title><script src="/assets/chart.js" defer></script><script src="/assets/command-model.js?v=forecast-audit-1" defer></script><script src="/assets/market-stream.js?v=chart-live-1" defer></script><link rel="stylesheet" href="/assets/spine-preview.css?v=observatory-4d-1"><script src="/assets/spine-preview.js?v=observatory-4d-1" defer></script><script src="/assets/command.js?v=observatory-4d-1" defer></script><link rel="stylesheet" href="/assets/coding-agents.css?v=responsive-2"><script src="/assets/coding-agents.js?v=responsive-2" defer></script></head>
+<html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>STAMP NEXUS · Observatory</title><script src="/assets/chart.js" defer></script><script src="/assets/command-model.js?v=forecast-audit-1" defer></script><script src="/assets/market-stream.js?v=chart-live-1" defer></script><link rel="stylesheet" href="/assets/spine-preview.css?v=blue-workspace-1"><script src="/assets/spine-preview.js?v=blue-workspace-1" defer></script><script src="/assets/command.js?v=observatory-4d-1" defer></script><link rel="stylesheet" href="/assets/coding-agents.css?v=responsive-2"><script src="/assets/coding-agents.js?v=blue-workspace-1" defer></script></head>
 <body class="nexus-preview">
 <a href="#signalNetwork" class="skip-link">Skip to project observatory</a>
 <header class="workspace-rail">
  <a class="brand" href="/nexus"><span aria-hidden="true">S</span><strong>STAMP<small>NEXUS</small></strong></a>
- <nav aria-label="Workspace sections">
-  <a href="#signalNetwork">Observatory</a><a href="#projectResults" lang="ar">النتائج</a><a href="#marketWorkspace">Market</a><a href="#dexDiscovery">Memecoins &amp; DEXs</a>
-  <a href="#tradeTape">Trade tape</a><a href="#newsIntelligence">News</a>
-  <a href="#worldTitle">Sessions</a><a href="#forecastHistory">Forecast history</a>
+ <nav aria-label="أقسام STAMP">
+  <a href="#projectHome">الرئيسية</a><a href="#marketWorkspace">السوق</a><a href="#projectResults">التوقعات</a>
+  <a href="#signalNetwork">التشغيل</a><a href="#projectLab">المختبر</a><a href="#dexDiscovery">المنصات</a>
+  <a href="#tradeTape">الصفقات</a><a href="#newsIntelligence">الأخبار</a><a href="#worldTitle">الجلسات</a>
  </nav>
  <a href="#codingPrompt" id="openCodingAgents" class="quiet agent-launch" aria-controls="codingAgents">Qwen Chat</a>
  <button id="signout" type="button" class="quiet">Sign out</button>
@@ -41,7 +41,21 @@
 </aside>
 <canvas id="graphRoutes" aria-hidden="true"></canvas>
 <main>
-<div class="project-observatory"><section class="engine panel" id="signalNetwork"><header class="section-head"><div><h1 lang="ar" dir="rtl">مرصد STAMP رباعي الأبعاد</h1><p id="projectStatus" role="status" lang="ar" dir="rtl">جارٍ تحميل سجل المشروع…</p></div><div class="scene-controls"><button id="rotate" class="quiet" aria-pressed="true">Pause rotation</button></div></header><div class="scene-layout"><div class="scene-wrap"><canvas id="engineScene" aria-label="Interactive 3D project network with a timeline for verified events"></canvas>
+<section id="projectHome" class="blue-home" lang="ar" dir="rtl" aria-labelledby="blueTitle">
+ <img class="blue-prism" src="/assets/stamp-prism-blue.jpg" alt="">
+ <div class="blue-intro"><h1 id="blueTitle">غرفة الاحتمالات</h1>
+ <p>تابع السوق، وافتح نتائج التوقعات، وشاهد كيف ينتقل الدليل بين مراحل STAMP.</p></div>
+ <nav class="blue-shortcuts" aria-label="افتح إحدى وظائف المشروع">
+  <a href="#marketWorkspace"><strong>السوق والرسم</strong><span>السعر والشموع</span></a>
+  <a href="#projectResults"><strong>التوقعات والقياس</strong><span>النتيجة والخطأ</span></a>
+  <a href="#signalNetwork"><strong>حركة البيانات</strong><span>المجسّم وسجل التشغيل</span></a>
+  <a href="#projectLab"><strong>مختبر النماذج</strong><span>التجارب وإعادة التدريب</span></a>
+  <a href="#dexDiscovery"><strong>المنصات والصفقات</strong><span>DEX وسجل التنفيذ</span></a>
+  <a href="#codingPrompt"><strong>Qwen</strong><span>دردشة المشروع</span></a>
+ </nav>
+</section>
+
+<div class="project-observatory"><section class="engine panel" id="signalNetwork"><header class="section-head"><div><h2 lang="ar" dir="rtl">مرصد التشغيل عبر الزمن</h2><p id="projectStatus" role="status" lang="ar" dir="rtl">جارٍ تحميل سجل المشروع…</p></div><div class="scene-controls"><button id="rotate" class="quiet" aria-pressed="true">Pause rotation</button></div></header><div class="scene-layout"><div class="scene-wrap"><canvas id="engineScene" aria-label="Interactive 3D project network with a timeline for verified events"></canvas>
 <section class="project-timeline" aria-labelledby="projectTimelineTitle" lang="ar" dir="rtl">
  <h2 id="projectTimelineTitle">سجل الحركة</h2>
  <div class="timeline-controls">
@@ -65,13 +79,25 @@
  <div><dt>النتائج المقاسة</dt><dd id="projectMeasured">—</dd></div>
  <div><dt>النماذج المعتمدة للبحث</dt><dd id="projectApproved">—</dd></div></dl>
  <div id="projectForecasts" class="project-forecasts"></div>
+ <section class="blue-compare" aria-labelledby="blueCompareTitle">
+  <h3 id="blueCompareTitle">غرفة مقارنة التوقعات</h3>
+  <label for="blueForecast">اختر سجلًا محفوظًا</label>
+  <select id="blueForecast" disabled></select>
+  <dl><div><dt>التوقع</dt><dd id="bluePredicted">—</dd></div><div><dt>القياس</dt><dd id="blueMeasured">—</dd></div></dl>
+  <canvas id="blueBeams" aria-label="مسارا التوقع والقياس"></canvas>
+  <p id="blueCompareStatus" role="status"></p>
+ </section>
  <section class="project-measurements" id="projectMeasurementSection" hidden>
   <h3>آخر نتائج القياس</h3><ul id="projectMeasurements"></ul>
  </section>
 </section>
 </div>
+<section id="projectLab" class="panel blue-lab" lang="ar" dir="rtl" aria-labelledby="blueLabTitle">
+ <header><h2 id="blueLabTitle">مختبر النماذج</h2><a href="/legacy#labCenter">لوحة البحث التفصيلية ↗</a></header>
+ <dl><div><dt>حالة المختبر</dt><dd id="blueLabState">—</dd></div><div><dt>مقترحات</dt><dd id="blueLabProposals">—</dd></div><div><dt>تجارب مقيّمة</dt><dd id="blueLabEvaluated">—</dd></div><div><dt>آخر مراجعة</dt><dd id="blueLabAudit">—</dd></div></dl>
+</section>
 <header class="workspace-heading">
- <h2>Market workspace</h2><a href="#dexDiscovery" class="discovery-link">Explore meme tokens</a>
+ <h2>Market workspace</h2><a href="/legacy#chart" class="discovery-link">رسم STAMP الكامل ↗</a>
 </header>
 <section class="market-band" aria-label="Selected market summary">
 <form id="pairForm" class="pair-form"><label for="pairSelect">Currency list · USDT spot</label><select id="pairSelect" aria-label="Currency list"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="SOLUSDT">SOL / USDT</option><option value="STAMPUSDT">STAMP / ZEC · PumpSwap</option><option value="ZECUSDT">ZEC / USDT</option></select><details class="pair-settings"><summary>Market settings</summary><div class="settings-content"><div class="pair-search"><input id="pair" value="" placeholder="Search currencies…" autocomplete="off" aria-label="Search currencies"><button type="submit">Load market</button></div><div class="source-select favorites-select"><label for="favoriteSelect">Favorites</label><select id="favoriteSelect"><option value="">No saved favorites</option></select><button id="assetFavorite" class="quiet" type="button" aria-pressed="false">☆ Save</button></div><div class="source-select"><label for="venue">Price &amp; chart venue</label><select id="venue" aria-label="Price and chart venue"><option value="">Find available venue</option><option>MEXC</option><option>OKX</option><option>Binance</option><option>Bybit</option><option>KuCoin</option><option>Gate</option><option>Bitget</option></select></div><small id="catalogStatus" role="status">Loading exchange listings…</small><button id="retryCatalog" class="quiet" type="button" hidden>Reload currency list</button></div></details></form>

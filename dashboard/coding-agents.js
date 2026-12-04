@@ -315,6 +315,12 @@
     event.preventDefault();
     openChat(true);
   });
+  for (const link of document.querySelectorAll(".blue-shortcuts a[href='#codingPrompt']")) {
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      openChat(true);
+    });
+  }
   find("closeCodingAgents").addEventListener("click", closeChat);
   document.addEventListener("keydown", event => { if (event.key === "Escape") closeChat(); });
   compactChat.addEventListener("change", syncChatState);

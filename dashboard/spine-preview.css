@@ -231,3 +231,43 @@ footer{display:flex;justify-content:space-between;gap:8px;margin-top:16px;color:
 .project-measurements ul{padding-inline-start:16px;margin:6px 0}
 .project-measurements li{overflow-wrap:anywhere;font-size:.81rem;margin-bottom:5px}
 .project-measurements small{display:block;color:#b8c8d7}
+
+/* The blue workspace ties all STAMP modules to the same palette and entry points. */
+body.nexus-preview{--bg:#071351;--panel:#0d1d64;--ink:#f4f8ff;--muted:#bfcaff;--line:#4659ad;--cyan:#8cecff;--mint:#85eccf;--amber:#ffd56a;--focus:#ffd56a;background:radial-gradient(ellipse at 22% 4%,#122aa5 0,#071351 65%)}
+.nexus-preview .workspace-rail{background:#091750f5}
+.nexus-preview button,.nexus-preview select,.nexus-preview input:not([type=range]){background-color:#12246e}
+.nexus-preview .workspace-rail nav a:hover,.nexus-preview .workspace-rail nav a:focus-visible{background:#233983}
+.nexus-preview .workspace-rail .agent-launch{background:#17386d;border-color:#70d9f6;color:#b7f3ff}
+.blue-home{position:relative;isolation:isolate;overflow:hidden;min-height:310px;padding:clamp(14px,2.8vw,36px);display:flex;flex-direction:column;justify-content:space-between;gap:16px;border:1px solid #6580e8;border-radius:18px;margin-bottom:17px;background:#0a196b}
+.blue-prism{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 46%;z-index:-2}
+.blue-home::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(270deg,#071351ec,#09165d72 43%,transparent 76%),linear-gradient(0deg,#081757f2,transparent 65%)}
+.blue-intro h1{font-size:clamp(2.4rem,5.6vw,4.8rem);line-height:1.1;letter-spacing:-.04em}
+.blue-intro p{color:#e3eaff;max-width:42ch;margin:9px 0}
+.blue-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.blue-shortcuts a{display:grid;min-width:0;min-height:56px;border:1px solid #7d9bda8c;border-radius:10px;background:#081751d9;padding:6px 10px;text-decoration:none;color:#f1f7ff}
+.blue-shortcuts a:hover,.blue-shortcuts a:focus-visible{background:#223e8f}
+.blue-shortcuts a span{font-size:.72rem;color:#c1d6ff}
+.nexus-preview #signalNetwork{--line:#455ab4;background:radial-gradient(ellipse at 52% 35%,#253eaa,#101955 68%);border-color:#4c66c7}
+.nexus-preview #signalNetwork h2{font-size:clamp(1.25rem,2.1vw,1.7rem);line-height:1.3}
+.nexus-preview .project-timeline,.nexus-preview .dex-detail,.nexus-preview .tape-net{background:#101f5f}
+.nexus-preview .project-results,.blue-lab{background:linear-gradient(145deg,#162c82,#0a185a);border-color:#536ac5}
+.nexus-preview .project-results dl div,.nexus-preview .project-forecast,.blue-lab dl div{background:#101d65;border-color:#455ab4}
+.nexus-preview thead th{background:#1a2e78}.nexus-preview th,.nexus-preview td{border-color:#334590}
+.nexus-preview #codingAgents{background:#0e1d5b;border-color:#5268bf}
+.blue-lab{padding:14px 16px;margin-bottom:17px}
+.blue-lab header{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.blue-lab dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 0}
+.blue-lab dl div{border:1px solid var(--line);border-radius:9px;padding:8px;min-width:0}
+.blue-lab dt,.blue-compare label{font-size:.76rem;color:var(--muted)}
+.blue-lab dd{margin:2px 0 0;color:var(--mint);overflow-wrap:anywhere}
+.blue-compare{margin-top:14px;padding:9px;border:1px solid var(--line);border-radius:10px;background:#0c1958}
+.blue-compare h3{margin-bottom:5px}.blue-compare select{width:100%;margin-top:3px}
+.blue-compare canvas{display:block;width:100%;height:86px;background:#08154e;border-radius:6px}
+.blue-compare #bluePredicted{color:var(--cyan)}.blue-compare #blueMeasured{color:var(--amber)}
+.blue-compare p{margin:6px 0 0;font-size:.73rem;color:var(--muted)}
+@media(max-width:650px){
+ .blue-home{min-height:310px}
+ .blue-prism{object-position:35% 46%}
+ .blue-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .blue-lab dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

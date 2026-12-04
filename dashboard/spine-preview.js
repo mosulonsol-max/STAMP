@@ -184,6 +184,54 @@
  function metric(id,value){
   byId(id).textContent=Number.isSafeInteger(value)&&value>=0?integer.format(value):'—';
  }
+ const compare={rows:[],currency:'USD'};
+ function paintComparison(){
+  const select=byId('blueForecast'),row=compare.rows[Number(select.value)];
+  const measured=Number.isFinite(row?.actual_price)&&['evaluated','evaluated_historical'].includes(row.status);
+  const predicted=Number.isFinite(row?.predicted_price);
+  const displayed=value=>marketNumber.format(value)+' '+compare.currency;
+  byId('bluePredicted').textContent=predicted?displayed(row.predicted_price):'—';
+  byId('blueMeasured').textContent=measured?displayed(row.actual_price):'—';
+  const error=predicted&&measured&&row.actual_price>0?(row.predicted_price/row.actual_price-1)*100:null;
+  byId('blueCompareStatus').textContent=!row?'لا توجد سجلات للمقارنة.':!measured?'لا يوجد قياس لهذا التوقع في الأرشيف.':'الفرق النسبي: '+(error===null?'—':error.toFixed(2)+'%')+' · '+formatDate(row.measurement_time_utc)+(row.status==='evaluated_historical'?' · شمعة مؤرشفة':'');
+  const canvas=byId('blueBeams'),ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  const {width,height}=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  if(!predicted||!Number.isFinite(row.reference_price)||!width||!height)return;
+  const values=[row.reference_price,row.predicted_price];
+  if(measured)values.push(row.actual_price);
+  const lo=Math.min(...values),hi=Math.max(...values);
+  const level=value=>hi===lo?height/2:height-13-(value-lo)/(hi-lo)*(height-26);
+  function beam(value,color){
+   ctx.beginPath();ctx.moveTo(14,level(row.reference_price));ctx.lineTo(width-14,level(value));
+   ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=8;ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle=color;ctx.beginPath();ctx.arc(width-14,level(value),3.4,0,Math.PI*2);ctx.fill();
+  }
+  beam(row.predicted_price,'#8cecff');
+  if(measured)beam(row.actual_price,'#ffd56a');
+ }
+ function paintWorkspace(data){
+  const lab=data.laboratory||{};
+  byId('blueLabState').textContent=({healthy:'سليم',degraded:'يحتاج متابعة',unavailable:'غير متاح'})[lab.status]||'—';
+  metric('blueLabProposals',lab.proposals);metric('blueLabEvaluated',lab.evaluated);
+  byId('blueLabAudit').textContent=formatDate(lab.audited_at_utc);
+  const select=byId('blueForecast'),current=compare.rows[Number(select.value)];
+  compare.currency=data.currency||'USD';
+  compare.rows=(Array.isArray(data.comparison)?data.comparison:[]).filter(row=>Number.isFinite(row?.predicted_price));
+  select.replaceChildren();
+  compare.rows.forEach((row,index)=>{
+   const option=document.createElement('option');option.value=index;
+   option.textContent=row.horizon+' · '+formatDate(row.due_utc)+(Number.isFinite(row.actual_price)?' · مقاس':'');
+   select.append(option);
+  });
+  const previous=compare.rows.findIndex(row=>current&&row.horizon===current.horizon&&row.created_utc===current.created_utc&&row.due_utc===current.due_utc);
+  const measured=compare.rows.findIndex(row=>Number.isFinite(row.actual_price));
+  select.disabled=!compare.rows.length;
+  select.value=String(previous>=0?previous:Math.max(measured,0));
+  paintComparison();
+ }
  function paintResults(data){
   const previous=activeEvent();
   timeline=buildTimeline(data.stages);
@@ -223,6 +271,7 @@
    measurements.append(line);
   }
   byId('projectMeasurementSection').hidden=!measurements.childElementCount;
+  paintWorkspace(data);
   refreshControls();
  }
  async function updateProject(){
@@ -237,6 +286,8 @@
   }finally{loading=false}
  }
  if(byId('projectTime')){
+  byId('blueForecast').addEventListener('change',paintComparison);
+  new ResizeObserver(paintComparison).observe(byId('blueBeams'));
   byId('projectTime').addEventListener('input',event=>{stopPlayback();cursor=Number(event.target.value);cursorStarted=performance.now();refreshControls()});
   byId('projectLive').addEventListener('click',()=>{stopPlayback();cursor=null;refreshControls()});
   byId('projectPlay').addEventListener('click',()=>{

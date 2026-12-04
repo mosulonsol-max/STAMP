@@ -42,6 +42,8 @@ test('the 4D observatory shows recorded results and replays handoffs in time ord
   await page.route('**/api/observatory', route => route.fulfill({json:{
     run:'1234',passed:true,recorded_at_utc:'2026-11-01T12:00:00Z',issued:1,measured:1,approved:0,currency:'USD',
     recent_measurements:[{horizon:'1h',actual_price:0.00004,predicted_price:0.000041,status:'evaluated_historical',measurement_time_utc:'2026-11-01T12:00:00Z'}],
+    comparison:[{horizon:'1h',reference_price:0.000039,predicted_price:0.000041,actual_price:0.00004,status:'evaluated_historical',due_utc:'2026-11-01T12:00:00Z'}],
+    laboratory:{status:'healthy',proposals:2,evaluated:1,audited_at_utc:'2026-11-01T12:00:00Z'},
     forecasts:{'1h':{currency:'USD',predicted_price:0.000041,due_at_utc:'2026-11-01T13:00:00Z'}},
     stages:[
       {stage:'monitor',status:'success',finished_utc:'2026-11-01T11:59:00Z'},
@@ -58,6 +60,10 @@ test('the 4D observatory shows recorded results and replays handoffs in time ord
   await expect(page.locator('#engineScene')).toBeVisible();
   await expect(page.locator('#projectForecasts')).toContainText('0.000041 USD');
   await expect(page.locator('#projectMeasurements')).toContainText('0.00004 USD');
+  await expect(page.locator('#blueMeasured')).toContainText('0.00004 USD');
+  await expect(page.locator('#blueLabState')).toHaveText('سليم');
+  for(const id of ['marketWorkspace','dexDiscovery','tradeTape','newsIntelligence','worldTitle','forecastHistory','codingAgents'])
+    await expect(page.locator('#'+id)).toHaveCount(1);
   await expect(page.locator('#projectRun')).toHaveAttribute('href','https://github.com/mosulonsol-max/STAMP/actions/runs/1234');
   await page.locator('#projectPlay').click();
   await expect(page.locator('#projectEvent')).toContainText('جلب البيانات');
