@@ -292,11 +292,34 @@
     updateSubmit();
   }
 
-  find("openCodingAgents").addEventListener("click", event => {
-    event.preventDefault();
-    prompt.focus();
+  const chatTrigger = find("openCodingAgents");
+  const compactChat = matchMedia("(max-width: 1180px)");
+  function syncChatState() {
+    chatTrigger.setAttribute("aria-expanded", String(
+      !compactChat.matches || document.body.classList.contains("stamp-chat-open")
+    ));
+  }
+  function openChat(focusPrompt) {
+    document.body.classList.add("stamp-chat-open");
+    syncChatState();
+    if (focusPrompt) prompt.focus();
     if (pending && !busy) resumePending();
+  }
+  function closeChat() {
+    if (!compactChat.matches || !document.body.classList.contains("stamp-chat-open")) return;
+    document.body.classList.remove("stamp-chat-open");
+    syncChatState();
+    chatTrigger.focus();
+  }
+  chatTrigger.addEventListener("click", event => {
+    event.preventDefault();
+    openChat(true);
   });
+  find("closeCodingAgents").addEventListener("click", closeChat);
+  document.addEventListener("keydown", event => { if (event.key === "Escape") closeChat(); });
+  compactChat.addEventListener("change", syncChatState);
+  if (location.hash === "#codingPrompt") openChat(false);
+  syncChatState();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && pending && !busy) resumePending();
   });
