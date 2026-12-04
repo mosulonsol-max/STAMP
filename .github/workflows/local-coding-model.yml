@@ -21,7 +21,7 @@ on:
         type: choice
         required: false
         default: model
-        options: [model, qwen, opencode, cline, openhands, aider]
+        options: [model, qwen, opencode, cline, openhands, aider, forecast_lab]
       sealed_prompt:
         type: string
         required: false
@@ -53,6 +53,7 @@ jobs:
           persist-credentials: false
 
       - name: Prepare Ollama and model weights in parallel
+        if: matrix.client != 'forecast_lab'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -192,6 +193,27 @@ jobs:
           prompt = cipher.decrypt(os.environ["SEALED_PROMPT"].encode(), ttl=1800)
           Path(os.environ["RUNNER_TEMP"], "stamp-agent-prompt").write_bytes(prompt)
           PY
+
+      - name: Replay STAMP forecasts with River and MLflow
+        if: inputs.sealed_prompt && matrix.client == 'forecast_lab'
+        shell: bash
+        run: |
+          test "$(cat "$RUNNER_TEMP/stamp-agent-prompt")" = 'forecast lab replay'
+          rm -f "$RUNNER_TEMP/stamp-agent-prompt"
+          python -m venv "$RUNNER_TEMP/stamp-forecast-lab"
+          lab_python="$RUNNER_TEMP/stamp-forecast-lab/bin/python"
+          if "$lab_python" -m pip install --quiet river==0.22.0 mlflow==2.22.0; then
+            "$lab_python" -m src.coin_forecast_lab
+          else
+            python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          result = {"run_id": os.environ["GITHUB_RUN_ID"], "state": "failed",
+                    "reply": "تعذر تثبيت تبعيات مختبر River وMLflow في GitHub Actions."}
+          Path(os.environ["RUNNER_TEMP"], "stamp-agent-reply.json").write_text(json.dumps(result), encoding="utf-8")
+          PY
+          fi
 
       - name: Interpret the conversation with Qwen3
         id: qwen
@@ -400,7 +422,7 @@ jobs:
           PY
 
       - name: Install agent and configure local Ollama provider
-        if: (matrix.client != 'model' && matrix.client != 'qwen') || steps.qwen.outputs.agent != ''
+        if: (matrix.client != 'model' && matrix.client != 'qwen' && matrix.client != 'forecast_lab') || steps.qwen.outputs.agent != ''
         shell: bash
         env:
           CLIENT: ${{ steps.qwen.outputs.agent || matrix.client }}
@@ -448,7 +470,7 @@ jobs:
           esac
 
       - name: Verify the real agent can edit its STAMP checkout
-        if: matrix.client != 'model' && matrix.client != 'qwen' && !inputs.sealed_prompt
+        if: matrix.client != 'model' && matrix.client != 'qwen' && matrix.client != 'forecast_lab' && !inputs.sealed_prompt
         shell: bash
         run: |
           python - <<'PY'
@@ -487,7 +509,7 @@ jobs:
           PY
 
       - name: Run the selected agent
-        if: inputs.sealed_prompt && ((matrix.client != 'model' && matrix.client != 'qwen') || steps.qwen.outputs.agent != '')
+        if: inputs.sealed_prompt && ((matrix.client != 'model' && matrix.client != 'qwen' && matrix.client != 'forecast_lab') || steps.qwen.outputs.agent != '')
         shell: bash
         env:
           CLIENT: ${{ steps.qwen.outputs.agent || matrix.client }}
