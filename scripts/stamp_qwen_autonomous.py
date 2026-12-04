@@ -83,9 +83,22 @@ def recorded_evidence(root=Path(".")):
     }
 
 
+def planning_paths(evidence):
+    steps = evidence["workflow"].get("steps") or {}
+    if steps.get("monitor") == "failure":
+        return ("src/stamp_pool.py", "src/market_updates.py", "src/market_gateway.py")
+    if any(steps.get(stage) == "failure" for stage in ("research", "archive", "audit", "governance", "forecast_health")):
+        return ("src/context_prediction.py", "src/forecast_health.py", "src/forecast_adaptation.py")
+    # Rotate across the allowlisted sources when no recorded stage needs priority.
+    paths = sorted(SOURCE)
+    run_number = os.getenv("GITHUB_RUN_NUMBER", "0")
+    offset = (int(run_number) * 4) % len(paths) if run_number.isdecimal() else 0
+    return (paths + paths)[offset:offset + 4]
+
+
 def request_plan():
-    excerpts = {path: Path(path).read_text(encoding="utf-8")[:1000] for path in sorted(SOURCE)}
     evidence = recorded_evidence()
+    excerpts = {path: Path(path).read_text(encoding="utf-8")[:1050] for path in planning_paths(evidence)}
     candidates = search_public_projects("language:Python topic:time-series archived:false")
     if candidates.get("state") == "ok":
         candidates["projects"] = candidates["projects"][:3]
@@ -95,8 +108,8 @@ def request_plan():
         "test_templates": "tests/test_qwen_autonomous_<name>.py (unittest) or .cjs (node:test)",
     }
     body = {
-        "model": os.environ["MODEL"], "stream": True, "format": SCHEMA,
-        "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 1400},
+        "model": os.environ["MODEL"], "stream": True, "think": False, "format": SCHEMA,
+        "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 950},
         "messages": [
             {"role": "system", "content": (
                 "Choose one independently reproducible improvement or fix in STAMP market data, model features, "
@@ -120,7 +133,7 @@ def request_plan():
                       data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     deadline = time.monotonic() + 360
     pieces = []
-    with urlopen(request, timeout=180) as response:
+    with urlopen(request, timeout=300) as response:
         for line in response:
             if time.monotonic() > deadline:
                 raise TimeoutError("Qwen's autonomous decision exceeded six minutes of processing")
