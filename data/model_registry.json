@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-04T18:57:26.362556+00:00",
+  "generated_at_utc": "2026-12-04T20:13:20.508581+00:00",
   "authority": "internal_model_governor_v1",
   "manual_override_available": false,
   "horizons": {
@@ -9,9 +9,9 @@
       "engine": "internal_model_governor_v1",
       "scope": "research_forecasting",
       "horizon": "1h",
-      "model_version": "context_walk_forward_v3_a59c90837756_market_absolute_1h",
-      "selected_model": "market_absolute",
-      "decided_at_utc": "2026-12-04T18:57:26.362556+00:00",
+      "model_version": "context_walk_forward_v3_a59c90837756_forest_absolute_1h",
+      "selected_model": "forest_absolute",
+      "decided_at_utc": "2026-12-04T20:13:20.508581+00:00",
       "reason_codes": [
         "forward_error_not_better_than_baseline",
         "forward_direction_uncertain",
@@ -19,66 +19,16 @@
       ],
       "forward_validation": {
         "samples": 120,
-        "mae": 0.03439781790583399,
-        "baseline_mae": 0.0344718792467695,
-        "skill_vs_zero": 0.0021484567291889523,
+        "mae": 0.033965930264361004,
+        "baseline_mae": 0.03440646869982647,
+        "skill_vs_zero": 0.012803942168807536,
         "direction_samples": 120,
-        "direction_accuracy": 0.5583333333333333,
+        "direction_accuracy": 0.525,
         "direction_wilson_95": [
-          0.4690452309131966,
-          0.6440025330046214
+          0.43626995305824834,
+          0.6121790886208165
         ],
-        "empirical_abs_log_error_p90": 0.06415418965920365,
-        "eligible": false
-      },
-      "prospective": {
-        "samples": 1,
-        "direction_samples": 1,
-        "direction_correct": 0,
-        "direction_accuracy": 0.0,
-        "direction_wilson_95": [
-          0,
-          0.7934506856227626
-        ],
-        "mae": 0.02121797821039477,
-        "baseline_mae": 0.02013864400140989,
-        "skill_vs_zero": -0.05359517795286095,
-        "excluded_overlapping_or_old": 0,
-        "measurement_policy": "timely tick or exact future candle close; approximate reconstructions excluded"
-      },
-      "policy": {
-        "minimum_outcomes": 100,
-        "minimum_error_improvement": 0.1,
-        "directional_lower_bound_gt": 0.5
-      },
-      "next_review": "on newly completed candles and matured forecast outcomes"
-    },
-    "4h": {
-      "status": "experimental",
-      "automatic": true,
-      "engine": "internal_model_governor_v1",
-      "scope": "research_forecasting",
-      "horizon": "4h",
-      "model_version": "context_walk_forward_v3_a59c90837756_no_change_4h",
-      "selected_model": "no_change",
-      "decided_at_utc": "2026-12-04T18:57:26.362556+00:00",
-      "reason_codes": [
-        "forward_error_not_better_than_baseline",
-        "forward_direction_uncertain",
-        "insufficient_prospective_outcomes"
-      ],
-      "forward_validation": {
-        "samples": 120,
-        "mae": 0.05540620574904869,
-        "baseline_mae": 0.05540620574904869,
-        "skill_vs_zero": 0.0,
-        "direction_samples": 0,
-        "direction_accuracy": null,
-        "direction_wilson_95": [
-          null,
-          null
-        ],
-        "empirical_abs_log_error_p90": 0.09881114675884024,
+        "empirical_abs_log_error_p90": 0.06755354045538856,
         "eligible": false
       },
       "prospective": {
@@ -103,15 +53,65 @@
       },
       "next_review": "on newly completed candles and matured forecast outcomes"
     },
+    "4h": {
+      "status": "experimental",
+      "automatic": true,
+      "engine": "internal_model_governor_v1",
+      "scope": "research_forecasting",
+      "horizon": "4h",
+      "model_version": "context_walk_forward_v3_a59c90837756_no_change_4h",
+      "selected_model": "no_change",
+      "decided_at_utc": "2026-12-04T20:13:20.508581+00:00",
+      "reason_codes": [
+        "forward_error_not_better_than_baseline",
+        "forward_direction_uncertain",
+        "insufficient_prospective_outcomes"
+      ],
+      "forward_validation": {
+        "samples": 120,
+        "mae": 0.05513866893659711,
+        "baseline_mae": 0.05513866893659711,
+        "skill_vs_zero": 0.0,
+        "direction_samples": 0,
+        "direction_accuracy": null,
+        "direction_wilson_95": [
+          null,
+          null
+        ],
+        "empirical_abs_log_error_p90": 0.09881114675884024,
+        "eligible": false
+      },
+      "prospective": {
+        "samples": 1,
+        "direction_samples": 0,
+        "direction_correct": 0,
+        "direction_accuracy": null,
+        "direction_wilson_95": [
+          null,
+          null
+        ],
+        "mae": 0.05375077539189682,
+        "baseline_mae": 0.05375077539189682,
+        "skill_vs_zero": 0.0,
+        "excluded_overlapping_or_old": 0,
+        "measurement_policy": "timely tick or exact future candle close; approximate reconstructions excluded"
+      },
+      "policy": {
+        "minimum_outcomes": 100,
+        "minimum_error_improvement": 0.1,
+        "directional_lower_bound_gt": 0.5
+      },
+      "next_review": "on newly completed candles and matured forecast outcomes"
+    },
     "24h": {
       "status": "experimental",
       "automatic": true,
       "engine": "internal_model_governor_v1",
       "scope": "research_forecasting",
       "horizon": "24h",
-      "model_version": "context_walk_forward_v3_a59c90837756_technical_absolute_24h",
-      "selected_model": "technical_absolute",
-      "decided_at_utc": "2026-12-04T18:57:26.362556+00:00",
+      "model_version": "context_walk_forward_v3_a59c90837756_no_change_24h",
+      "selected_model": "no_change",
+      "decided_at_utc": "2026-12-04T20:13:20.508581+00:00",
       "reason_codes": [
         "insufficient_forward_validation",
         "forward_error_not_better_than_baseline",
@@ -119,17 +119,17 @@
         "insufficient_prospective_outcomes"
       ],
       "forward_validation": {
-        "samples": 27,
-        "mae": 0.1575194204552606,
-        "baseline_mae": 0.1480028868855722,
-        "skill_vs_zero": -0.06429964827001022,
-        "direction_samples": 27,
-        "direction_accuracy": 0.6296296296296297,
+        "samples": 28,
+        "mae": 0.0997707755393119,
+        "baseline_mae": 0.0997707755393119,
+        "skill_vs_zero": 0.0,
+        "direction_samples": 0,
+        "direction_accuracy": null,
         "direction_wilson_95": [
-          0.4422923441210239,
-          0.784674870390344
+          null,
+          null
         ],
-        "empirical_abs_log_error_p90": 0.29499799048235015,
+        "empirical_abs_log_error_p90": 0.17946575099622344,
         "eligible": false
       },
       "prospective": {
@@ -162,7 +162,7 @@
       "horizon": "7d",
       "model_version": "context_walk_forward_v3_a59c90837756_forest_absolute_7d",
       "selected_model": "forest_absolute",
-      "decided_at_utc": "2026-12-04T18:57:26.362556+00:00",
+      "decided_at_utc": "2026-12-04T20:13:20.508581+00:00",
       "reason_codes": [
         "insufficient_forward_validation",
         "forward_error_not_better_than_baseline",
@@ -171,16 +171,16 @@
       ],
       "forward_validation": {
         "samples": 4,
-        "mae": 0.8887131836402296,
-        "baseline_mae": 0.7188156251099331,
-        "skill_vs_zero": -0.23635763135270316,
+        "mae": 0.9165645958428625,
+        "baseline_mae": 0.7438069567137104,
+        "skill_vs_zero": -0.23226139197787332,
         "direction_samples": 4,
         "direction_accuracy": 0.5,
         "direction_wilson_95": [
           0.15003898915214947,
           0.8499610108478506
         ],
-        "empirical_abs_log_error_p90": 1.529908529964523,
+        "empirical_abs_log_error_p90": 1.5600280333675678,
         "eligible": false
       },
       "prospective": {
