@@ -107,8 +107,21 @@ def audit_flow(root: pathlib.Path = ROOT, now=None) -> dict:
     if times["activity"] is not None and times["scorecard"] is not None and times["activity"]<times["scorecard"]:
         checks["activity_link"]={"passed":None,"details":"activity report belongs to prior cycle; refresh pending"}
     else:
-        check("activity_link",number(activity.get("forecast_total"))==
-              number(score.get("forecasts_total")) and number(score.get("forecasts_total")) is not None)
+        total=number(score.get("forecasts_total"))
+        market_id=(controller.get("market") or {}).get("id")
+        expected=total
+        if market_id:
+            try:
+                with (d/"forecast_journal.jsonl").open(encoding="utf-8") as journal:
+                    forecasts={event["id"] for event in map(json.loads,journal)
+                               if isinstance(event,dict) and event.get("id")
+                               and event.get("event")=="forecast" and event.get("market_id")==market_id}
+                expected=len(forecasts)
+            except (OSError,ValueError):
+                expected=None
+        check("activity_link",expected is not None and total is not None and
+              expected<=total and number(activity.get("forecast_total"))==expected,
+              "Compare activity with the forecasts from the controller's active market.")
     check("research_engine_link",controller.get("engine")==report.get("engine") and
           (controller.get("feature_signature") is not None),
           "Learning controller and diagnosis must refer to the same engine")
