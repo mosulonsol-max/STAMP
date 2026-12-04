@@ -107,6 +107,7 @@ def run(journal, tracking_directory, revision):
 
 if __name__ == "__main__":
     import os
+    import traceback
 
     temp = Path(os.environ["RUNNER_TEMP"])
     result = {"run_id": os.environ["GITHUB_RUN_ID"]}
@@ -117,6 +118,7 @@ if __name__ == "__main__":
             "النتائج بحثية. تسجيل MLflow داخل هذه المهمة.\n\n"
             + json.dumps(report, ensure_ascii=False, indent=2)
         ))
-    except (OSError, ValueError, ImportError) as error:
+    except Exception as error:
+        traceback.print_exc()
         result.update(state="failed", reply=f"تعذر تشغيل تقييم River وMLflow ({type(error).__name__}).")
     (temp / "stamp-agent-reply.json").write_text(json.dumps(result), encoding="utf-8")

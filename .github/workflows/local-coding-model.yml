@@ -202,7 +202,7 @@ jobs:
           rm -f "$RUNNER_TEMP/stamp-agent-prompt"
           python -m venv "$RUNNER_TEMP/stamp-forecast-lab"
           lab_python="$RUNNER_TEMP/stamp-forecast-lab/bin/python"
-          if "$lab_python" -m pip install --quiet river==0.22.0 mlflow==2.22.0; then
+          if "$lab_python" -m pip install --quiet river==0.22.0 mlflow==3.5.1 numpy==2.2.6 scipy==1.15.3 pandas==2.2.3; then
             "$lab_python" -m src.coin_forecast_lab
           else
             python - <<'PY'
