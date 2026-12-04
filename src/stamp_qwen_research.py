@@ -16,6 +16,9 @@ EVIDENCE = {
         "last_market_observation_utc", "model_validated", "reasons",
     )),
     "learning": ("learning_controller.json", ("at_utc", "market", "engine")),
+    "forecast_lab": ("forecast_lab.json", (
+        "evaluated_at_utc", "workflow_run_id", "mode", "revision", "mlflow_run_id", "groups",
+    )),
     "forecasts": ("forecast_scorecard.json", (
         "generated_at_utc", "forecasts_total", "pending_total", "evaluated_total",
         "evaluation_coverage", "live_evaluation_coverage", "reliability_warning",

@@ -202,7 +202,7 @@ jobs:
           rm -f "$RUNNER_TEMP/stamp-agent-prompt"
           python -m venv "$RUNNER_TEMP/stamp-forecast-lab"
           lab_python="$RUNNER_TEMP/stamp-forecast-lab/bin/python"
-          if "$lab_python" -m pip install --quiet river==0.22.0 mlflow==3.5.1 numpy==2.2.6 scipy==1.15.3 pandas==2.2.3 sqlalchemy==2.0.41; then
+          if "$lab_python" -m pip install --quiet -r requirements-forecast-lab.txt; then
             "$lab_python" -m src.coin_forecast_lab
           else
             python - <<'PY'
@@ -263,7 +263,9 @@ jobs:
               f" The GitHub Actions checkout is {os.environ['GITHUB_REPOSITORY']} at commit "
               f"{os.environ['GITHUB_SHA']}. Use the project tools to read that snapshot. "
               "Use search_project for source research and read_monitoring_evidence for recorded workflow, "
-              "operations or forecast status. State the evidence source and time, and identify stale or "
+              "operations or forecast status. Use read_monitoring_evidence with forecast_lab for River and MLflow results. "
+              "The monitoring pipeline runs this evaluation after forecast audit; its report is shadow evidence. "
+              "State the evidence source and time, and identify stale or "
               "missing evidence. Recorded snapshots do not prove current service health. "
               "Use inspect_github_repository for current STAMP GitHub metadata, branches, commits, pull requests or issues. "
               "For external projects, use search_github_projects and inspect_github_project. Compare fit, "

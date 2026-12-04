@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'requirements-forecast-lab.txt'
       - 'scripts/trace_stage.py'
       - 'tests/**'
       - '.github/workflows/frequent-monitor.yml'
@@ -48,6 +49,27 @@ jobs:
       - name: Evaluate due predictions using time-aligned historical candles, then journal next forecast
         id: audit
         run: python scripts/trace_stage.py audit python src/forecast_audit.py
+      - name: Replay newly settled forecasts with River and MLflow
+        id: forecast_lab
+        continue-on-error: true
+        run: |
+          replay="$(python -m src.coin_forecast_lab --needs-replay)"
+          if [ "$replay" = true ]; then
+            python -m venv "$RUNNER_TEMP/stamp-forecast-lab"
+            lab_python="$RUNNER_TEMP/stamp-forecast-lab/bin/python"
+            "$lab_python" -m pip install --quiet -r requirements-forecast-lab.txt
+            "$lab_python" -m src.coin_forecast_lab --automatic
+          else
+            echo "No newly settled forecast evidence."
+          fi
+      - name: Keep the MLflow database and artifacts for this replay
+        if: steps.forecast_lab.outcome == 'success' && hashFiles('data/forecast_lab.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: forecast-lab-mlflow
+          path: ${{ runner.temp }}/forecast-lab/
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Rebuild scorecard after new forecast outcomes
         run: python -c "import sys; sys.path.insert(0,'src'); from research_engine import score; print(score())"
       - name: Reassess automatic model approval after newly matured outcomes
@@ -81,7 +103,7 @@ jobs:
           mkdir -p data
           python - <<'PY'
           import json,os,datetime,pathlib
-          steps={'tests':'${{ steps.tests.outcome }}','monitor':'${{ steps.monitor.outcome }}','audit':'${{ steps.audit.outcome }}','archive':'${{ steps.archive.outcome }}','forecast_health':'${{ steps.forecast_health.outcome }}','research':'${{ steps.research.outcome }}','governance':'${{ steps.governance.outcome }}','evidence':'${{ steps.evidence.outcome }}','diagnosis':'${{ steps.diagnosis.outcome }}','dashboard':'${{ steps.dashboard.outcome }}','multi_asset_governance':'${{ steps.multi_asset_governance.outcome }}'}
+          steps={'tests':'${{ steps.tests.outcome }}','monitor':'${{ steps.monitor.outcome }}','audit':'${{ steps.audit.outcome }}','forecast_lab':'${{ steps.forecast_lab.outcome }}','archive':'${{ steps.archive.outcome }}','forecast_health':'${{ steps.forecast_health.outcome }}','research':'${{ steps.research.outcome }}','governance':'${{ steps.governance.outcome }}','evidence':'${{ steps.evidence.outcome }}','diagnosis':'${{ steps.diagnosis.outcome }}','dashboard':'${{ steps.dashboard.outcome }}','multi_asset_governance':'${{ steps.multi_asset_governance.outcome }}'}
           production_smoke='${{ steps.production_smoke.outcome }}'
           record={'timestamp_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'event_name':os.environ.get('GITHUB_EVENT_NAME'),'run_id':os.environ.get('GITHUB_RUN_ID'),'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),'steps':steps,'pipeline_passed':all(v=='success' for v in steps.values()) and production_smoke=='success','production_smoke_passed':production_smoke=='success','production_smoke_outcome':production_smoke}
           trace=pathlib.Path(os.environ["RUNNER_TEMP"])/"stamp-stage-trace.jsonl"
@@ -107,7 +129,7 @@ jobs:
           if [ -f dashboard/private-offline.html ]; then git add dashboard/private-offline.html; fi
           if [ -d data/candles ]; then git add data/candles/; fi
           if [ -d data/context_candles ]; then git add data/context_candles/; fi
-          for path in data/latest.json data/observations.jsonl data/forecast_journal.jsonl data/candle_quality.json data/forecast_scorecard.json data/forecast_activity.json data/learning_controller.json data/workflow_health.json data/operations.json data/evidence_sources.json data/onchain_history.jsonl data/verified_burns.jsonl data/news_journal.jsonl data/model_registry.json data/model_decisions.jsonl data/model_diagnosis.json data/model_input_events.jsonl data/model_input_migration.json data/multi_asset_forecasts.json; do
+          for path in data/latest.json data/observations.jsonl data/forecast_journal.jsonl data/forecast_lab.json data/forecast_lab_history.jsonl data/candle_quality.json data/forecast_scorecard.json data/forecast_activity.json data/learning_controller.json data/workflow_health.json data/operations.json data/evidence_sources.json data/onchain_history.jsonl data/verified_burns.jsonl data/news_journal.jsonl data/model_registry.json data/model_decisions.jsonl data/model_diagnosis.json data/model_input_events.jsonl data/model_input_migration.json data/multi_asset_forecasts.json; do
             if [ -f "$path" ]; then git add "$path"; fi
           done
           if ! git diff --cached --quiet; then

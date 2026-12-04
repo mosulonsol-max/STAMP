@@ -7,6 +7,11 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+JOURNAL = Path('data/forecast_journal.jsonl')
+LATEST = Path('data/forecast_lab.json')
+HISTORY = Path('data/forecast_lab_history.jsonl')
+REPLAY_VERSION = 1
+
 
 def timestamp(value):
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -90,6 +95,9 @@ def run(journal, tracking_directory, revision):
     report = {"revision": revision, "journal_sha256": hashlib.sha256(raw).hexdigest(), "groups": groups}
     tracking_directory.mkdir(parents=True, exist_ok=True)
     mlflow.set_tracking_uri("sqlite:///" + str(tracking_directory / "forecast-lab.db"))
+    experiment = mlflow.get_experiment_by_name("STAMP Forecast Lab")
+    if experiment is None:
+        mlflow.create_experiment("STAMP Forecast Lab", artifact_location=(tracking_directory / "artifacts").resolve().as_uri())
     mlflow.set_experiment("STAMP Forecast Lab")
     with mlflow.start_run(run_name="river-journal-replay") as active:
         report["mlflow_run_id"] = active.info.run_id
@@ -105,11 +113,64 @@ def run(journal, tracking_directory, revision):
     return report
 
 
+def read_events(path):
+    with path.open(encoding="utf-8") as stream:
+        return [json.loads(line) for line in stream if line.strip()]
+
+
+def evidence_key(events):
+    """Key the replay on settled evidence, independent of new pending forecasts."""
+    forecasts = {}
+    outcomes = {}
+    for event in events:
+        if event.get("event") == "forecast":
+            forecasts.setdefault(event.get("id"), event)
+        elif event.get("event") == "outcome" and event.get("status") in ("evaluated", "evaluated_historical"):
+            outcomes.setdefault(event.get("forecast_id"), event)
+    paired = [(forecasts[fid], outcomes[fid]) for fid in sorted(outcomes.keys() & forecasts.keys()) if fid]
+    if not paired:
+        return None
+    payload = json.dumps([REPLAY_VERSION, paired], sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def pending_replay():
+    key = evidence_key(read_events(JOURNAL))
+    latest = json.loads(LATEST.read_text()) if LATEST.exists() else {}
+    return key if key != latest.get("evidence_key") else None
+
+
+def run_automatic(tracking_directory, revision, workflow_run_id):
+    key = pending_replay()
+    if key is None:
+        return
+    history = read_events(HISTORY) if HISTORY.exists() else []
+    report = next((record for record in reversed(history) if record.get("evidence_key") == key), None)
+    if report is None:
+        report = run(JOURNAL, tracking_directory, revision)
+        report.update(
+            evidence_key=key, mode="shadow", evaluated_at_utc=datetime.now(timezone.utc).isoformat(),
+            workflow_run_id=workflow_run_id,
+        )
+        with HISTORY.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(report, allow_nan=False) + "\n")
+    temp = LATEST.with_suffix(".tmp")
+    temp.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    temp.replace(LATEST)
+
+
 if __name__ == "__main__":
     import os
     import traceback
+    import sys
 
     temp = Path(os.environ["RUNNER_TEMP"])
+    if sys.argv[1:] == ["--needs-replay"]:
+        print("true" if pending_replay() else "false")
+        sys.exit(0)
+    if sys.argv[1:] == ["--automatic"]:
+        run_automatic(temp / "forecast-lab", os.environ["GITHUB_SHA"], os.environ["GITHUB_RUN_ID"])
+        sys.exit(0)
     result = {"run_id": os.environ["GITHUB_RUN_ID"]}
     try:
         report = run(Path("data/forecast_journal.jsonl"), temp / "forecast-lab", os.environ["GITHUB_SHA"])
