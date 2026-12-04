@@ -9,8 +9,10 @@ from urllib.request import Request, build_opener
 
 try:
     from .stamp_development_policy import accepts_path
+    from .stamp_github_discovery import inspect_public_project
 except ImportError:
     from stamp_development_policy import accepts_path
+    from stamp_github_discovery import inspect_public_project
 
 REPOSITORY = "mosulonsol-max/STAMP"
 REPO_API = f"https://api.github.com/repos/{REPOSITORY}"
@@ -134,10 +136,51 @@ def auto_merge(payload, api):
     return 200, {"state": "completed", "reply": f"الدمج التلقائي مفعّل لطلب #{number}. يتولى GitHub الدمج عند استيفاء شروط الفرع.\n{pull['html_url']}"}
 
 
-def manage_repository(payload, api):
-    if not isinstance(payload, dict) or set(payload) - {"action", "title", "path", "content", "number"}:
+def fork_public_repository(repository, account_api):
+    if account_api is None:
+        return 503, {"error": "خدمة إنشاء نسخة GitHub غير متاحة."}
+    source = inspect_public_project(repository)
+    if source.get("state") != "ok":
+        return 400, {"error": "لم أتمكن من التحقق من المستودع العام. اكتب الاسم بصيغة owner/repo."}
+    if source.get("license") not in {"MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Apache-2.0"}:
+        return 409, {"error": "ترخيص المستودع يحتاج مراجعة قبل استخدام كوده في STAMP."}
+    upstream = source["repository"]
+    owner = REPOSITORY.split("/", 1)[0]
+    if upstream.split("/", 1)[0].casefold() == owner.casefold():
+        return 409, {"error": "المستودع موجود بالفعل في حساب المشروع."}
+    target = owner + "/" + upstream.split("/", 1)[1]
+    try:
+        identity = account_api("/user")
+        if str(identity.get("login", "")).casefold() != owner.casefold():
+            return 403, {"error": "بيانات اعتماد GitHub الحالية لا تتبع حساب STAMP."}
+        try:
+            existing = account_api("/repos/" + target)
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+            existing = None
+        if existing is not None:
+            if str((existing.get("parent") or {}).get("full_name", "")).casefold() == upstream.casefold():
+                return 200, {"state": "completed", "reply": f"نسخة Fork موجودة بالفعل.\nhttps://github.com/{target}"}
+            return 409, {"error": "اسم المستودع محجوز في حساب STAMP لمشروع آخر."}
+        result = account_api("/repos/" + upstream + "/forks", {"default_branch_only": True})
+        if str(result.get("full_name", "")).casefold() != target.casefold():
+            raise ValueError("Unexpected fork destination")
+        return 200, {"state": "accepted", "reply": f"قبل GitHub طلب إنشاء النسخة. قد تستغرق تهيئتها بعض الوقت.\nhttps://github.com/{target}"}
+    except HTTPError as error:
+        if error.code in (401, 403, 404):
+            return 403, {"error": "لم يسمح GitHub بإنشاء نسخة في الحساب باستخدام بيانات الاعتماد الحالية."}
+        return 503, {"error": "تعذّر تأكيد طلب النسخ. راجع المستودع المستهدف قبل إعادة الإرسال."}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 503, {"error": "تعذّر تأكيد طلب النسخ. راجع المستودع المستهدف قبل إعادة الإرسال."}
+
+
+def manage_repository(payload, api, *, account_api=None):
+    if not isinstance(payload, dict) or set(payload) - {"action", "title", "path", "content", "number", "repository"}:
         return 400, {"error": "طلب إدارة GitHub غير صالح."}
     action = payload.get("action")
+    if action == "fork":
+        return fork_public_repository(payload.get("repository"), account_api)
     if action in ("add_file", "auto_merge"):
         try:
             return (add_file if action == "add_file" else auto_merge)(payload, api)

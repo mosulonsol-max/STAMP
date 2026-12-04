@@ -44,11 +44,17 @@ def dispatch_or_poll(suffix, body, no_redirect, *, include_step=False):
         "Content-Type": "application/json",
     }
 
-    def api(path, payload=None, *, method=None):
+    def github_request(endpoint, payload=None, *, method=None):
         data = json.dumps(payload).encode() if payload is not None else None
-        endpoint = "https://api.github.com/graphql" if path == "/graphql" else REPO_API + path
         with client.open(Request(endpoint, data=data, headers=headers, method=method), timeout=8) as response:
             return json.loads(response.read(262144))
+
+    def api(path, payload=None, *, method=None):
+        endpoint = "https://api.github.com/graphql" if path == "/graphql" else REPO_API + path
+        return github_request(endpoint, payload, method=method)
+
+    def account_api(path, payload=None):
+        return github_request("https://api.github.com" + path, payload)
 
     if suffix == "/capabilities":
         return 200, {"agents": dict.fromkeys((*TOOLS, "qwen"), True)}
@@ -59,7 +65,7 @@ def dispatch_or_poll(suffix, body, no_redirect, *, include_step=False):
             if not isinstance(payload, dict):
                 raise ValueError
             if suffix == "/github":
-                return manage_repository(payload, api)
+                return manage_repository(payload, api, account_api=account_api)
             area = payload.get("development_area")
             if area is not None:
                 selected = assigned_agent(area)

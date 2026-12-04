@@ -1,6 +1,8 @@
 name: STAMP Qwen autonomous development
 
 on:
+  schedule:
+    - cron: "17 * * * *"
   workflow_run:
     workflows: ["STAMP frequent monitoring", "Autonomous Lab Integrity"]
     types: [completed]
@@ -32,6 +34,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  research:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify public GitHub candidates and pin their revisions
+        run: python -m scripts.stamp_qwen_autonomous research
+      - name: Keep the research result even when no patch is proposed
+        uses: actions/upload-artifact@v4
+        with:
+          name: stamp-upstream-research
+          path: ${{ runner.temp }}/stamp-upstream-research.json
+          if-no-files-found: error
+          retention-days: 30
+
   plan:
     if: github.event_name != 'workflow_run' || ((github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure') && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request')
     uses: ./.github/workflows/local-coding-model.yml

@@ -199,6 +199,7 @@
     "اعرض حالة المشروع — /status",
     "/develop project <توجيهك> — engine, api, dashboard, validation, performance, project",
     "/agent aider <مهمة تعديل الكود> — OpenCode, Cline, OpenHands, Aider",
+    "أنشئ نسخة Fork لمشروع عام — /github fork owner/repo",
     "اعرض فروع GitHub — /github branches",
     "اعرض طلبات الدمج — /github pulls",
     "اعرض آخر تعديلات GitHub — /github commits",
@@ -220,6 +221,8 @@
 
   function githubCommand(input) {
     const message = input.trim();
+    const fork = message.match(/^[/]github\s+fork\s+([a-zA-Z0-9][a-zA-Z0-9-]{0,38}[/][a-zA-Z0-9_.-]{1,100})$/i);
+    if (fork) return { action: "fork", repository: fork[1] };
     const read = message.match(/^\/github\s+(repository|branches|pulls|commits|issues)$/i);
     if (read) return { action: read[1].toLowerCase() };
     const alias = new Map([
