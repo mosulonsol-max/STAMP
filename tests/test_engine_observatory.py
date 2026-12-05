@@ -12,6 +12,15 @@ class EngineObservatoryTests(unittest.TestCase):
   self.assertTrue(result['latest']['1h']['calculation']['matches_recorded'])
   self.assertEqual(result['latest']['1h']['inputs']['lookback'],6)
   self.assertFalse(result['trading_approved'])
+ def test_news_training_success_does_not_imply_usage_for_this_pair(self):
+  forecast=self.record()
+  data={'records':[forecast], 'news_intelligence':{'models':{
+      'ETHUSDT|1h':{'used_in_directional_forecast':True}}}}
+  result=summarize(data,'BTCUSDT')
+  self.assertFalse(any('headline correction' in item for item in result['input_contract']['used']))
+  forecast['news_effect']={'used_in_directional_forecast':True,'applied_log_return_adjustment':0}
+  result=summarize(data,'BTCUSDT')
+  self.assertTrue(any('headline correction' in item for item in result['input_contract']['used']))
  def test_missing_features_never_imply_verified_calculation(self):
   result=summarize({'records':[self.record(features={})]},'BTCUSDT')
   self.assertFalse(result['latest']['1h']['inputs']['available'])

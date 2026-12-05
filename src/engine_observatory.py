@@ -140,7 +140,7 @@ def summarize(data,pair,worker=None):
     diagnostic=data.get("model_selection_diagnostics") or {}
     news=data.get("news_intelligence") or {}
     news_models=news.get("models") or {}
-    news_active=any((model or {}).get("used_in_directional_forecast") for model in news_models.values())
+    news_active=any((record.get("news_effect") or {}).get("used_in_directional_forecast") for record in latest.values())
     used_inputs=["Closed candle prices","Recorded recent log returns","Verified target candle outcomes for evaluation"]
     if news_active:used_inputs.append("Economic, political and digital-asset headline correction with prospective walk-forward validation")
     observed_inputs=["Corroborated headline sentiment awaiting prospective validation","Cross-venue order books","Cross-venue candle momentum","Global exchange sessions","Public executed buy/sell samples"]

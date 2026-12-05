@@ -252,6 +252,28 @@ function drawForecasts(horizons, research, instrument) {
   forecastChart.timeScale().fitContent();
 }
 
+function modelInputs(report) {
+  const panel = make("article", null, "panel");
+  panel.append(make("h3", "المدخلات عند مرجع تقييم النموذج"));
+  const labels = {regime:"الشموع والزخم",market:"العملات المرتبطة",ticker:"السعر والحجم",
+    orderbook:"دفتر الأوامر",trades:"صفقات البيع والشراء",dex:"السيولة والقيمة السوقية",
+    onchain:"السلسلة والمحافظ",news:"الأخبار",project:"نشاط المشروع",macro:"السوق العام",
+    derivatives:"المشتقات",feedback:"نتائج سابقة"};
+  const selected = new Set(report.selected_groups || []);
+  const state = report.inference_status === "stale_or_disconnected_latest_window"
+    ? "أحدث نافذة شموع قديمة أو غير متصلة" : "";
+  panel.append(make("p", [report.engine, report.horizon, date(report.reference_utc), state].filter(Boolean).join(" · "), "muted"));
+  panel.append(table(["المجموعة", "المتغيرات المتاحة", "حالة المجموعة", "آخر رصد", "المصدر"],
+    Object.entries(report.groups).map(([group, row]) => [
+      labels[group] || group,
+      value(row.available_features) + " / " + value(row.total_features),
+      !row.available_features ? row.reason === "stale" ? "قراءة قديمة" : "غير متاح" :
+        selected.has(group) ? "متاح للنموذج المختار" : "متاح خارج النموذج المختار",
+      date(row.observed_utc), row.source || "—"
+    ])));
+  return panel;
+}
+
 function render(result) {
   const {instrument = {}, market = {}, research, project = {}, evidence, validation} = result;
   const currency = market.currency || instrument.price_currency || "";
@@ -281,7 +303,7 @@ function render(result) {
   document.querySelector(".engine-board").dataset.active = String(market.status === "snapshot");
   byId("targets").replaceChildren(...(horizons.length ? horizons.map(([horizon, row]) => card(
     horizon + (Date.parse(row.due_at_utc) < Date.now() ? " · انتهى الأفق" : ""), value(row.predicted_price) + " " + row.currency,
-    "موعد القياس " + date(row.due_at_utc) + (row.forecast_class === "pool_quote_no_change_baseline" ? " · مرجع ثبات السعر عند غياب شموع حديثة" : row.forecast_class === "approved_internal_model" ? " · معتمد للأبحاث عند الإصدار" : " · بحثي")
+    "موعد قياس السعر " + date(row.due_at_utc) + (row.forecast_class === "pool_quote_no_change_baseline" ? " · مرجع ثبات السعر عند غياب شموع حديثة" : row.forecast_class === "approved_internal_model" ? " · معتمد للأبحاث عند الإصدار" : " · بحثي")
   )) : [make("p", "لا توجد توقعات صادرة في السجل المتاح.", "muted")]));
   byId("research-counts").textContent = research ? "صادرة " + value(research.issued) + " · مقاسة " + value(research.measured) : "";
   byId("comparison").replaceChildren(table(["الأفق", "وقت الإصدار / المرجع", "موعد القياس", "التوقع", "السعر المقاس", "الفرق", "وقت القياس", "حالة القياس"],
@@ -295,6 +317,7 @@ function render(result) {
     })));
   byId("validation").replaceChildren(qualitySummary(validation));
   byId("evidence-cards").replaceChildren();
+  if (evidence?.model_inputs) byId("evidence-cards").append(modelInputs(evidence.model_inputs));
   for (const fact of evidence?.market_brief?.facts || []) {
     byId("evidence-cards").append(make("p", fact.ar + " · " + date(fact.observed_utc)));
   }

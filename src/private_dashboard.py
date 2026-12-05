@@ -543,6 +543,15 @@ def workspace_archive(snapshot, frame="1h"):
                           candles=((snapshot.get("candles") or {}).get(frame) or [])[-240:])
  report["evidence"]={key:snapshot.get(key) for key in
                     ("source_health","market_brief","market_context","onchain","news","technical","operations","liquidity","dex")}
+ learning=snapshot.get("learning") or {}
+ manifest=learning.get("input_manifest")
+ if isinstance(manifest,dict):
+  report["evidence"]["model_inputs"]={
+   "reference_utc":manifest.get("reference_utc"),"engine":learning.get("engine"),
+   "horizon":learning.get("horizon"),"status":learning.get("status"),
+   "inference_status":learning.get("inference_status"),"selected_groups":learning.get("selected_feature_groups"),
+   "groups":manifest.get("groups") or {},
+  }
  report["validation"]={"decisions":snapshot.get("model_decisions"),"assurance":with_assurance(snapshot).get("output_assurance")}
  return report
 

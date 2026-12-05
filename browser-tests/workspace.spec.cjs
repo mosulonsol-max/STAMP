@@ -18,6 +18,9 @@ test('one workspace keeps chart, research and tools on the selected market', asy
         market:{status:'snapshot',venue:url.searchParams.get('venue') || (stamp?'PumpSwap':'MEXC'),price:2,observed_utc:observed,candles:[bar, {...bar,t:bar.t + 3 * 3600000}],currency:stamp?'USD':'USDT'},
         research:stamp?{currency:'USD',forecasts:{'1h':{currency:'USD',predicted_price:3,due_at_utc:due}},
           comparison:[{horizon:'1h',predicted_price:3,actual_price:2}]}:null,
+        evidence:stamp?{model_inputs:{horizon:'1h',reference_utc:observed,selected_groups:['regime'],
+          groups:{regime:{available_features:6,total_features:7},
+            trades:{available_features:0,total_features:3,reason:'stale'}}}}:null,
         project:{stages:[],laboratory:{decisions:[]}}
       }});
     }
@@ -33,6 +36,8 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await expect(page.locator('#comparison')).toContainText('3 USD');
   await expect(page.locator('#forecast-plot canvas').first()).toBeVisible();
   await expect(page.locator('#candle-table summary')).toContainText('فجوات مرصودة 1');
+  await expect(page.locator('#evidence-cards')).toContainText('صفقات البيع والشراء');
+  await expect(page.locator('#evidence-cards')).toContainText('قراءة قديمة');
   await expect(page.locator('.engine-board')).toHaveAttribute('data-active','true');
   await page.getByRole('link',{name:/التوقعات/}).click();
   await expect(page).toHaveURL(/#forecasts$/);
