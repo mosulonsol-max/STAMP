@@ -17,6 +17,8 @@ STEPS={
  "Evaluate due predictions using time-aligned historical candles, then journal next forecast":"audit",
  "Reassess automatic model approval after newly matured outcomes":"governance",
  "Diagnose model error against baselines and later time windows":"diagnosis",
+ "Settle matured outcomes before training":"settle",
+ "Run sandbox experiments on the current diagnosis":"lab",
  "Verify matured multi-asset predictions and record fresh forecasts":"multi_asset_governance",
  "Verify forecast issuance and market freshness":"forecast_health",
  "Verify production HTTP endpoints":"production_smoke",

@@ -54,14 +54,13 @@ class AuthenticatedBrowserFlow(unittest.TestCase):
   self.assertEqual(status,303)
   self.assertIn("HttpOnly",headers["Set-Cookie"]);self.assertIn("Secure",headers["Set-Cookie"])
   cookie=headers["Set-Cookie"].split(";",1)[0]
-  for path in ("/","/nexus?build=previous","/assets/app.js","/assets/world-sessions.js","/assets/command.js","/assets/command.css","/assets/market-stream.js","/assets/style.css","/api/dashboard","/api/dashboard-lite","/api/quote","/api/status","/api/assurance"):
+  for path in ("/","/nexus?build=previous","/assets/workspace.js","/assets/workspace.css","/api/dashboard","/api/dashboard-lite","/api/quote","/api/status","/api/assurance"):
    status,head,body=self.req("GET",path,cookie=cookie)
    self.assertEqual(status,200,path+" "+body[:200].decode(errors="replace"))
    if path in ("/","/nexus?build=previous"):
-    self.assertIn(b'id="engineScene"',body);self.assertIn(b'id="stageFacts"',body)
-    self.assertIn(b'id="history"',body);self.assertIn(b'id="pairForm"',body)
-   if path=="/assets/app.js":self.assertIn(b'function render(',body)
-   if path=="/assets/world-sessions.js":self.assertIn(b'/api/world-sessions',body)
+    self.assertIn(b'id="market-form"',body);self.assertIn(b'id="stages"',body)
+    self.assertIn(b'id="comparison"',body);self.assertIn(b'id="agent-form"',body)
+   if path=="/assets/workspace.js":self.assertIn(b'function render(',body)
    if path=="/api/dashboard":
     j=json.loads(body);self.assertEqual(j["market"]["price"],0.00019);self.assertEqual(j["live_quote"]["price"],0.000194)
    if path=="/api/dashboard-lite":self.assertEqual(json.loads(body)["source"],"deployment_snapshot_recovery")

@@ -1,30 +1,30 @@
-"""Generate a single-file STAMP archive for download behind GitHub authentication.
+"""Bundle the same workspace and archived research for offline use."""
+import json
+from pathlib import Path
 
-Never rely on an exact asset URL: production HTML cache-busts script/style assets.
-"""
-import json,pathlib,re
-from private_dashboard import build
-ROOT=pathlib.Path(__file__).resolve().parents[1]
+from private_dashboard import build, workspace_archive
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
 def generate(root=ROOT):
- template=(root/"dashboard"/"private.html").read_text(encoding="utf-8")
- css=(root/"dashboard"/"private.css").read_text(encoding="utf-8")
- js=(root/"dashboard"/"private.js").read_text(encoding="utf-8")
- vendor_path=root/"dashboard"/"vendor"/"lightweight-charts-5.0.9.js"
- vendor=vendor_path.read_text(encoding="utf-8") if vendor_path.exists() else ""
- template=re.sub(r'<script\s+src="/assets/chart\.js(?:\?[^\"]*)?"\s+defer></script>',lambda m:"<script>"+vendor+"</script>",template,count=1)
- for name in ("market-stream.js","market-flow.js","technical-overlays.js","chart-events.js","workspace-tabs.js","market-lens.js"):
-  asset=(root/"dashboard"/name).read_text(encoding="utf-8")
-  template=re.sub(r'<script\s+src="/assets/'+re.escape(name)+r'(?:\?[^"]*)?"\s+defer></script>',
-   lambda m:"<script>"+asset+"</script>",template,count=1)
- data=build()
- data["source"]="offline_snapshot"
- payload=json.dumps(data,allow_nan=False,separators=(",",":")).replace("&","\\u0026").replace("<","\\u003c").replace(">","\\u003e")
- template,styles=re.subn(r'<link\s+rel="stylesheet"\s+href="/assets/style\.css(?:\?[^"]*)?"\s*/?>',lambda m:"<style>"+css+"</style>",template,count=1)
- template,scripts=re.subn(r'<script\s+src="/assets/app\.js(?:\?[^"]*)?"\s+defer></script>',lambda m:'<template id="stamp-snapshot">'+payload+'</template><script>'+js+'</script>',template,count=1)
- if styles!=1 or scripts!=1 or 'id="stamp-snapshot"' not in template:
-  raise ValueError("Offline template integration failed: expected exactly one CSS and JS asset")
- dest=root/"dashboard"/"private-offline.html"
- dest.write_text(template,encoding="utf-8")
- return dest
-if __name__=="__main__":print(generate())
+    dashboard = root / "dashboard"
+    page = (dashboard / "workspace.html").read_text(encoding="utf-8")
+    archive = workspace_archive(build(include_quote=False))
+    payload = json.dumps(archive, allow_nan=False, separators=(",", ":"))
+    payload = payload.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+    page = page.replace("</body>", '<template id="stamp-snapshot">' + payload + "</template></body>")
+    page = page.replace('<link rel="stylesheet" href="/assets/workspace.css">',
+                        "<style>" + (dashboard / "workspace.css").read_text(encoding="utf-8") + "</style>")
+    for url, file in (("chart.js", "vendor/lightweight-charts-5.0.9.js"), ("technical-overlays.js", "technical-overlays.js"), ("market-stream.js", "market-stream.js"), ("workspace.js", "workspace.js")):
+        script = (dashboard / file).read_text(encoding="utf-8")
+        # Run after the template and the rest of the DOM are present.
+        page = page.replace(f'<script src="/assets/{url}" defer></script>', "")
+        page = page.replace("</body>", "<script>" + script + "</script></body>")
+    destination = dashboard / "private-offline.html"
+    destination.write_text(page, encoding="utf-8")
+    return destination
 
+
+if __name__ == "__main__":
+    print(generate())

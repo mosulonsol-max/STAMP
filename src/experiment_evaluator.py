@@ -57,7 +57,11 @@ def run(root=ROOT,limit=6):
     candle_source=root/"data/candles/1h.json"
     try:
         raw=json.loads(candle_source.read_text())
-        candles=clean(raw,int(dt.datetime.now(dt.timezone.utc).timestamp()*1000))
+        latest=root/"data/latest.json"
+        market=((json.loads(latest.read_text()).get("raw") or {}).get("market") or {}) if latest.exists() else {}
+        market_id=market.get("id")
+        candles=clean([bar for bar in raw if isinstance(bar,dict) and bar.get("market_id")==market_id],
+                      int(dt.datetime.now(dt.timezone.utc).timestamp()*1000))
     except (OSError,ValueError,TypeError):
         candles=[]  # Missing data must be reported, not crash the diagnosis pipeline.
 

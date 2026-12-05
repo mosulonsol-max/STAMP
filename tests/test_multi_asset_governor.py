@@ -91,6 +91,17 @@ class GovernanceTests(unittest.TestCase):
   self.assertEqual(first["coverage"]["next_cursor"],48)
   self.assertEqual(second["coverage"]["next_cursor"],96)
   self.assertEqual(len(second["known_pairs"]),100)
+ def test_pool_research_pair_is_not_issued_by_mexc_worker(self):
+  import tempfile
+  with tempfile.TemporaryDirectory() as folder:
+   with patch.object(gov,"PATH",pathlib.Path(folder)/"journal.json"), patch.object(
+       gov,"universe",return_value={"pairs":["BTCUSDT","STAMPUSDT"]}), patch.object(
+       gov,"candles",return_value=[]) as candles, patch.object(gov,"refresh_news",return_value={}):
+    result=gov.cycle()
+   self.assertEqual(result["cycle_result"]["processed"],["BTCUSDT"])
+   self.assertTrue(candles.call_args_list)
+   self.assertEqual({call.args[0] for call in candles.call_args_list},{"BTCUSDT"})
+
  def test_pending_forecasts_are_not_silently_pruned(self):
   now=dt.datetime.now(dt.timezone.utc)
   due=(now+dt.timedelta(days=4)).isoformat()

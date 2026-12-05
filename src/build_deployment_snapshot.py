@@ -9,7 +9,7 @@ from private_dashboard import build
 
 def generate(root=ROOT):
  # Build from actual checked-in research data, not a previously embedded module.
- data=build()
+ data=build(include_quote=False)
  data.pop("live_quote",None)  # Public ticker is fetched independently at request time.
  data["source"]="deployment_snapshot"
  payload=json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(",",":")).encode("utf-8")

@@ -193,7 +193,7 @@ def main():
     if len(token) < 32 or os.geteuid() == 0:
         raise SystemExit("Run as a dedicated unprivileged user with a strong worker token.")
     root = Path(os.environ["STAMP_AGENT_WORKSPACE"]).resolve(strict=True)
-    if not (root / ".git").exists() or not (root / "dashboard/spine-preview.html").is_file():
+    if not (root / ".git").exists() or not (root / "dashboard/workspace.html").is_file():
         raise SystemExit("Set STAMP_AGENT_WORKSPACE to a dedicated STAMP checkout.")
     with ThreadingHTTPServer(("127.0.0.1", int(os.getenv("STAMP_AGENT_PORT", "8787"))), WorkerHandler) as server:
         server.authorization = ("Bearer " + token).encode()

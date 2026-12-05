@@ -1,3 +1,6 @@
-# STAMP dashboard
+# STAMP workspace
 
-The STAMP dashboard will present market candles, forecast audits, model comparisons and workflow health. This file is not a deployed dashboard.
+The authenticated routes serve `workspace.html`. The workspace API joins the
+selected market, issued forecasts, measured outcomes, evidence and cycle status.
+Build the downloadable version with `python src/build_offline_dashboard.py`.
+The export uses the same interface and embeds its archived research.

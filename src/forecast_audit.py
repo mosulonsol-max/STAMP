@@ -67,7 +67,7 @@ def evaluate(rows,now,price,root=ROOT,market_id=None):
             provenance={"price_source":"PumpSwap_15m_completed_candle" if origin else "MEXC_15m_completed_candle","market_id":origin,"measurement_time_utc":measurement_time.isoformat(),
                         "measurement_offset_seconds":round((measurement_time-due).total_seconds()),
                         "historical_reconstruction":True}
-        elif origin is None and market_id is None and 0<=elapsed<=120 and not previous:
+        elif price is not None and origin is None and market_id is None and 0<=elapsed<=120 and not previous:
             # Accept only a ticker sampled within 2 minutes of due; otherwise await the completed 15m candle.
             actual_price=price
             status="evaluated"
@@ -88,15 +88,20 @@ def evaluate(rows,now,price,root=ROOT,market_id=None):
                 "direction_correct":(actual>0)==(predicted>0) if actual!=0 and predicted!=0 else None,
                 "explanation":"Historical candle close is approximate, not proof of execution or a live price at due.",
                 **provenance})
-def run(snapshot):
+def run(snapshot, *, issue=True):
     now=utc(snapshot["raw"]["collected_at_utc"])
     raw=snapshot["raw"];market=raw.get("market") or {}
-    ticker=raw["pumpswap" if market else "mexc"]["ticker"]["data"]
-    if not isinstance(ticker,dict):return {"status":"no_ticker"}
-    price=float(ticker["lastPrice"])
-    if not math.isfinite(price) or price<=0:return {"status":"invalid_price"}
+    feed=raw.get("pumpswap" if market else "mexc") or {}
+    ticker=(feed.get("ticker") or {}).get("data")
+    try:
+        price=float(ticker["lastPrice"])
+        if not math.isfinite(price) or price<=0:price=None
+    except (KeyError,TypeError,ValueError):
+        price=None
     rows=read()
     evaluate(rows,now,price,market_id=market.get("id"))
+    if not issue:return {"status":"settlement_checked"}
+    if price is None:return {"status":"invalid_price" if isinstance(ticker,dict) else "no_ticker"}
     model=snapshot["analysis"]["ml_experimental"]
     reports=snapshot["analysis"].get("prediction_report",{}).get("horizons")
     if reports:
@@ -105,7 +110,7 @@ def run(snapshot):
             f=report.get("forecast")
             if not isinstance(f,dict):continue
             # Persist the first issued output, never overwrite it after retraining.
-            existing=next((x for x in rows if x.get("event")=="forecast" and x.get("source_candle")==f["source_candle"] and x.get("horizon")==horizon and x.get("model_version")==f["model_version"]),None)
+            existing=next((x for x in rows if x.get("event")=="forecast" and x.get("source_candle")==f["source_candle"] and x.get("horizon")==horizon and x.get("market_id")==market.get("id") and x.get("model_version")==f["model_version"]),None)
             if existing:
                 report["forecast"]={k:v for k,v in existing.items() if k not in ("event","id")}
                 snapshot["analysis"]["forecast_"+horizon]=report
@@ -149,7 +154,11 @@ def run(snapshot):
 if __name__=="__main__":
     p=ROOT/"data"/"latest.json"
     snapshot=json.loads(p.read_text())
-    result=run(snapshot)
-    p.write_text(json.dumps(snapshot,ensure_ascii=False,indent=2)+"\n")
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--settle-only",action="store_true")
+    issue=not parser.parse_args().settle_only
+    result=run(snapshot,issue=issue)
+    if issue:p.write_text(json.dumps(snapshot,ensure_ascii=False,indent=2)+"\n")
     print(json.dumps(result,ensure_ascii=False))
 

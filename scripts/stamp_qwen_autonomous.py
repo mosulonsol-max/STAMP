@@ -18,7 +18,7 @@ SOURCE = {
     "src/market_gateway.py", "src/market_overview.py",
     "src/stamp_pool.py", "src/market_updates.py", "src/context_prediction.py",
     "src/qwen_market_tools.py", "src/stamp_qwen_research.py",
-    "dashboard/command-model.js", "dashboard/market-stream.js", "dashboard/technical-overlays.js",
+    "dashboard/market-stream.js", "dashboard/technical-overlays.js",
 }
 TEST = re.compile(r"tests/test_qwen_autonomous_[a-z0-9_]{1,45}\.(py|cjs)")
 VENDOR = re.compile(r"src/qwen_vendor_([a-z0-9_]{1,45})\.py")

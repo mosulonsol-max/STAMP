@@ -19,7 +19,7 @@ class MarketFlowTests(unittest.TestCase):
  def test_browser_visualization_syntax(self):
   node=shutil.which("node")
   if not node:self.skipTest("Node not installed")
-  script=pathlib.Path(__file__).resolve().parents[1]/"dashboard"/"market-flow.js"
+  script=pathlib.Path(__file__).resolve().parents[1]/"dashboard"/"workspace.js"
   result=subprocess.run([node,"--check",str(script)],capture_output=True,text=True,timeout=10)
   self.assertEqual(result.returncode,0,result.stderr)
  def test_bad_upstream_values_rejected(self):

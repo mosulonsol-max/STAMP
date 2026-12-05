@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>STAMP | مساحة الأبحاث</title>
+<link rel="stylesheet" href="/assets/workspace.css">
+<script src="/assets/chart.js" defer></script>
+<script src="/assets/technical-overlays.js" defer></script>
+<script src="/assets/market-stream.js" defer></script>
+<script src="/assets/workspace.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">انتقل إلى المحتوى</a>
+<header class="mast"><a class="brand" href="#overview"><span>S</span><b>STAMP</b></a><p>مساحة الأبحاث</p><button id="logout" type="button">خروج</button></header>
+<div class="layout">
+<nav aria-label="أقسام مساحة الأبحاث">
+<a href="#overview">السوق</a><a href="#forecasts">التوقعات والقياس</a><a href="#evidence">الأدلة والسياق</a><a href="#operations">التشغيل والمختبر</a><a href="#tools">أدوات السوق والمحفظة</a><a href="#agents">مساعدو البرمجة</a>
+</nav>
+<main id="main">
+<section id="overview" aria-labelledby="headline">
+<header class="intro"><div><p class="topline">السوق المختار</p><h1 id="headline">STAMP</h1><p id="instrument">بانتظار تعريف السوق</p></div>
+<form id="market-form"><label for="symbol">الأصل</label><input id="symbol" list="symbols" value="STAMPUSDT" maxlength="26" dir="ltr" required><datalist id="symbols"><option value="STAMPUSDT"><option value="BTCUSDT"><option value="ETHUSDT"><option value="SOLUSDT"><option value="ZECUSDT"></datalist>
+<label for="frame">الشموع</label><select id="frame"><option>15m</option><option selected>1h</option><option>4h</option><option>1d</option></select><button class="primary">عرض السوق</button></form></header>
+<p id="status" class="status" role="status"></p>
+<div class="cards" id="metrics"></div>
+<article class="panel"><header class="panel-head"><h2>شموع السوق</h2><span id="chart-source"></span></header><fieldset id="layers"><legend>طبقات الرسم</legend><label><input type="checkbox" value="ichimoku"> إيشيموكو</label><label><input type="checkbox" value="fibonacci"> فيبوناتشي</label><label><input type="checkbox" value="elliott"> إليوت</label></fieldset><div id="chart" aria-label="رسم شموع السوق"></div><div id="candle-table"></div></article>
+</section>
+<section id="forecasts" aria-labelledby="forecast-title">
+<header class="section-title"><h2 id="forecast-title">التوقعات والقياس</h2><span id="research-source"></span></header>
+<div class="cards" id="targets"></div>
+<article class="panel"><header class="panel-head"><h3>سجل القياس</h3><span id="research-counts"></span></header><div id="comparison"></div></article>
+<div id="validation"></div>
+</section>
+<section id="evidence" aria-labelledby="evidence-title">
+<header class="section-title"><h2 id="evidence-title">الأدلة والسياق</h2></header>
+<div id="evidence-cards" class="panel"></div>
+<div id="context-tools" class="tool-grid"></div>
+</section>
+<section id="operations" aria-labelledby="operations-title">
+<header class="section-title"><h2 id="operations-title">التشغيل والمختبر</h2><span id="cycle"></span></header>
+<div class="tool-grid"><article class="panel"><header class="panel-head"><h3>مراحل دورة البحث</h3></header><div id="stages"></div></article>
+<article class="panel"><header class="panel-head"><h3>تجارب المختبر</h3></header><div id="lab"></div></article></div>
+<div id="operations-tools" class="tool-grid"></div>
+</section>
+<section id="tools" aria-labelledby="tools-title">
+<header class="section-title"><h2 id="tools-title">أدوات السوق والمحفظة</h2></header>
+<div id="market-tools" class="tool-grid"></div>
+</section>
+<section id="agents" aria-labelledby="agents-title">
+<header class="section-title"><h2 id="agents-title">مساعدو البرمجة</h2></header>
+<article class="panel agent-panel">
+<form id="agent-form"><label for="agent">المساعد</label><select id="agent"><option value="qwen">Qwen3</option><option value="opencode">OpenCode</option><option value="cline">Cline</option><option value="openhands">OpenHands</option><option value="aider">Aider</option></select>
+<label for="prompt">المهمة أو السؤال</label><textarea id="prompt" rows="4" maxlength="4000" dir="auto" required></textarea><label for="attachment">مرفق نصي اختياري</label><input id="attachment" type="file" accept=".txt,.md,.csv,.json"><label class="check"><input id="include-market" type="checkbox"> إرفاق السوق والأفق المختارين</label><div class="agent-actions"><button class="primary" type="submit">إرسال للمساعد</button><button id="dictate" type="button" hidden>إملاء صوتي</button><button id="speak" type="button" hidden>قراءة الرد</button><button id="clear-chat" type="button">مسح المحادثة</button></div></form>
+<p id="agent-status" role="status"></p><pre id="agent-result" dir="auto"></pre>
+</article>
+</section>
+</main></div>
+</body></html>

@@ -14,6 +14,26 @@ Private evidence archive for Solana STAMP (`EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQt
 - **Hosted dashboard:** [STAMP Private Intelligence on Vercel](https://stamp-one-opal.vercel.app) (Vercel Authentication + application credentials). The read-only dashboard includes four candle timeframes, market depth, DEX liquidity, audited model performance, a separately timestamped public MEXC quote and pipeline health. GitHub Actions bundles a compact private research snapshot into the Python function once per UTC hour, without any GitHub token. **Direct private GitHub polling is NOT enabled until `GITHUB_READ_TOKEN` is added to Vercel Production and a redeploy succeeds.** The token must be fine-grained and restricted to this repository with Contents: Read-only. [Owner setup and live verification](docs/DIRECT_GITHUB_CONNECTION.md).
 - **Deployment:** Production builds have reported **READY** on Vercel. See [Vercel deployment status, security and remaining acceptance checks](docs/VERCEL_PRIVATE_DEPLOY.md). Remote authenticated page rendering is still unverified because the connected Vercel session returns 403 for protected URL checks; READY alone is not proof of an operational login.
 
+## Research ownership
+
+The authenticated workspace at `/` serves one research journal per selected market
+through `/api/workspace`. STAMP uses the exact-mint PumpSwap USD journal
+from the scheduled STAMP pipeline. The Render multi-asset worker is the writer for
+MEXC USDT forecasts and their measured outcomes. The GitHub schedule publishes
+the STAMP archive and no longer runs a second copy of the MEXC cycle. Existing
+MEXC STAMP forecasts remain in the original archive and can settle against their
+original candle source. New STAMP forecasts are issued by the PumpSwap pipeline.
+
+Live quotes and closed candles have their own timestamps and can refresh while
+the last published research record stays fixed. The workspace shows recorded
+forecasts from the selected journal. A quote from another exchange can appear
+in the market chart without being used to measure a MEXC forecast.
+
+The monitoring workflow settles matured forecasts before training on the same
+cycle's evidence, then issues predictions, updates governance and diagnoses model
+performance. The lab consumes that diagnosis before the cycle publishes its
+snapshot. The standalone lab workflow checks proposed code in isolation.
+
 ## Research cycle
 `src/prediction_engine.py` is the shared model path for 1h, 4h, 24h and 7d. Every cycle refits Ridge, gradient boosting and random forest on matured, contiguous hourly labels. Forward validation purges training labels that would cross a test boundary and uses nonoverlapping targets within each horizon. Long horizons can have very few validation outcomes; the dashboard shows that limitation numerically.
 

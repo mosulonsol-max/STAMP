@@ -21,20 +21,19 @@ def finite(value):
     try:return math.isfinite(float(value))
     except (ValueError,TypeError):return False
 
-def journal_metrics(events,version,horizon,now):
+def journal_metrics(events,version,horizon,now,market_id=None):
     forecasts={};outcomes={}
     for e in events:
         if e.get("event")=="forecast" and e.get("id"):forecasts.setdefault(e["id"],e)
         elif e.get("event")=="outcome" and e.get("forecast_id"):outcomes[e["forecast_id"]]=e
     verified=[]
     for fid,f in forecasts.items():
-        if f.get("model_version")!=version or f.get("horizon")!=horizon:continue
+        if f.get("model_version")!=version or f.get("horizon")!=horizon or f.get("market_id")!=market_id:continue
         outcome=outcomes.get(fid,{})
         created=timestamp(f.get("created_at_utc"));due=timestamp(f.get("due_at_utc"))
         measured=timestamp(outcome.get("measurement_time_utc"));reference=timestamp(f.get("reference_at_utc")) or created
         if not all((created,due,measured,reference)) or not reference<=created<due<=now or measured>now:continue
         offset=abs((measured-due).total_seconds())
-        market_id=f.get("market_id")
         if market_id!=outcome.get("market_id"):continue
         timely=outcome.get("status")=="evaluated" and offset<=120
         candle_source="PumpSwap_15m_completed_candle" if market_id else "MEXC_15m_completed_candle"
@@ -72,7 +71,7 @@ def decide(report,events,now=None):
     gate=report.get("promotion_gate") or {}
     minimum=gate.get("min_validation_samples",100);gain=gate.get("min_mae_improvement_vs_zero",.10)
     lower=gate.get("wilson_95_lower_direction_accuracy_gt",.5)
-    metrics=journal_metrics(events,version,h,now) if version else journal_metrics([],None,h,now)
+    metrics=journal_metrics(events,version,h,now,f.get("market_id")) if version else journal_metrics([],None,h,now)
     reasons=[]
     if report.get("validation_samples",0)<minimum:reasons.append("insufficient_forward_validation")
     if not finite(candidate.get("skill_vs_zero")) or candidate["skill_vs_zero"]<gain:reasons.append("forward_error_not_better_than_baseline")

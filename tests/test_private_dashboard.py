@@ -6,18 +6,6 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"src"))
 import private_dashboard as app
 class PrivateDashboardTests(unittest.TestCase):
- def test_ui_renders_real_forecasts_and_chart_on_refresh(self):
-  import shutil,subprocess
-  js=(ROOT/"dashboard"/"private.js").read_text()
-  html=(ROOT/"dashboard"/"private.html").read_text()
-  self.assertIn("renderIntelligence();renderForecasts();renderChart();",js)
-  self.assertIn("const horizons=data.forecasts||{}",js)
-  self.assertIn('candleSeries.setData(displayBars.map',js)
-  self.assertIn('id="chart"',html)
-  self.assertIn('id="forecastCards"',html)
-  if shutil.which("node"):
-   checked=subprocess.run(["node","--check",str(ROOT/"dashboard"/"private.js")],capture_output=True,text=True)
-   self.assertEqual(checked.returncode,0,checked.stderr)
  def test_direct_github_connection_is_not_assumed_from_configured_token(self):
   self.assertEqual(app.github_connection_state(None,True),"not_checked")
   self.assertEqual(app.github_connection_state(None,False),"not_configured")
@@ -45,6 +33,56 @@ class PrivateDashboardTests(unittest.TestCase):
      conn.close()
      server.shutdown()
 
+ def test_workspace_uses_only_the_matching_pool_journal_for_stamp(self):
+  snapshot={"market":{"price":0.00004,"provenance":app.stamp_pool.MARKET},
+            "candles":{"1h":[{"t":1796410800000,"o":0.00003,"h":0.00005,"l":0.00002,"c":0.00004}]},
+            "forecasts":{"1h":{"forecast":{"predicted_price":0.27}}},"forecast_review":{
+             "rows":[{"id":"issued","horizon":"1h","predicted_price":0.00005}]}}
+  with patch.object(app,"cached_research_only",return_value=snapshot), patch.object(app,"worker_research") as worker:
+   result=app.research_workspace("STAMPUSDT")
+   worker.assert_not_called()
+  self.assertEqual(result["instrument"]["price_currency"],"USD")
+  self.assertEqual(result["research"]["hourly_candles"],snapshot["candles"]["1h"])
+  self.assertIsNone(result["engine"])
+  self.assertEqual(result["research"]["forecasts"]["1h"]["id"],"issued")
+  self.assertEqual(result["research"]["forecasts"]["1h"]["predicted_price"],0.00005)
+  self.assertNotIn("forecasts",result["project"])
+
+ def test_workspace_rejects_stamp_archive_from_a_different_market(self):
+  snapshot={"market":{"price":0.00004}}
+  with patch.object(app,"cached_research_only",return_value=snapshot):
+   result=app.research_workspace("STAMPUSDT")
+  self.assertEqual(result["instrument"]["venue"],"PumpSwap")
+  self.assertIsNone(result["research"])
+
+ def test_workspace_preserves_worker_when_archive_is_missing(self):
+  engine={"symbol":"SOLUSDT","source":"worker_recorded_computation","coverage":{"pair_records":3}}
+  with patch.object(app,"cached_research_only",return_value=None), patch.object(
+      app,"urlopen",return_value=io.BytesIO(json.dumps(engine).encode())):
+   result=app.research_workspace("SOLUSDT")
+  self.assertEqual(result["engine"],engine)
+  self.assertEqual(result["research"]["issued"],3)
+  self.assertEqual(result["research"]["currency"],"USDT")
+
+ def test_workspace_preserves_project_operations_when_worker_fails(self):
+  snapshot={"market":{},"health":{"passed":True,"run":"42"}}
+  mismatched={"symbol":"ETHUSDT","source":"worker_recorded_computation"}
+  with patch.object(app,"cached_research_only",return_value=snapshot), patch.object(
+      app,"urlopen",return_value=io.BytesIO(json.dumps(mismatched).encode())):
+   result=app.research_workspace("BTCUSDT")
+  self.assertIsNone(result["research"])
+  self.assertEqual(result["project"]["run"],"42")
+  self.assertTrue(result["project"]["passed"])
+
+ def test_full_workspace_keeps_archived_candles_when_pool_is_unavailable(self):
+  bar={"t":1796410800000,"o":0.00003,"h":0.00005,"l":0.00002,"c":0.00004}
+  snapshot={"market":{"price":0.00004,"provenance":app.stamp_pool.MARKET},"candles":{"4h":[bar]}}
+  with patch.object(app,"cached_research_only",return_value=snapshot),patch.object(app,"stamp_market_update",side_effect=OSError):
+   data=app.full_workspace("STAMPUSDT","4h")
+  self.assertEqual(data["market"]["status"],"archived")
+  self.assertEqual(data["market"]["candles"],[bar])
+  self.assertEqual(data["instrument"]["id"],app.stamp_pool.MARKET["id"])
+
  def test_authentication_denies_missing_and_invalid(self):
   with patch.dict(os.environ,{"DASHBOARD_USER":"private","DASHBOARD_PASSWORD":"long-test-password"},clear=True):
    self.assertFalse(app.authorized(None))
@@ -59,7 +97,7 @@ class PrivateDashboardTests(unittest.TestCase):
    worker.start()
    try:
     conn=http.client.HTTPConnection("127.0.0.1",server.server_address[1],timeout=3)
-    for path in ("/api/dashboard","/api/pipeline/live","/api/pipeline/events","/assets/app.js"):
+    for path in ("/api/workspace","/api/dashboard","/api/pipeline/live","/api/pipeline/events","/api/research/workspace?symbol=BTCUSDT","/assets/workspace.js"):
      conn.request("GET",path)
      res=conn.getresponse()
      self.assertEqual(res.status,401)
@@ -117,7 +155,7 @@ class PrivateDashboardTests(unittest.TestCase):
     conn.request("POST","/login",body="user=private&password=test-long-password",headers={"Content-Type":"application/x-www-form-urlencoded"})
     res=conn.getresponse();self.assertEqual(res.status,303)
     cookie=res.getheader("Set-Cookie").split(";",1)[0];res.read()
-    for path,expected in (("/",b'id="engineScene"'),("/assets/app.js",b'function refresh()'),("/assets/style.css",b'body'),("/api/dashboard-lite",b'0.0001751'),("/api/status",b'"api": "ok"')):
+    for path,expected in (("/",b'id="market-form"'),("/assets/workspace.js",b'function refresh()'),("/assets/workspace.css",b'body'),("/api/dashboard-lite",b'0.0001751'),("/api/status",b'"api": "ok"')):
      conn.request("GET",path,headers={"Cookie":cookie})
      res=conn.getresponse();self.assertEqual(res.status,200,path)
      self.assertIn(expected,res.read(),path)
@@ -171,26 +209,7 @@ class PrivateDashboardTests(unittest.TestCase):
     conn.close()
    finally:
     server.shutdown();server.server_close();worker.join(timeout=3)
- def test_authenticated_html_embeds_archived_fallback_safely(self):
-  archived={"market":{"price":0.00019},"observed_utc":"2026-10-22T10:00:00Z","note":"</script><script>alert(1)</script>"}
-  with patch.dict(os.environ,{"DASHBOARD_USER":"private","DASHBOARD_PASSWORD":"test-password"},clear=True),patch.object(app,"read_embedded",return_value=archived),patch.dict(app.CACHE,{"time":0.0,"payload":None},clear=True):
-   server=ThreadingHTTPServer(("127.0.0.1",0),app.Handler)
-   worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
-   try:
-    conn=http.client.HTTPConnection("127.0.0.1",server.server_address[1],timeout=3)
-    auth={"Authorization":"Basic "+base64.b64encode(b"private:test-password").decode()}
-    conn.request("GET","/legacy",headers=auth)
-    response=conn.getresponse();self.assertEqual(response.status,200)
-    body=response.read().decode()
-    self.assertIn('<template id="stamp-snapshot">',body)
-    self.assertIn('"price":0.00019',body)
-    self.assertIn('id="price">$0.00019000</div>',body)
-    self.assertIn('ARCHIVED UTC: 2026-10-22T10:00:00Z',body)
-    self.assertNotIn("</script><script>alert(1)</script>",body)
-    self.assertIn("u003c",body)
-    conn.close()
-   finally:
-    server.shutdown();server.server_close();worker.join(timeout=3)
+
  def test_github_failure_falls_back_to_archived_research(self):
   archived={"market":{"price":0.00019},"observed_utc":"2026-10-22T10:00:00Z"}
   broken={"market":{"price":None},"live_quote":{"status":"unavailable"},"errors":{"latest.json":"HTTPError"}}

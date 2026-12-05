@@ -2,7 +2,7 @@
 import datetime as dt,gc,hmac,json,logging,os,pathlib,signal,time,threading
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit,parse_qs
-from multi_asset_governor import cycle,audit_records
+from multi_asset_governor import cycle,audit_records,POOL_RESEARCH_SYMBOLS
 from research_storage import load_pair
 import pipeline_telemetry
 STOP=False
@@ -37,7 +37,7 @@ class Health(BaseHTTPRequestHandler):
     length=int(self.headers.get("Content-Length","0"))
     if not 0<length<=128:return self.respond(400,{"error":"invalid_request_size"})
     pair=symbol(json.loads(self.rfile.read(length))["symbol"])
-    if pair not in serve("universe")["pairs"]:
+    if pair in POOL_RESEARCH_SYMBOLS or pair not in serve("universe")["pairs"]:
      return self.respond(422,{"status":"not_in_worker_universe","symbol":pair})
     watch_priority.request(pair)
     return self.respond(202,{"status":"prioritized","symbol":pair})

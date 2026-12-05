@@ -24,7 +24,7 @@ except ModuleNotFoundError:
  from wallet_observer import observe as observe_wallet
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 REPO="mosulonsol-max/STAMP"
-PATHS=("latest.json","workflow_health.json","operations.json","learning_controller.json","forecast_scorecard.json","forecast_activity.json","forecast_journal.jsonl","candles/15m.json","candles/1h.json","candles/4h.json","candles/1d.json","autonomous_lab.json","lab_experiments.json","lab_evaluations.json","lab_decisions.json","multi_asset_forecasts.json")
+PATHS=("latest.json","workflow_health.json","operations.json","learning_controller.json","forecast_scorecard.json","forecast_activity.json","forecast_journal.jsonl","candles/15m.json","candles/1h.json","candles/4h.json","candles/1d.json","autonomous_lab.json","lab_experiments.json","lab_evaluations.json","lab_decisions.json")
 CACHE={"time":0.0,"payload":None}
 LOCK=threading.Lock()
 def age(stamp):
@@ -147,13 +147,13 @@ def market_source_health(minute):
   },
  }
 
-def build():
+def build(*, include_quote=True):
  token=os.getenv("GITHUB_READ_TOKEN","").strip()
  items={};errors={}
  # GitHub API fetches must run concurrently: serial network requests exceed
  # serverless time limits and can make the authenticated dashboard unusable.
  with ThreadPoolExecutor(max_workers=8) as pool:
-  quote_task=pool.submit(fetch_mexc_quote)
+  quote_task=pool.submit(fetch_mexc_quote) if include_quote else None
   tasks={pool.submit(load,path,token):path for path in PATHS}
   for task in as_completed(tasks):
    path=tasks[task]
@@ -162,12 +162,12 @@ def build():
     items[path]=[] if path.endswith(".jsonl") or path.startswith("candles/") else {}
     err=type(exc).__name__
    if err:errors[path]=err
-  try:live_quote=quote_task.result()
+  try:live_quote=quote_task.result() if quote_task else {}
   except Exception as exc:live_quote={"status":"unavailable","error":type(exc).__name__}
  latest=items["latest.json"];raw=latest.get("raw") or {};a=latest.get("analysis") or {}
  market=raw.get("market") or {}; feed=raw.get("pumpswap" if market else "mexc") or {}
  ticker=(feed.get("ticker") or {}).get("data") or {}
- if market:live_quote=stamp_pool.live_quote()
+ if market and include_quote:live_quote=stamp_pool.live_quote()
  observed=raw.get("collected_at_utc");seconds=age(observed)
  journal=items["forecast_journal.jsonl"]
  forecast_ids={e.get("id") for e in journal if e.get("event")=="forecast" and e.get("market_id")==market.get("id")}
@@ -242,7 +242,6 @@ def build():
   "errors":{k:errors[k] for k in ("autonomous_lab.json","lab_experiments.json","lab_evaluations.json","lab_decisions.json") if k in errors}
  }
 
- payload["multi_asset_governance"]={"approvals":(items.get("multi_asset_forecasts.json") or {}).get("approvals") or {}, "checked_at_utc":(items.get("multi_asset_forecasts.json") or {}).get("checked_at_utc"),"record_count":len((items.get("multi_asset_forecasts.json") or {}).get("records") or [])}
  payload.update(market_context=a.get("market_context") or {},onchain=a.get("onchain") or {},news=a.get("news") or {},model_observed_utc=learning.get("at_utc"))
  try:
   from src.evidence_brief import compose
@@ -447,19 +446,144 @@ def observatory_archive(snapshot):
  comparison=[{k:row.get(k) for k in ("horizon","reference_price","predicted_price","actual_price",
                                       "created_utc","due_utc","measurement_time_utc","status")}
              for row in (review.get("rows") or [])[:24] if isinstance(row,dict)]
- return {"run":health.get("run"),"recorded_at_utc":health.get("at"),"passed":health.get("passed"),
-         "comparison":comparison,"laboratory":{k:lab.get(k) for k in ("status","proposals","evaluated","audited_at_utc")},
+ return {"symbol":STAMP,"venue":market.get("venue") or "MEXC","observed_utc":snapshot.get("observed_utc"),
+         "price":num((snapshot.get("market") or {}).get("price")),
+         "hourly_candles":[{key:bar.get(key) for key in ("t","o","h","l","c")} for bar in
+                          ((snapshot.get("candles") or {}).get("1h") or [])[-120:] if isinstance(bar,dict)],
+         "run":health.get("run"),"recorded_at_utc":health.get("at"),"passed":health.get("passed"),
+         "comparison":comparison,"laboratory":{k:lab.get(k) for k in ("status","proposals","evaluated","audited_at_utc","decisions")},
          "stages":stages,"forecasts":forecasts,"issued":activity.get("forecast_total"),
          "measured":(review.get("summary") or {}).get("evaluated"),"recent_measurements":measured,
          "currency":market.get("price_currency") or "USDT",
          "approved":sum(r.get("status")=="approved" for r in decisions.values() if isinstance(r,dict)) if decisions else None}
 
 
+def worker_research(pair, engine):
+ endpoint="/research/"+("engine" if engine else "loop")+"?symbol="+quote(pair)
+ request=worker_request(endpoint,"STAMP-dashboard-loop-proxy")
+ with urlopen(request,timeout=8) as response:
+  raw=response.read(150000)
+  if len(raw)>=150000:raise ValueError("oversized_research_response")
+ result=json.loads(raw)
+ source="worker_recorded_computation" if engine else "worker_persistent_research_state"
+ if not isinstance(result,dict) or result.get("symbol")!=pair or result.get("source")!=source:
+  raise ValueError("invalid_worker_response")
+ return result
+
+
+def pool_forecast_results(snapshot, archive):
+ """Use issued journal records even when the latest training run was interrupted."""
+ forecasts={}
+ currency=archive["currency"]
+ rows=(snapshot.get("forecast_review") or {}).get("rows") or []
+ for row in rows:
+  horizon=row.get("horizon")
+  price=num(row.get("predicted_price"))
+  if horizon not in ("1h","4h","24h","7d") or horizon in forecasts or price is None or price<=0:
+   continue
+  forecasts[horizon]={"id":row.get("id"),"model_version":row.get("model"),
+                     "created_at_utc":row.get("created_utc"),"due_at_utc":row.get("due_utc"),
+                     "predicted_price":price,"forecast_class":row.get("forecast_class"),"currency":currency}
+ keys=("observed_utc","price","hourly_candles","comparison","recent_measurements","issued","measured","approved","currency")
+ return {**{key:archive[key] for key in keys},"forecasts":forecasts,
+         "source":"stamp_pool_journal","recorded_at_utc":archive["observed_utc"]}
+
+
+def worker_forecast_results(engine):
+ coverage=engine.get("coverage") or {}
+ comparison=[]
+ for record in reversed(engine.get("recent_outcomes") or []):
+  outcome=record.get("outcome") or {}
+  comparison.append({
+   "id":record.get("id"),"horizon":record.get("frame"),"created_utc":record.get("reference_at_utc"),
+   "due_utc":record.get("due_at_utc"),"reference_price":record.get("reference_price"),
+   "predicted_price":record.get("predicted_price"),"actual_price":outcome.get("actual_price"),
+   "measurement_time_utc":outcome.get("measured_at_utc"),"status":"evaluated","currency":"USDT",
+  })
+ forecasts={frame:{**record,"currency":"USDT"} for frame,record in (engine.get("latest") or {}).items()}
+ # Invalid records are excluded by the worker audit before an outcome is displayed.
+ return {"source":"worker_recorded_computation","recorded_at_utc":engine.get("archive_updated_at_utc"),
+         "forecasts":forecasts,"comparison":comparison,"recent_measurements":comparison[:3],
+         "issued":coverage.get("pair_records"),"measured":coverage.get("settled"),"currency":"USDT"}
+
+
+def research_workspace(pair, snapshot=None):
+ """Use the authoritative research journal for the selected instrument."""
+ if snapshot is None:snapshot=cached_research_only()
+ archive=observatory_archive(snapshot) if snapshot else {}
+ operations={key:archive.get(key) for key in ("run","recorded_at_utc","passed","stages","laboratory")}
+ engine=None
+ if pair==STAMP:
+  instrument={**stamp_pool.MARKET,"symbol":pair}
+  provenance=((snapshot or {}).get("market") or {}).get("provenance") or {}
+  matching=provenance.get("id")==instrument["id"] and provenance.get("price_currency")==instrument["price_currency"]
+  research=pool_forecast_results(snapshot,archive) if matching else None
+ else:
+  instrument={"id":"mexc:"+pair,"symbol":pair,"venue":"MEXC","price_currency":"USDT"}
+  try:
+   engine=worker_research(pair,True)
+  except (OSError,ValueError):
+   pass
+  research=worker_forecast_results(engine) if engine else None
+ return {"symbol":pair,"instrument":instrument,"engine":engine,"research":research,"project":operations}
+
+
+def workspace_archive(snapshot, frame="1h"):
+ pair=STAMP
+ report=research_workspace(pair,snapshot)
+ report["market"]={"status":"archived","venue":stamp_pool.MARKET["venue"],"currency":"USD","candles":[]}
+ if report["research"]:
+  market=snapshot["market"]
+  report["market"].update(price=market.get("price"),observed_utc=snapshot.get("observed_utc"),
+                          change_pct=num(market.get("change"))*100 if num(market.get("change")) is not None else None,
+                          candles=((snapshot.get("candles") or {}).get(frame) or [])[-240:])
+ report["evidence"]={key:snapshot.get(key) for key in
+                    ("source_health","market_brief","market_context","onchain","news","technical","operations","liquidity","dex")}
+ report["validation"]={"decisions":snapshot.get("model_decisions"),"assurance":with_assurance(snapshot).get("output_assurance")}
+ return report
+
+
+def full_workspace(pair,frame):
+ try:from src import market_gateway
+ except ImportError:import market_gateway
+ with ThreadPoolExecutor(max_workers=2) as pool:
+  lookup=pool.submit(stamp_market_update,frame) if pair==STAMP else pool.submit(market_gateway.snapshot,pair)
+  snapshot=cached_research_only() or {}
+  if pair==STAMP:
+   report=workspace_archive(snapshot,frame)
+  else:
+   report=research_workspace(pair,snapshot)
+   report["validation"]=(report.get("engine") or {}).get("validation")
+   report["evidence"]=(report.get("engine") or {}).get("input_contract")
+   report["market"]={"status":"unavailable","currency":"USDT","candles":[]}
+  try:
+   live=lookup.result()
+  except (OSError,ValueError,TypeError,KeyError):
+   live={}
+ if pair==STAMP and live.get("market",{}).get("id")==stamp_pool.MARKET["id"]:
+  market=report["market"]
+  recent={bar["t"]:bar for bar in market["candles"]}
+  recent.update({bar["t"]:bar for bar in live.get("closed",[])})
+  market["candles"]=[recent[key] for key in sorted(recent)][-240:]
+  quote=live.get("quote") or {}
+  if num(quote.get("price")):
+   market.update(status="snapshot",price=quote["price"],observed_utc=quote.get("retrieved_at_utc"),
+                 change_pct=quote.get("change_24h_pct"),volume=quote.get("volume_24h_usd"),liquidity=quote.get("liquidity_usd"))
+ elif pair!=STAMP and live.get("symbol")==pair:
+  ticker=live.get("ticker") or {}
+  change=num(ticker.get("priceChangePercent"))
+  if change is not None and live.get("venue")=="MEXC":change*=100
+  report["market"].update(status="snapshot",venue=live.get("venue"),price=num(ticker.get("lastPrice")),
+                          observed_utc=live.get("retrieved_at_utc"),change_pct=change,
+                          volume=num(ticker.get("quoteVolume")),candles=((live.get("candles") or {}).get(frame) or [])[-240:])
+ return report
+
+
 def login_html(error=False, trades=False, preview=False):
  message='<p class="warning" role="alert">تحقّق من اسم المستخدم وكلمة المرور.</p>' if error else ''
  return ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
  '<meta name="robots" content="noindex,nofollow"><title>STAMP | تسجيل الدخول</title>'
- '<link rel="stylesheet" href="/assets/style.css?v=observatory-4d-1"></head><body class="login-page">'
+ '<link rel="stylesheet" href="/assets/workspace.css"></head><body class="login-page">'
  '<main class="login-shell"><section class="login-intro" aria-labelledby="login-title"><div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>STAMP</span></div>'
  '<h1 id="login-title">مرصد السوق</h1><p>تابع حركة بيانات السوق وتوقعات STAMP ونتائجها عبر الزمن.</p></section>'
  '<section class="panel login-card" aria-labelledby="login-form-title"><h2 id="login-form-title">الدخول إلى لوحة السوق</h2>'+message+
@@ -482,7 +606,7 @@ class Handler(BaseHTTPRequestHandler):
   self.end_headers();self.wfile.write(body)
  def do_GET(self):
   path=urlsplit(self.path).path
-  public_assets={"/assets/stamp-prism-blue.jpg":("stamp-prism-blue.jpg","image/jpeg"),"/assets/chart.js":("vendor/lightweight-charts-5.0.9.js","text/javascript; charset=utf-8"),"/assets/workspace-tabs.js":("workspace-tabs.js","text/javascript; charset=utf-8"),"/assets/chart-license.txt":("vendor/LICENSE-lightweight-charts.txt","text/plain; charset=utf-8")}
+  public_assets={"/assets/workspace.css":("workspace.css","text/css; charset=utf-8"),"/assets/chart.js":("vendor/lightweight-charts-5.0.9.js","text/javascript; charset=utf-8"),"/assets/chart-license.txt":("vendor/LICENSE-lightweight-charts.txt","text/plain; charset=utf-8")}
   if path in public_assets:
    name,kind=public_assets[path]
    try:return self.send(200,(ROOT/"dashboard"/name).read_bytes(),kind)
@@ -492,7 +616,8 @@ class Handler(BaseHTTPRequestHandler):
    try:
     try:from src.world_sessions import session_status
     except ImportError:from world_sessions import session_status
-    healthy=all((ROOT/"dashboard"/name).is_file() for name in ("command.html","command.js","command.css","command-model.js","private.html","private.js","private.css","world-sessions.js","pipeline-3d.js","market-map.js","market-map.css","nexus.html","nexus.js","nexus.css","market-flow.js","market-stream.js","technical-overlays.js","chart-events.js","workspace-tabs.js","market-lens.js","vendor/lightweight-charts-5.0.9.js")) and read_embedded() is not None and all(item["status"]!="unknown" for item in session_status(dt.datetime.now(dt.timezone.utc)))
+    healthy=all((ROOT/"dashboard"/name).is_file() for name in
+                ("workspace.html","workspace.js","workspace.css","vendor/lightweight-charts-5.0.9.js")) and read_embedded() is not None and all(item["status"]!="unknown" for item in session_status(dt.datetime.now(dt.timezone.utc)))
    except Exception:healthy=False
    if healthy and parse_qs(urlsplit(self.path).query).get("market")==["1"]:
     try:
@@ -502,11 +627,8 @@ class Handler(BaseHTTPRequestHandler):
    revision=os.getenv("VERCEL_GIT_COMMIT_SHA","") or os.getenv("RENDER_GIT_COMMIT","")
    revision_header={"X-Stamp-Revision":revision} if len(revision)==40 and all(c in "0123456789abcdef" for c in revision) else {}
    return self.send(200 if healthy else 503,b"ok" if healthy else b"deployment_assets_or_research_missing",extra=revision_header)
-  if path=="/assets/style.css" and not (authorized(self.headers.get("Authorization")) or session_valid(self.headers.get("Cookie"))):
-   try:return self.send(200,(ROOT/"dashboard"/"private.css").read_bytes(),"text/css; charset=utf-8")
-   except OSError:return self.send(503,b"Asset unavailable")
   if not (authorized(self.headers.get("Authorization")) or session_valid(self.headers.get("Cookie"))):
-   if path in ("/","/index.html","/nexus","/nexus-preview","/nexus-classic","/market-flow","/login"):return self.send(200,login_html(trades=parse_qs(urlsplit(self.path).query).get("view")==["trades"],preview=path=="/nexus-preview" or parse_qs(urlsplit(self.path).query).get("view")==["preview"]),"text/html; charset=utf-8")
+   if path in ("/","/index.html","/nexus","/nexus-preview","/nexus-classic","/market-flow","/legacy","/login"):return self.send(200,login_html(trades=parse_qs(urlsplit(self.path).query).get("view")==["trades"],preview=path=="/nexus-preview" or parse_qs(urlsplit(self.path).query).get("view")==["preview"]),"text/html; charset=utf-8")
    if path.startswith("/api/"):
     # Browser fetches must not trigger a confusing HTTP Basic modal when a cookie expires.
     return self.send(401,b'{"error":"login_required"}',"application/json; charset=utf-8")
@@ -614,19 +736,21 @@ class Handler(BaseHTTPRequestHandler):
     with urlopen(req,timeout=12) as response:result=json.loads(response.read(200000))
     return self.send(200,json.dumps(result,allow_nan=False).encode(),"application/json; charset=utf-8")
    except Exception as exc:return self.send(503,json.dumps({"error":"news_intelligence_unavailable","reason":type(exc).__name__}).encode(),"application/json; charset=utf-8")
-  if path in ("/api/assets/learning-loop","/api/engine-state"):
+  if path=="/api/workspace":
+   query=parse_qs(urlsplit(self.path).query)
+   pair=query.get("symbol",[STAMP])[0].upper()
+   frame=query.get("frame",["1h"])[0]
+   if not pair.isascii() or not pair.isalnum() or not pair.endswith("USDT") or not 5<=len(pair)<=26 or frame not in stamp_pool.FRAMES:
+    return self.send(400,b'{"error":"invalid_workspace_market"}',"application/json")
+   result=full_workspace(pair,frame)
+   return self.send(200,json.dumps(browser_projection(result),allow_nan=False).encode(),"application/json; charset=utf-8")
+  if path in ("/api/assets/learning-loop","/api/engine-state","/api/research/workspace"):
    try:
     q=parse_qs(urlsplit(self.path).query)
     pair=q.get("symbol",[""])[0].upper()
-    if not pair.endswith("USDT") or len(pair)>26 or not pair.isalnum():raise ValueError("invalid_symbol")
-    engine=path=="/api/engine-state"
-    upstream="/research/"+("engine" if engine else "loop")+"?symbol="+quote(pair)
-    req=worker_request(upstream,"STAMP-dashboard-loop-proxy")
-    with urlopen(req,timeout=8) as response:
-     raw=response.read(150000)
-     if len(raw)>=150000:raise ValueError("oversized_research_response")
-     result=json.loads(raw)
-    if result.get("symbol")!=pair or result.get("source")!=("worker_recorded_computation" if engine else "worker_persistent_research_state"):raise ValueError("invalid_worker_response")
+    if not pair.endswith("USDT") or not 5<=len(pair)<=26 or not pair.isascii() or not pair.isalnum():raise ValueError("invalid_symbol")
+    if path=="/api/research/workspace":result=research_workspace(pair)
+    else:result=worker_research(pair,path=="/api/engine-state")
     return self.send(200,json.dumps(result,allow_nan=False).encode(),"application/json; charset=utf-8")
    except ValueError as exc:return self.send(400,json.dumps({"error":str(exc)}).encode(),"application/json; charset=utf-8")
    except Exception as exc:return self.send(503,json.dumps({"error":"learning_loop_unavailable","reason":type(exc).__name__}).encode(),"application/json; charset=utf-8")
@@ -777,36 +901,20 @@ class Handler(BaseHTTPRequestHandler):
       "utc":dt.datetime.now(dt.timezone.utc).isoformat()}).encode(),"application/json; charset=utf-8")
    except Exception:
     return self.send(503,b'{"api":"error"}',"application/json; charset=utf-8")
-  if path=="/market-flow":return self.send(302,b"",extra={"Location":"/#globalMarketFlow"})
-  paths={"/":"spine-preview.html","/index.html":"spine-preview.html","/nexus":"spine-preview.html","/nexus-preview":"spine-preview.html","/nexus-classic":"command.html","/assets/spine-preview.js":"spine-preview.js","/assets/spine-preview.css":"spine-preview.css","/assets/command.js":"command.js","/assets/command-model.js":"command-model.js","/assets/command.css":"command.css","/assets/world-sessions.js":"world-sessions.js","/assets/market-flow.js":"market-flow.js","/assets/market-map.js":"market-map.js","/assets/market-map.css":"market-map.css","/assets/pipeline-3d.js":"pipeline-3d.js","/legacy":"private.html","/assets/nexus.js":"nexus.js","/assets/nexus.css":"nexus.css","/assets/app.js":"private.js","/assets/market-stream.js":"market-stream.js","/assets/technical-overlays.js":"technical-overlays.js","/assets/chart-events.js":"chart-events.js","/assets/market-lens.js":"market-lens.js","/assets/style.css":"private.css"}
-  paths.update({"/assets/coding-agents.js":"coding-agents.js","/assets/coding-agents.css":"coding-agents.css"})
-  if path not in paths:return self.send(404,b"Not found")
-  name=paths[path];kind="text/html" if name.endswith(".html") else "text/javascript" if name.endswith(".js") else "text/css"
+  if path=="/market-flow":return self.send(302,b"",extra={"Location":"/#tools"})
+  pages={"/","/index.html","/nexus","/nexus-preview","/nexus-classic","/legacy","/login"}
+  assets={"/assets/"+name:(name,"text/javascript") for name in ("workspace.js","technical-overlays.js","market-stream.js")}
+  if path not in pages and path not in assets:return self.send(404,b"Not found")
+  name,kind=("workspace.html","text/html") if path in pages else assets[path]
   try:
    content=(ROOT/"dashboard"/name).read_bytes()
-   if name=="private.html":
-    # A self-contained, authenticated archival fallback survives API/network outages.
-    research=cached_research_only()
-    if research is not None:
-     payload=json.dumps(research,ensure_ascii=False,allow_nan=False,separators=(",",":"))
-     payload=payload.replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
-     # Non-executable template is compatible with a strict script-src 'self' CSP.
-     embed=('<template id="stamp-snapshot">'+payload+'</template>').encode("utf-8")
-     # Insert the JSON snapshot before the external script, regardless of cache-busting query.
-     marker=b'<script src="/assets/app.js'
-     if marker in content:content=content.replace(marker,embed+marker,1)
-     # Server-side archived price: visible even when browser JS or API calls fail.
-     market=research.get("market") or {}
-     value=num(market.get("price"))
-     observed=research.get("observed_utc")
-     if value is not None and value>0:
-      from html import escape
-      display=("$"+format(value,".8f")).encode("ascii")
-      timestamp=escape(str(observed or "unknown"),quote=True).encode("utf-8")
-      dash="—".encode("utf-8")
-      content=content.replace(b'id="price">'+dash+b'</div>',b'id="price">'+display+b'</div>',1)
-      content=content.replace(b'id="observed">'+dash+b'</div>',b'id="observed">ARCHIVED UTC: '+timestamp+b'</div>',1)
-      content=content.replace('id="status" role="status">جاري الاتصال</span>'.encode("utf-8"),'id="status" class="archived" role="status">سعر مؤرشف</span>'.encode("utf-8"),1)
+   if name=="workspace.html":
+    snapshot=read_embedded()
+    if snapshot:
+     payload=json.dumps(browser_projection(workspace_archive(snapshot)),ensure_ascii=False,allow_nan=False)
+     payload=payload.replace("&","\\u0026").replace("<","\\u003c").replace(">","\\u003e")
+     initial=('<template id="stamp-initial">'+payload+'</template>').encode()
+     content=content.replace(b"</body>",initial+b"</body>",1)
    return self.send(200,content,kind+"; charset=utf-8")
   except OSError:return self.send(503,b"Asset unavailable")
  def do_POST(self):
@@ -858,7 +966,7 @@ class Handler(BaseHTTPRequestHandler):
   trades=parse_qs(urlsplit(self.path).query).get("view")==["trades"]
   preview=parse_qs(urlsplit(self.path).query).get("view")==["preview"]
   if not good:return self.send(401,login_html(True,trades,preview),"text/html; charset=utf-8")
-  return self.send(303,b"",extra={"Location":"/nexus-preview" if preview else "/nexus#tradeTape" if trades else "/","Set-Cookie":"stamp_session="+make_session()+f"; Path=/; Max-Age={SESSION_TTL}; HttpOnly; Secure; SameSite=Lax"})
+  return self.send(303,b"",extra={"Location":"/nexus-preview" if preview else "/#tools" if trades else "/","Set-Cookie":"stamp_session="+make_session()+f"; Path=/; Max-Age={SESSION_TTL}; HttpOnly; Secure; SameSite=Lax"})
 def main():
  if not os.getenv("DASHBOARD_USER") or not os.getenv("DASHBOARD_PASSWORD"):raise SystemExit("Refusing to start without dashboard authentication")
  port=int(os.getenv("PORT","10000"))

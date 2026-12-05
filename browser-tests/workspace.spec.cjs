@@ -1,0 +1,45 @@
+const {test, expect} = require('@playwright/test');
+if (process.env.STAMP_CHROME_CHANNEL === 'chrome') test.use({channel:'chrome'});
+const host = process.env.STAMP_TEST_HOST || 'http://127.0.0.1:10000';
+
+test('one workspace keeps chart, research and tools on the selected market', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const observed = '2026-11-03T14:00:00Z';
+  const bar = {t:Date.parse(observed),o:1,h:3,l:1,c:2};
+  await page.route('**/api/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/workspace') {
+      const symbol = url.searchParams.get('symbol');
+      const stamp = symbol === 'STAMPUSDT';
+      return route.fulfill({json:{
+        symbol, instrument: {venue:stamp?'PumpSwap':'MEXC', price_currency:stamp?'USD':'USDT'},
+        market:{status:'snapshot',price:2,observed_utc:observed,candles:[bar],currency:stamp?'USD':'USDT'},
+        research:stamp?{currency:'USD',forecasts:{'1h':{currency:'USD',predicted_price:3,due_at_utc:observed}},
+          comparison:[{horizon:'1h',predicted_price:3,actual_price:2}]}:null,
+        project:{stages:[],laboratory:{decisions:[]}}
+      }});
+    }
+    if (url.pathname === '/api/assets/universe') return route.fulfill({json:{pairs:['STAMPUSDT','BTCUSDT']}});
+    if (url.pathname === '/api/market-flow') return route.fulfill({json:{market_cap_usd:100,volume_24h_usd:200,stablecoin_supply_usd:300}});
+    return route.fulfill({status:503,json:{}});
+  });
+  await page.goto(host+'/');
+  await page.locator('#user').fill(process.env.STAMP_TEST_USER || 'test-user');
+  await page.locator('#password').fill(process.env.STAMP_TEST_PASSWORD || 'long-test-password');
+  await page.locator('form[action="/login"] button').click();
+  await expect(page.locator('#chart canvas').first()).toBeVisible();
+  await expect(page.locator('#comparison')).toContainText('3 USD');
+  await page.locator('#symbol').fill('BTCUSDT');
+  await page.getByRole('button',{name:'عرض السوق'}).click();
+  await expect(page.locator('#metrics')).toContainText('2 USDT');
+  await expect(page.locator('#comparison')).not.toContainText('3 USD');
+  const liquidity = page.locator('.panel').filter({has:page.getByRole('heading',{name:'السيولة العالمية',exact:true})});
+  await liquidity.getByRole('button',{name:'عرض',exact:true}).click();
+  await expect(liquidity).toContainText('300');
+  await page.setViewportSize({width:360,height:800});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
+  await page.locator('#logout').click();
+  await expect(page.locator('#user')).toBeVisible();
+  expect(errors).toEqual([]);
+});

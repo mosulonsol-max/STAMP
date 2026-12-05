@@ -9,7 +9,7 @@ from functools import lru_cache
 AUDIENCE="stamp-pipeline-telemetry"
 ISSUER="https://token.actions.githubusercontent.com"
 WORKFLOW="mosulonsol-max/STAMP/.github/workflows/frequent-monitor.yml@refs/heads/main"
-STAGES={"monitor","archive","evidence","research","audit","governance","diagnosis","multi_asset_governance","forecast_health","production_smoke","dashboard"}
+STAGES={"settle","lab","monitor","archive","evidence","research","audit","governance","diagnosis","multi_asset_governance","forecast_health","production_smoke","dashboard"}
 ARTIFACTS={"data/latest.json","data/learning_controller.json","data/candle_quality.json","data/forecast_journal.jsonl","data/forecast_activity.json","data/forecast_scorecard.json","data/model_registry.json","data/model_diagnosis.json","data/multi_asset_forecasts.json","data/evidence_sources.json","data/candles/15m.json","data/candles/1h.json","data/candles/4h.json","data/candles/1d.json"}
 _EVENTS=deque(maxlen=500)
 _LOCK=threading.Lock()

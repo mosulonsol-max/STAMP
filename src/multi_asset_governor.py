@@ -9,6 +9,8 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 PATH=ROOT/"data"/"multi_asset_forecasts.json"
 HORIZONS={"15m":900000,"1h":3600000,"4h":14400000,"1d":86400000}
 MIN_VERIFIED=30
+# New STAMP forecasts belong to the exact-mint PumpSwap pipeline.
+POOL_RESEARCH_SYMBOLS={"STAMPUSDT"}
 from research_storage import encode_state, decode_state, prepare_archive_chunks, read_archive, write_archive, publish_pair_states
 from news_intelligence import refresh as refresh_news, apply_model as apply_news_model, evaluate_model as evaluate_news_model
 def merge_state(computed,persisted):
@@ -328,7 +330,9 @@ def cycle(pairs=None):
         except (OSError,ValueError,KeyError,TypeError) as exc:
             available=data.get("known_pairs") or []
             data["universe_error"]=type(exc).__name__
-        requested=sorted(set(available)|set(data.get("known_pairs") or []))
+        available=set(available)-POOL_RESEARCH_SYMBOLS
+        known=set(data.get("known_pairs") or [])-POOL_RESEARCH_SYMBOLS
+        requested=sorted(available|known)
         data["known_pairs"]=requested
         cursor=int(data.get("cursor",0))%max(len(requested),1)
         batch=min(max(1,int(os.getenv("STAMP_BATCH_SIZE","48"))),len(requested))
@@ -348,6 +352,8 @@ def cycle(pairs=None):
         data["cursor"]=(cursor+scanned)%max(len(requested),1)
         data["coverage"]={"discovered":len(requested),"processed_this_cycle":len(pairs),
                           "next_cursor":data["cursor"],"complete_this_cycle":batch==len(requested)}
+    pairs=[pair for pair in pairs if pair not in POOL_RESEARCH_SYMBOLS]
+    # Retain and settle existing MEXC records with the original candle source.
     data=reconcile(data)
     checkpoint('outcomes_reconciled')
     data=retrain_candidates(data)

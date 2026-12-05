@@ -15,6 +15,7 @@ ARTIFACTS = {
     "data/latest.json", "data/learning_controller.json", "data/candle_quality.json",
     "data/forecast_journal.jsonl", "data/forecast_activity.json",
     "data/forecast_scorecard.json", "data/model_registry.json",
+    "data/autonomous_lab.json", "data/lab_experiments.json", "data/lab_evaluations.json", "data/lab_decisions.json",
     "data/model_diagnosis.json", "data/multi_asset_forecasts.json",
     "data/evidence_sources.json", "data/candles/15m.json",
     "data/candles/1h.json", "data/candles/4h.json", "data/candles/1d.json",

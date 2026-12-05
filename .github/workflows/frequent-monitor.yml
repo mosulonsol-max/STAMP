@@ -43,6 +43,9 @@ jobs:
       - name: Collect synchronized market correlations and finalized on-chain evidence
         id: evidence
         run: python scripts/trace_stage.py evidence python src/evidence_sources.py
+      - name: Settle matured outcomes before training
+        id: settle
+        run: python scripts/trace_stage.py settle python src/forecast_audit.py --settle-only
       - name: Retrain all research horizons before issuing forecasts
         id: research
         run: python scripts/trace_stage.py research python src/autonomous_research.py
@@ -78,9 +81,9 @@ jobs:
       - name: Diagnose model error against baselines and later time windows
         id: diagnosis
         run: python scripts/trace_stage.py diagnosis python src/model_diagnosis.py --source-commit "$GITHUB_SHA" --output data/model_diagnosis.json
-      - name: Verify matured multi-asset predictions and record fresh forecasts
-        id: multi_asset_governance
-        run: python scripts/trace_stage.py multi_asset_governance python src/multi_asset_governor.py
+      - name: Run sandbox experiments on the current diagnosis
+        id: lab
+        run: python scripts/trace_stage.py lab python src/research_cycle_lab.py
       - name: Verify forecast issuance and market freshness
         id: forecast_health
         run: python scripts/trace_stage.py forecast_health python src/forecast_health.py
@@ -91,7 +94,7 @@ jobs:
       - name: Build research dashboard
         id: dashboard
         if: always()
-        run: python scripts/trace_stage.py dashboard python src/build_dashboard.py
+        run: python scripts/trace_stage.py dashboard python src/build_offline_dashboard.py
       - name: Commit data and health status
         id: persist
         # A PR checkout may be detached and its token read-only. Never push generated data from PRs.
@@ -103,7 +106,7 @@ jobs:
           mkdir -p data
           python - <<'PY'
           import json,os,datetime,pathlib
-          steps={'tests':'${{ steps.tests.outcome }}','monitor':'${{ steps.monitor.outcome }}','audit':'${{ steps.audit.outcome }}','forecast_lab':'${{ steps.forecast_lab.outcome }}','archive':'${{ steps.archive.outcome }}','forecast_health':'${{ steps.forecast_health.outcome }}','research':'${{ steps.research.outcome }}','governance':'${{ steps.governance.outcome }}','evidence':'${{ steps.evidence.outcome }}','diagnosis':'${{ steps.diagnosis.outcome }}','dashboard':'${{ steps.dashboard.outcome }}','multi_asset_governance':'${{ steps.multi_asset_governance.outcome }}'}
+          steps={'tests':'${{ steps.tests.outcome }}','monitor':'${{ steps.monitor.outcome }}','settle':'${{ steps.settle.outcome }}','lab':'${{ steps.lab.outcome }}','audit':'${{ steps.audit.outcome }}','forecast_lab':'${{ steps.forecast_lab.outcome }}','archive':'${{ steps.archive.outcome }}','forecast_health':'${{ steps.forecast_health.outcome }}','research':'${{ steps.research.outcome }}','governance':'${{ steps.governance.outcome }}','evidence':'${{ steps.evidence.outcome }}','diagnosis':'${{ steps.diagnosis.outcome }}','dashboard':'${{ steps.dashboard.outcome }}'}
           production_smoke='${{ steps.production_smoke.outcome }}'
           record={'timestamp_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'event_name':os.environ.get('GITHUB_EVENT_NAME'),'run_id':os.environ.get('GITHUB_RUN_ID'),'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),'steps':steps,'pipeline_passed':all(v=='success' for v in steps.values()) and production_smoke=='success','production_smoke_passed':production_smoke=='success','production_smoke_outcome':production_smoke}
           trace=pathlib.Path(os.environ["RUNNER_TEMP"])/"stamp-stage-trace.jsonl"
@@ -112,7 +115,6 @@ jobs:
           print('WORKFLOW HEALTH:',json.dumps(record))
           PY
           python src/operations.py
-          python src/build_dashboard.py
           python src/build_offline_dashboard.py
           date -u +'%Y-%m-%dT%H:%M:%SZ' > data/last_workflow_attempt_utc.txt
           # Every completed research run must reach the hosted snapshot. Market
@@ -125,11 +127,9 @@ jobs:
           fi
           git add data/last_workflow_attempt_utc.txt data/vercel_heartbeat_utc.txt src/deployment_snapshot.py
           if [ -f data/production_smoke.json ]; then git add data/production_smoke.json; fi
-          if [ -f dashboard/index.html ]; then git add dashboard/index.html; fi
-          if [ -f dashboard/private-offline.html ]; then git add dashboard/private-offline.html; fi
           if [ -d data/candles ]; then git add data/candles/; fi
           if [ -d data/context_candles ]; then git add data/context_candles/; fi
-          for path in data/latest.json data/observations.jsonl data/forecast_journal.jsonl data/forecast_lab.json data/forecast_lab_history.jsonl data/candle_quality.json data/forecast_scorecard.json data/forecast_activity.json data/learning_controller.json data/workflow_health.json data/operations.json data/evidence_sources.json data/onchain_history.jsonl data/verified_burns.jsonl data/news_journal.jsonl data/model_registry.json data/model_decisions.jsonl data/model_diagnosis.json data/model_input_events.jsonl data/model_input_migration.json data/multi_asset_forecasts.json; do
+          for path in data/latest.json data/observations.jsonl data/forecast_journal.jsonl data/forecast_lab.json data/forecast_lab_history.jsonl data/candle_quality.json data/forecast_scorecard.json data/forecast_activity.json data/learning_controller.json data/workflow_health.json data/operations.json data/evidence_sources.json data/onchain_history.jsonl data/verified_burns.jsonl data/news_journal.jsonl data/model_registry.json data/model_decisions.jsonl data/model_diagnosis.json data/model_input_events.jsonl data/model_input_migration.json data/autonomous_lab.json data/lab_experiments.json data/lab_evaluations.json data/lab_decisions.json data/lab_history.json; do
             if [ -f "$path" ]; then git add "$path"; fi
           done
           if ! git diff --cached --quiet; then

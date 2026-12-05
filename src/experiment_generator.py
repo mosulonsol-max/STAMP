@@ -47,8 +47,9 @@ def proposals(lab):
                 output.append(record)
     return output
 
-def generate(root=ROOT):
-    lab=evaluate_lab(root)
+def generate(root=ROOT, *, lab=None):
+    if lab is None:
+        lab=evaluate_lab(root)
     historical={}
     try:
         historical=json.loads((root/"data/lab_history.json").read_text()).get("experiments",{})

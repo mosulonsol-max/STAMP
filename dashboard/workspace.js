@@ -1,0 +1,443 @@
+"use strict";
+
+const byId = id => document.getElementById(id);
+const make = (tag, text, className) => {
+  const element = document.createElement(tag);
+  if (text != null) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+};
+const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 12 });
+const money = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const clock = new Intl.DateTimeFormat("ar-IQ", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baghdad" });
+const date = value => Number.isFinite(Date.parse(value)) ? clock.format(new Date(value)) : "—";
+const value = x => x == null ? "—" : typeof x === "number" ? number.format(x) : typeof x === "boolean" ? x ? "نعم" : "لا" : String(x);
+const offline = Boolean(byId("stamp-snapshot"));
+let symbol = "STAMPUSDT";
+let workspace, refreshController, chart, candles;
+let chartMarket, overlays, stream, streamSymbol;
+const intervals = { "15m":900000,"1h":3600000,"4h":14400000,"1d":86400000 };
+const forms = new Set();
+
+async function request(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(35000), ...options
+  });
+  if (response.status === 401) {
+    location.assign("/login");
+    throw new Error("انتهت الجلسة");
+  }
+  const result = await response.json();
+  if (!response.ok) throw new Error("تعذّر الحصول على البيانات (" + response.status + ")");
+  return result;
+}
+
+function table(headers, rows) {
+  if (!rows.length) return make("p", "لا توجد نتائج مسجّلة.", "muted");
+  const container = make("div", null, "scroll");
+  const result = make("table");
+  const title = result.createTHead().insertRow();
+  for (const label of headers) {
+    const cell = make("th", label);
+    cell.scope = "col";
+    title.append(cell);
+  }
+  const body = result.createTBody();
+  for (const row of rows) {
+    const line = body.insertRow();
+    for (const item of row) {
+      const cell = line.insertCell();
+      if (item instanceof Node) cell.append(item);
+      else cell.textContent = value(item);
+    }
+  }
+  container.append(result);
+  return container;
+}
+
+function details(label, payload) {
+  const panel = make("details");
+  panel.append(make("summary", label));
+  if (payload == null) panel.append(make("p", "البيانات غير متاحة.", "muted"));
+  else panel.append(make("pre", JSON.stringify(payload, null, 2)));
+  return panel;
+}
+
+function card(label, amount, note) {
+  const result = make("article", null, "card");
+  const quantity = make("strong", amount);
+  quantity.dir = "auto";
+  result.append(make("small", label), quantity);
+  if (note) result.append(make("small", note));
+  return result;
+}
+
+function drawChart(market) {
+  const host = byId("chart");
+  const bars = (market.candles || []).filter(bar =>
+    [bar.t, bar.o, bar.h, bar.l, bar.c].every(Number.isFinite) &&
+    bar.l > 0 && bar.l <= Math.min(bar.o, bar.c) && bar.h >= Math.max(bar.o, bar.c));
+  const points = [...new Map(bars.map(bar => [Math.floor(bar.t / 1000), bar])).entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([time, bar]) => ({ time, open: bar.o, high: bar.h, low: bar.l, close: bar.c }));
+  host.hidden = !points.length || !window.LightweightCharts;
+  if (!host.hidden) {
+    if (!chart) {
+      chart = LightweightCharts.createChart(host, {autoSize: true,
+        layout: {background: {color: "#fff"}, textColor: "#536963"},
+        grid: {vertLines: {color: "#e6eee6"}, horzLines: {color: "#e6eee6"}},
+        timeScale: {timeVisible: true}});
+      candles = chart.addSeries(LightweightCharts.CandlestickSeries, {
+        upColor: "#238265", downColor: "#b85c4d", borderVisible: false, wickUpColor: "#238265", wickDownColor: "#b85c4d"
+      });
+    }
+    const precision = points.at(-1).close < .01 ? 10 : points.at(-1).close < 1 ? 6 : 3;
+    candles.applyOptions({priceFormat: {type: "price", precision, minMove: 10 ** -precision}});
+    candles.setData(points);
+    if (window.StampTechnical) {
+      overlays ||= new StampTechnical.Layers(chart, candles, LightweightCharts);
+      const frame = byId("frame").value;
+      const enabled = new Set([...byId("layers").querySelectorAll("input:checked")].map(input => input.value));
+      overlays.render(bars, intervals[frame], frame, enabled);
+    }
+    const key = [symbol, market.venue, byId("frame").value].join("|");
+    if (chartMarket !== key) {
+      chart.timeScale().fitContent();
+      chartMarket = key;
+    }
+  } else if (candles) {
+    candles.setData([]);
+    overlays?.render([], intervals[byId("frame").value], byId("frame").value, new Set());
+    chartMarket = undefined;
+  }
+  const history = make("details");
+  history.append(make("summary", "جدول آخر الشموع المكتملة"), table(["الوقت", "افتتاح", "أعلى", "أدنى", "إغلاق"],
+    points.slice(-24).reverse().map(bar => [date(new Date(bar.time * 1000)), bar.open, bar.high, bar.low, bar.close])));
+  byId("candle-table").replaceChildren(history);
+}
+
+function render(result) {
+  const {instrument = {}, market = {}, research, project = {}, evidence, validation} = result;
+  const currency = market.currency || instrument.price_currency || "";
+  const status = market.status === "snapshot" ? "لقطة السوق" : market.status === "archived" ? "بيانات مؤرشفة" : "السوق غير متاح";
+  byId("headline").textContent = symbol === "STAMPUSDT" ? "STAMP" : symbol.replace(/USDT$/, " / USDT");
+  byId("instrument").textContent = [instrument.venue, instrument.pool_quote ? "المجمّع مقابل " + instrument.pool_quote : null,
+    instrument.price_currency].filter(Boolean).join(" · ");
+  byId("chart-source").textContent = [market.venue, currency, status].filter(Boolean).join(" · ");
+  byId("metrics").replaceChildren(
+    card("السعر المرجعي", market.price == null ? "—" : value(market.price) + " " + currency, date(market.observed_utc)),
+    card("تغير 24 ساعة", market.change_pct == null ? "—" : market.change_pct.toFixed(2) + "%"),
+    card("حجم التداول", market.volume == null ? "—" : money.format(market.volume) + " " + currency),
+    card("سيولة المجمّع", market.liquidity == null ? "—" : money.format(market.liquidity) + " " + currency)
+  );
+  drawChart(market);
+  byId("research-source").textContent = research ? [instrument.venue, research.currency, date(research.recorded_at_utc)].join(" · ") : "سجل البحث غير متاح";
+  const horizons = Object.entries(research?.forecasts || {});
+  byId("targets").replaceChildren(...(horizons.length ? horizons.map(([horizon, row]) => card(
+    horizon + (Date.parse(row.due_at_utc) < Date.now() ? " · انتهى الأفق" : ""), value(row.predicted_price) + " " + row.currency,
+    "موعد القياس " + date(row.due_at_utc) + (row.forecast_class === "approved_internal_model" ? " · معتمد للأبحاث عند الإصدار" : " · بحثي")
+  )) : [make("p", "لا توجد توقعات صادرة في السجل المتاح.", "muted")]));
+  byId("research-counts").textContent = research ? "صادرة " + value(research.issued) + " · مقاسة " + value(research.measured) : "";
+  byId("comparison").replaceChildren(table(["الأفق", "وقت الإصدار / المرجع", "موعد القياس", "التوقع", "السعر المقاس", "الفرق", "وقت القياس"],
+    (research?.comparison || []).map(row => {
+      const unit = row.currency || research.currency;
+      const error = row.actual_price > 0 ? ((row.predicted_price / row.actual_price - 1) * 100).toFixed(2) + "%" : "—";
+      return [row.horizon, date(row.created_utc), date(row.due_utc), value(row.predicted_price) + " " + unit,
+        row.actual_price == null ? "—" : value(row.actual_price) + " " + unit, error, date(row.measurement_time_utc)];
+    })));
+  byId("validation").replaceChildren(details("قرارات النماذج وفحص الجودة", validation));
+  byId("evidence-cards").replaceChildren();
+  for (const fact of evidence?.market_brief?.facts || []) {
+    byId("evidence-cards").append(make("p", fact.ar + " · " + date(fact.observed_utc)));
+  }
+  for (const [key, label] of Object.entries({source_health:"صحة المصادر", technical:"المؤشرات الفنية", onchain:"أدلة السلسلة",
+    market_context:"ارتباطات السوق", liquidity:"السيولة", news:"أخبار الأرشيف", dex:"المجمّعات", operations:"أحداث السوق",
+    used:"المدخلات المستخدمة في التوقع", observed_only:"مدخلات السياق"})) {
+    if (evidence?.[key]) byId("evidence-cards").append(details(label, evidence[key]));
+  }
+  if (!byId("evidence-cards").childElementCount) byId("evidence-cards").append(make("p", "أدلة السوق غير متاحة.", "muted"));
+  byId("cycle").textContent = (project.passed === true ? "الدورة مكتملة" : project.passed === false ? "الدورة تعثرت" : "حالة الدورة غير متاحة") + " · " + date(project.recorded_at_utc);
+  byId("stages").replaceChildren(table(["المرحلة", "الحالة", "انتهت", "الملفات المتبادلة"],
+    (project.stages || []).map(row => [row.stage, row.status, date(row.finished_utc),
+      (row.handoffs || []).map(edge => edge.from + " → " + edge.to + " · " + edge.artifact).join(" / ") || "—"])));
+  if (/^\d+$/.test(String(project.run))) {
+    const link = make("a", "فتح سجل الدورة");
+    link.href = "https://github.com/mosulonsol-max/STAMP/actions/runs/" + project.run;
+    byId("stages").append(link);
+  }
+  const lab = project.laboratory || {};
+  byId("lab").replaceChildren(make("p", "مقترحات " + value(lab.proposals) + " · تجارب مقيّمة " + value(lab.evaluated)),
+    table(["الأفق", "النموذج", "القرار", "العيّنات"], (lab.decisions || []).map(row =>
+      [row.horizon, row.family, row.decision, row.evaluation_samples])));
+}
+
+function field(label, key, options, initial) {
+  const wrap = make("label", label);
+  const input = make(options ? "select" : "input");
+  input.name = key;
+  if (options) {
+    for (const option of options) input.append(new Option(option, option));
+  }
+  input.required = true;
+  if (initial) input.value = initial;
+  wrap.append(input);
+  return wrap;
+}
+
+function tool(host, label, endpoint, fields = [], presentation) {
+  const panel = make("article", null, "panel");
+  const form = make("form", null, "person-form");
+  form.append(...fields, make("button", "عرض"));
+  const result = make("div");
+  result.setAttribute("role", "status");
+  panel.append(make("h3", label), form, result);
+  byId(host).append(panel);
+  forms.add(result);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const selected = symbol;
+    const inputs = Object.fromEntries(new FormData(form));
+    const button = form.querySelector("button");
+    button.disabled = true;
+    result.textContent = "جارٍ التحميل…";
+    try {
+      const data = await request(endpoint(selected, inputs));
+      if (selected === symbol) result.replaceChildren(presentation ? presentation(data, inputs) : details("عرض تفاصيل المصدر", data));
+      if (selected === symbol && !presentation) result.querySelector("details").open = true;
+    } catch (error) {
+      if (selected === symbol) result.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+const query = (path, params) => path + "?" + new URLSearchParams(params);
+const pairTool = (host, label, path, presentation) => tool(host, label, pair => query(path, {symbol: pair}), [], presentation);
+const sessions = ["XNYS", "XLON", "XETR", "XTKS", "XHKG", "XSHG", "XASX"];
+const networks = ["solana", "eth", "bsc", "base", "polygon_pos", "arbitrum"];
+const links = [
+  ["context-tools", "أحداث التداول والسيولة", "/api/market-events"],
+  ["context-tools", "أسعار المنصات", "/api/assets/venues"],
+  ["operations-tools", "تشخيص مصادر السوق", "/api/assets/diagnostics"],
+  ["market-tools", "تدفقات الأصل", "/api/market-flow"],
+  ["market-tools", "العمق والسيولة على السلسلة", "/api/market-flow/depth"],
+];
+
+if (!offline) {
+  for (const [host,label,path] of links) pairTool(host,label,path);
+  pairTool("context-tools", "الأخبار", "/api/research/news", data =>
+    table(["العنوان","المصادر","وقت الرصد","التأكيد"], (data.stories || []).map(story =>
+      [story.title,(story.domains || []).join(", "),date(story.seen_at_utc),story.corroborated ? "متعدد المصادر" : "مصدر واحد"])));
+  tool("market-tools", "سجل الصفقات", pair => query("/api/trade-tape", {symbol:pair}),
+    [field("الجانب","side",["all","buy","sell"]),field("الفترة بالدقائق","minutes",["15","60","240"],"60")],
+    (data, filters) => {
+      const cutoff = Date.now() - Number(filters.minutes) * 60000;
+      const trades = (data.trades || []).filter(row => row.time_ms >= cutoff &&
+        (filters.side === "all" || row.side === filters.side));
+      return table(["الوقت","المصدر","الجانب","السعر","الكمية","القيمة"],
+        trades.slice(0,100).map(row => [date(new Date(row.time_ms)),row.source,row.side,
+          value(row.price) + " " + row.quote,row.quantity,value(row.notional) + " " + row.quote]));
+    });
+  tool("context-tools", "مؤشر الخوف والطمع", () => "/api/market/fear-greed");
+  tool("market-tools", "السيولة العالمية", () => "/api/market-flow", [], data =>
+    table(["القيمة السوقية USD", "التداول خلال 24 ساعة USD", "معروض العملات المستقرة USD"],
+      [[data.market_cap_usd,data.volume_24h_usd,data.stablecoin_supply_usd]]));
+  tool("market-tools", "خريطة العملات", () => "/api/market-map", [], data => {
+    const rows = Object.entries(data.assets || {}).slice(0, 100).map(([pair, asset]) => {
+      const button = make("button", pair);
+      button.type = "button";
+      button.addEventListener("click", () => {
+        byId("symbol").value = pair;
+        byId("market-form").requestSubmit();
+        byId("overview").scrollIntoView();
+      });
+      return [button, asset.market_cap_usd, date(asset.valuation_at)];
+    });
+    return table(["الزوج", "القيمة السوقية USD", "رصد التقييم"], rows);
+  });
+  tool("market-tools", "عمق منصة محددة", (pair, inputs) => query("/api/assets/microstructure", {symbol:pair,...inputs}),
+    [field("المنصة","venue",["MEXC","Binance","OKX","Bybit","KuCoin","Gate","Bitget"])]);
+  tool("market-tools", "مقارنة أصلين", (primary, {secondary}) => query("/api/assets/compare", {primary,secondary:secondary.trim().toUpperCase()}),
+    [field("الأصل المقارن","secondary",null,"BTCUSDT")]);
+  tool("market-tools", "مجمّعات DEX", (_, inputs) => query("/api/dex-markets", inputs),
+    [field("الشبكة","network",networks),field("القائمة","feed",["pumpswap","pump","trending","new"])]);
+  tool("market-tools", "مبادلات عقد DEX", (_, inputs) => query("/api/dex-token-trades", inputs),
+    [field("الشبكة","network",networks),field("العقد العام","contract")]);
+  tool("market-tools", "جلسات البورصات", () => "/api/world-sessions");
+  tool("market-tools", "ترتيب تنفيذات الجلسة", (_, inputs) => query("/api/world-rankings", inputs),
+    [field("البورصة","exchange",sessions)]);
+  tool("market-tools", "محفظة سولانا للقراءة", (_, {address}) => query("/api/wallet/observe", {address:address.trim()}),
+    [field("العنوان العام","address")], data => {
+      const result = make("div");
+      result.append(make("p", "SOL " + data.sol + " · STAMP " + data.stamp + " · " + date(data.observed_at_utc)),
+        table(["العقد","الرصيد"], (data.tokens || []).map(token => [token.mint,token.amount])));
+      return result;
+    });
+  tool("operations-tools", "حالة عامل الأبحاث", () => "/api/worker-status");
+  tool("operations-tools", "حالة المسار المباشرة", () => "/api/pipeline/live");
+  tool("operations-tools", "الأحداث بين المراحل", () => "/api/pipeline/events");
+}
+
+function syncStream(market) {
+  const next = window.StampMarket && symbol !== "STAMPUSDT" && market?.venue === "MEXC" ? symbol : null;
+  if (streamSymbol === next) return;
+  stream?.stop();
+  streamSymbol = next;
+  if (!next) return;
+  stream = new StampMarket.Stream({symbol:next, onData(update) {
+    if (symbol !== next || streamSymbol !== next || !update.quote || !Number.isFinite(update.quote.price)) return;
+    const first = byId("metrics").firstElementChild;
+    first?.replaceWith(card("سعر MEXC المباشر", value(update.quote.price) + " USDT", date(update.quote.provider_at_utc)));
+  }});
+  stream.start();
+}
+
+async function refresh() {
+  refreshController?.abort();
+  const controller = new AbortController();
+  refreshController = controller;
+  const selected = symbol;
+  const frame = byId("frame").value;
+  const status = byId("status");
+  status.textContent = workspace?.symbol === selected ? "تُعرض آخر قراءة متاحة أثناء التحديث…" : "جارٍ تحميل " + selected + "…";
+  status.dataset.error = "false";
+  try {
+    const result = await request(query("/api/workspace", {symbol:selected,frame}), {signal:AbortSignal.any([controller.signal,AbortSignal.timeout(35000)])});
+    if (refreshController !== controller || result.symbol !== selected) return;
+    workspace = result;
+    render(result);
+    syncStream(result.market);
+    const warnings = [];
+    if (!result.research) warnings.push("سجل التوقعات غير متاح");
+    if (result.market.status !== "snapshot") warnings.push(result.market.candles?.length ? "يعرض الرسم آخر أرشيف متاح" : "مصدر السوق غير متاح");
+    status.textContent = warnings.join(" · ");
+    status.dataset.error = String(Boolean(warnings.length));
+  } catch (error) {
+    if (refreshController !== controller || error.name === "AbortError") return;
+    status.textContent = "تعذّر التحديث." + (workspace?.symbol === selected ? " تُعرض آخر قراءة ناجحة." : "");
+    status.dataset.error = "true";
+  }
+}
+
+byId("market-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const candidate = byId("symbol").value.trim().toUpperCase().replace(/[ /]/g, "");
+  if (!/^[A-Z0-9]{1,22}USDT$/.test(candidate)) {
+    byId("status").textContent = "أدخل رمزًا مثل BTCUSDT أو STAMPUSDT.";
+    return;
+  }
+  if (candidate !== symbol) {
+    symbol = candidate;
+    workspace = null;
+    syncStream();
+    render({});
+    for (const result of forms) result.replaceChildren();
+  }
+  byId("symbol").value = symbol;
+  refresh();
+});
+byId("agent").addEventListener("change", event => {
+  byId("attachment").disabled = byId("include-market").disabled = event.target.value !== "qwen";
+});
+byId("layers").addEventListener("change", () => { if (workspace?.market) drawChart(workspace.market); });
+byId("frame").addEventListener("change", () => byId("market-form").requestSubmit());
+byId("logout").addEventListener("click", async () => {
+  await fetch("/logout", {method:"POST",credentials:"same-origin"});
+  location.assign("/");
+});
+const conversations = new Map();
+byId("clear-chat").addEventListener("click", () => {
+  conversations.delete(byId("agent").value);
+  byId("agent-result").textContent = "";
+  byId("agent-status").textContent = "مُسحت المحادثة الحالية.";
+});
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Recognition) {
+  const dictate = byId("dictate");
+  dictate.hidden = false;
+  dictate.addEventListener("click", () => {
+    const listener = new Recognition();
+    listener.lang = "ar-IQ";
+    listener.onresult = event => { byId("prompt").value = event.results[0][0].transcript.slice(0, 4000); };
+    listener.onerror = () => { byId("agent-status").textContent = "تعذّر الإملاء الصوتي."; };
+    listener.start();
+  });
+}
+if (window.speechSynthesis) {
+  byId("speak").hidden = false;
+  byId("speak").addEventListener("click", () => {
+    const answer = byId("agent-result").textContent;
+    if (!answer) return;
+    const message = new SpeechSynthesisUtterance(answer);
+    message.lang = "ar-IQ";
+    speechSynthesis.cancel();
+    speechSynthesis.speak(message);
+  });
+}
+
+byId("agent-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const status = byId("agent-status");
+  const result = byId("agent-result");
+  const button = event.currentTarget.querySelector("button[type=submit]");
+  button.disabled = true;
+  status.textContent = "جارٍ إرسال المهمة…";
+  result.textContent = "";
+  try {
+    const agent = byId("agent").value;
+    const message = {role:"user",text:byId("prompt").value.trim()};
+    if (!message.text) throw new Error("أدخل نص المهمة.");
+    const history = (conversations.get(agent) || []).slice(-8).concat(message);
+    const job = {agent,history};
+    if (job.agent === "qwen") {
+      job.context = {};
+      if (byId("include-market").checked && workspace) job.context.market = JSON.stringify({
+        symbol, timeframe:byId("frame").value, venue:workspace.instrument.venue,
+        quote:workspace.market.price, observed_at_utc:workspace.market.observed_utc
+      });
+      const attachment = byId("attachment").files[0];
+      if (attachment) {
+        if (attachment.size > 14000) throw new Error("المرفق النصي أكبر من الحد المتاح.");
+        job.context.file = (await attachment.text()).slice(0, 3500);
+      }
+    }
+    let response = await request("/api/coding-agents/jobs", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(job)});
+    const id = response.id;
+    for (let attempt = 0; id && !response.reply && !["failed","completed","cancelled","error","succeeded"].includes(response.state) && attempt < 50; attempt++) {
+      status.textContent = "حالة المهمة · " + value(response.state);
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      response = await request("/api/coding-agents/jobs/" + encodeURIComponent(id));
+    }
+    status.textContent = "حالة المهمة · " + value(response.state);
+    if (typeof response.reply === "string" && response.reply.trim()) {
+      conversations.set(agent,history.concat({role:"assistant",text:response.reply.slice(0,6000)}));
+    }
+    result.textContent = typeof response.reply === "string" ? response.reply : JSON.stringify(response.reply || response.error || response, null, 2);
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+if (offline) {
+  const snapshot = JSON.parse(byId("stamp-snapshot").content.textContent);
+  workspace = snapshot;
+  render(snapshot);
+  byId("status").textContent = "نسخة مؤرشفة للعمل دون اتصال";
+  for (const id of ["market-form","logout","agents","tools"]) byId(id).hidden = true;
+} else {
+  const initial = byId("stamp-initial");
+  if (initial) {
+    workspace = JSON.parse(initial.content.textContent);
+    render(workspace);
+  }
+  refresh();
+  const links = byId("symbols");
+  request("/api/assets/universe").then(data => {
+    const existing = new Set([...links.options].map(option => option.value));
+    for (const pair of data.pairs || []) if (!existing.has(pair)) links.append(new Option(pair, pair));
+  }).catch(() => {});
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+}
