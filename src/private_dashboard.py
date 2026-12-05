@@ -547,11 +547,11 @@ def workspace_archive(snapshot, frame="1h"):
  return report
 
 
-def full_workspace(pair,frame):
+def full_workspace(pair,frame,venue=None):
  try:from src import market_gateway
  except ImportError:import market_gateway
  with ThreadPoolExecutor(max_workers=2) as pool:
-  lookup=pool.submit(stamp_market_update,frame) if pair==STAMP else pool.submit(market_gateway.snapshot,pair)
+  lookup=pool.submit(stamp_market_update,frame) if pair==STAMP else pool.submit(market_gateway.snapshot,pair,venue)
   snapshot=cached_research_only() or {}
   if pair==STAMP:
    report=workspace_archive(snapshot,frame)
@@ -761,12 +761,17 @@ class Handler(BaseHTTPRequestHandler):
     return self.send(200,json.dumps(result,allow_nan=False).encode(),"application/json; charset=utf-8")
    except Exception as exc:return self.send(503,json.dumps({"error":"news_intelligence_unavailable","reason":type(exc).__name__}).encode(),"application/json; charset=utf-8")
   if path=="/api/workspace":
+   try:from src.multi_asset import VENUES
+   except ImportError:from multi_asset import VENUES
    query=parse_qs(urlsplit(self.path).query)
    pair=query.get("symbol",[STAMP])[0].upper()
    frame=query.get("frame",["1h"])[0]
    if not pair.isascii() or not pair.isalnum() or not pair.endswith("USDT") or not 5<=len(pair)<=26 or frame not in stamp_pool.FRAMES:
     return self.send(400,b'{"error":"invalid_workspace_market"}',"application/json")
-   result=full_workspace(pair,frame)
+   venue=query.get("venue",[""])[0]
+   if venue and (venue not in VENUES or pair==STAMP):
+    return self.send(400,b'{"error":"invalid_workspace_venue"}',"application/json")
+   result=full_workspace(pair,frame,venue) if venue else full_workspace(pair,frame)
    return self.send(200,json.dumps(browser_projection(result),allow_nan=False).encode(),"application/json; charset=utf-8")
   if path in ("/api/assets/learning-loop","/api/engine-state","/api/research/workspace"):
    try:

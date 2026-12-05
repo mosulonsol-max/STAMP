@@ -23,6 +23,71 @@ const chartOptions = {autoSize:true,
 
 const intervals = { "15m":900000,"1h":3600000,"4h":14400000,"1d":86400000 };
 const forms = new Set();
+const supportedVenues = ["MEXC", "Binance", "OKX", "Bybit", "KuCoin", "Gate", "Bitget"];
+const pairPattern = /^[A-Z0-9]{1,22}USDT$/;
+const preferenceKey = "stamp.workspace.preferences.v1";
+let listings = {};
+let venue = "";
+let preferences = {favorites:[], studies:{}};
+try {
+  const saved = JSON.parse(localStorage.getItem(preferenceKey));
+  if (Array.isArray(saved?.favorites)) preferences.favorites = saved.favorites.filter(pair => pairPattern.test(pair));
+  if (saved?.studies && typeof saved.studies === "object") preferences.studies = saved.studies;
+  preferences.general = saved?.general;
+} catch {
+  // Workspace remains usable if browser storage is unavailable.
+}
+
+function savePreferences(message) {
+  try {
+    localStorage.setItem(preferenceKey, JSON.stringify(preferences));
+    byId("preferences-status").textContent = message;
+  } catch {
+    byId("preferences-status").textContent = "حُفظ لهذه الجلسة. تخزين المتصفح غير متاح.";
+  }
+}
+
+function renderPreferences() {
+  const favorite = preferences.favorites.includes(symbol);
+  byId("favorite").setAttribute("aria-pressed", String(favorite));
+  byId("favorite").textContent = favorite ? "إزالة من المفضلة" : "أضف إلى المفضلة";
+  byId("reset-market-study").hidden = !preferences.studies[symbol];
+  byId("favorites").replaceChildren(...preferences.favorites.map(pair => {
+    const button = make("button", pair);
+    button.type = "button";
+    button.dir = "ltr";
+    button.addEventListener("click", () => {
+      byId("symbol").value = pair;
+      byId("market-form").requestSubmit();
+    });
+    return button;
+  }));
+}
+
+function renderVenues(pair, preferred) {
+  const control = byId("venue");
+  const known = listings[pair];
+  const choices = pair === "STAMPUSDT" ? [] : supportedVenues.filter(name =>
+    !Array.isArray(known) || known.includes(name));
+  control.replaceChildren(new Option(pair === "STAMPUSDT" ? "PumpSwap" : "تلقائي", ""),
+    ...choices.map(name => new Option(name, name)));
+  control.value = choices.includes(preferred) ? preferred : "";
+  control.disabled = pair === "STAMPUSDT";
+}
+
+function applyStudy() {
+  const study = preferences.studies[symbol] || preferences.general;
+  byId("frame").value = Object.hasOwn(intervals, study?.frame) ? study.frame : "1h";
+  for (const input of byId("layers").querySelectorAll("input")) {
+    input.checked = Array.isArray(study?.layers) && study.layers.includes(input.value);
+  }
+}
+
+function currentStudy() {
+  return {frame:byId("frame").value,
+    layers:[...byId("layers").querySelectorAll("input:checked")].map(input => input.value)};
+}
+
 
 async function request(path, options = {}) {
   const response = await fetch(path, {
@@ -279,6 +344,7 @@ function tool(host, label, endpoint, fields = [], presentation) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const selected = symbol;
+  const selectedVenue = venue;
     const inputs = Object.fromEntries(new FormData(form));
     const button = form.querySelector("button");
     button.disabled = true;
@@ -382,14 +448,15 @@ async function refresh() {
   const controller = new AbortController();
   refreshController = controller;
   const selected = symbol;
+  const selectedVenue = venue;
   const frame = byId("frame").value;
   const status = byId("status");
   status.textContent = workspace?.symbol === selected ? "تُعرض آخر قراءة متاحة أثناء التحديث…" : "جارٍ تحميل " + selected + "…";
   status.dataset.error = "false";
   try {
-    const result = await request(query("/api/workspace", {symbol:selected,frame}), {signal:AbortSignal.any([controller.signal,AbortSignal.timeout(35000)])});
+    const result = await request(query("/api/workspace", {symbol:selected,frame,venue:selectedVenue}), {signal:AbortSignal.any([controller.signal,AbortSignal.timeout(35000)])});
     if (refreshController !== controller || result.symbol !== selected) return;
-    workspace = {...result, selectedFrame:frame};
+    workspace = {...result, selectedFrame:frame, selectedVenue};
     render(result);
     syncStream(result.market);
     if (result.market.status === "snapshot") pulseFlow();
@@ -409,12 +476,20 @@ async function refresh() {
 byId("market-form").addEventListener("submit", event => {
   event.preventDefault();
   const candidate = byId("symbol").value.trim().toUpperCase().replace(/[ /]/g, "");
-  if (!/^[A-Z0-9]{1,22}USDT$/.test(candidate)) {
+  if (!pairPattern.test(candidate)) {
     byId("status").textContent = "أدخل رمزًا مثل BTCUSDT أو STAMPUSDT.";
     return;
   }
-  if (candidate !== symbol || (workspace && workspace.selectedFrame !== byId("frame").value)) {
+  const changed = candidate !== symbol;
+  if (changed) {
     symbol = candidate;
+    applyStudy();
+    renderPreferences();
+    renderVenues(symbol, "");
+  }
+  const nextVenue = byId("venue").value;
+  if (changed || venue !== nextVenue || (workspace && workspace.selectedFrame !== byId("frame").value)) {
+    venue = nextVenue;
     workspace = null;
     syncStream();
     render({});
@@ -427,7 +502,30 @@ byId("agent").addEventListener("change", event => {
   byId("attachment").disabled = byId("include-market").disabled = event.target.value !== "qwen";
 });
 byId("layers").addEventListener("change", () => { if (workspace?.market) drawChart(workspace.market); });
-byId("frame").addEventListener("change", () => byId("market-form").requestSubmit());
+for (const id of ["frame","venue"]) byId(id).addEventListener("change", () => byId("market-form").requestSubmit());
+byId("favorite").addEventListener("click", () => {
+  preferences.favorites = preferences.favorites.includes(symbol)
+    ? preferences.favorites.filter(pair => pair !== symbol) : [...preferences.favorites, symbol];
+  renderPreferences();
+  savePreferences("");
+});
+byId("save-study").addEventListener("click", () => {
+  preferences.general = currentStudy();
+  savePreferences("حُفظت الدراسة العامة للأسواق التي ليس لها تخصيص.");
+});
+byId("save-market-study").addEventListener("click", () => {
+  preferences.studies[symbol] = currentStudy();
+  renderPreferences();
+  savePreferences("حُفظ تخصيص " + symbol);
+});
+byId("reset-market-study").addEventListener("click", () => {
+  delete preferences.studies[symbol];
+  applyStudy();
+  renderPreferences();
+  savePreferences("أصبح السوق يستخدم الدراسة العامة.");
+  if (workspace?.market && workspace.selectedFrame === byId("frame").value) drawChart(workspace.market);
+  byId("market-form").requestSubmit();
+});
 byId("logout").addEventListener("click", async () => {
   await fetch("/logout", {method:"POST",credentials:"same-origin"});
   location.assign("/");
@@ -512,16 +610,22 @@ if (offline) {
   workspace = snapshot;
   render(snapshot);
   byId("status").textContent = "نسخة مؤرشفة للعمل دون اتصال";
-  for (const id of ["market-form","logout","agents","tools"]) byId(id).hidden = true;
+  for (const id of ["market-form","workspace-preferences","logout","agents","tools"]) byId(id).hidden = true;
 } else {
+  applyStudy();
+  renderVenues(symbol, venue);
+  renderPreferences();
   const initial = byId("stamp-initial");
-  if (initial) {
+  if (initial && byId("frame").value === "1h") {
     workspace = {...JSON.parse(initial.content.textContent), selectedFrame:byId("frame").value};
     render(workspace);
   }
   refresh();
   const links = byId("symbols");
   request("/api/assets/universe").then(data => {
+    listings = data.venues || {};
+    renderVenues(symbol, venue);
+    if (byId("venue").value !== venue) byId("market-form").requestSubmit();
     const existing = new Set([...links.options].map(option => option.value));
     for (const pair of data.pairs || []) if (!existing.has(pair)) links.append(new Option(pair, pair));
   }).catch(() => {});

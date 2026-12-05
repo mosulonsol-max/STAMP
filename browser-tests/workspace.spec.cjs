@@ -15,13 +15,13 @@ test('one workspace keeps chart, research and tools on the selected market', asy
       const stamp = symbol === 'STAMPUSDT';
       return route.fulfill({json:{
         symbol, instrument: {venue:stamp?'PumpSwap':'MEXC', price_currency:stamp?'USD':'USDT'},
-        market:{status:'snapshot',price:2,observed_utc:observed,candles:[bar, {...bar,t:bar.t + 3 * 3600000}],currency:stamp?'USD':'USDT'},
+        market:{status:'snapshot',venue:url.searchParams.get('venue') || (stamp?'PumpSwap':'MEXC'),price:2,observed_utc:observed,candles:[bar, {...bar,t:bar.t + 3 * 3600000}],currency:stamp?'USD':'USDT'},
         research:stamp?{currency:'USD',forecasts:{'1h':{currency:'USD',predicted_price:3,due_at_utc:due}},
           comparison:[{horizon:'1h',predicted_price:3,actual_price:2}]}:null,
         project:{stages:[],laboratory:{decisions:[]}}
       }});
     }
-    if (url.pathname === '/api/assets/universe') return route.fulfill({json:{pairs:['STAMPUSDT','BTCUSDT']}});
+    if (url.pathname === '/api/assets/universe') return route.fulfill({json:{pairs:['STAMPUSDT','BTCUSDT','ETHUSDT'],venues:{BTCUSDT:['MEXC','OKX'],ETHUSDT:['MEXC']}}});
     if (url.pathname === '/api/market-flow') return route.fulfill({json:{market_cap_usd:100,volume_24h_usd:200,stablecoin_supply_usd:300}});
     return route.fulfill({status:503,json:{}});
   });
@@ -41,6 +41,25 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await expect(page.locator('#metrics')).toContainText('2 USDT');
   await expect(page.locator('#comparison')).not.toContainText('3 USD');
   await expect(page.locator('#forecast-plot-panel')).toBeHidden();
+  await page.getByRole('button',{name:'أضف إلى المفضلة'}).click();
+  await expect(page.locator('#favorites')).toContainText('BTCUSDT');
+  await page.locator('#venue').selectOption('OKX');
+  await expect(page.locator('#chart-source')).toContainText('OKX');
+  await page.locator('#frame').selectOption('4h');
+  await page.getByRole('button',{name:'حفظ الدراسة لكل الأسواق'}).click();
+  await page.locator('#frame').selectOption('15m');
+  await page.getByRole('button',{name:'حفظ لهذا السوق'}).click();
+  await page.locator('#symbol').fill('ETHUSDT');
+  await page.getByRole('button',{name:'عرض السوق'}).click();
+  await expect(page.locator('#frame')).toHaveValue('4h');
+  await page.locator('#favorites button').click();
+  await expect(page.locator('#frame')).toHaveValue('15m');
+  await page.reload();
+  await expect(page.locator('#favorites')).toContainText('BTCUSDT');
+  await page.locator('#favorites button').click();
+  await expect(page.locator('#frame')).toHaveValue('15m');
+  await page.getByRole('button',{name:'استخدام الدراسة العامة'}).click();
+  await expect(page.locator('#frame')).toHaveValue('4h');
   const liquidity = page.locator('.panel').filter({has:page.getByRole('heading',{name:'السيولة العالمية',exact:true})});
   await liquidity.getByRole('button',{name:'عرض',exact:true}).click();
   await expect(liquidity).toContainText('300');
