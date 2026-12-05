@@ -13,14 +13,19 @@
 <a class="skip" href="#main">انتقل إلى المحتوى</a>
 <header class="mast"><a class="brand" href="#overview"><span>S</span><b>STAMP</b></a><p>مساحة الأبحاث</p><button id="logout" type="button">خروج</button></header>
 <div class="layout">
-<nav aria-label="أقسام مساحة الأبحاث">
-<a href="#overview">السوق</a><a href="#forecasts">التوقعات والقياس</a><a href="#evidence">الأدلة والسياق</a><a href="#operations">التشغيل والمختبر</a><a href="#tools">أدوات السوق والمحفظة</a><a href="#agents">مساعدو البرمجة</a>
-</nav>
 <main id="main">
 <section id="overview" aria-labelledby="headline">
 <header class="intro"><div><p class="topline">السوق المختار</p><h1 id="headline">STAMP</h1><p id="instrument">بانتظار تعريف السوق</p></div>
 <form id="market-form"><label for="symbol">الأصل</label><input id="symbol" list="symbols" value="STAMPUSDT" maxlength="26" dir="ltr" required><datalist id="symbols"><option value="STAMPUSDT"><option value="BTCUSDT"><option value="ETHUSDT"><option value="SOLUSDT"><option value="ZECUSDT"></datalist>
 <label for="frame">الشموع</label><select id="frame"><option>15m</option><option selected>1h</option><option>4h</option><option>1d</option></select><button class="primary">عرض السوق</button></form></header>
+<div class="engine-board" aria-label="تدفق بيانات دورة البحث">
+<div class="engine-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+<a class="engine-core" href="#operations"><strong>STAMP</strong><span id="flow-engine">محرك التحليل</span></a>
+<a class="engine-node" href="#evidence"><strong>المصادر</strong><span id="flow-market">بانتظار البيانات</span></a>
+<a class="engine-node" href="#forecasts"><strong>التوقعات</strong><span id="flow-research">بانتظار السجل</span></a>
+<a class="engine-node" href="#operations"><strong>المختبر</strong><span id="flow-lab">بانتظار الدورة</span></a>
+<a class="engine-node" href="#tools"><strong>السيولة والمحافظ</strong><span id="flow-liquidity">بانتظار السوق</span></a>
+</div>
 <p id="status" class="status" role="status"></p>
 <div class="cards" id="metrics"></div>
 <article class="panel"><header class="panel-head"><h2>شموع السوق</h2><span id="chart-source"></span></header><fieldset id="layers"><legend>طبقات الرسم</legend><label><input type="checkbox" value="ichimoku"> إيشيموكو</label><label><input type="checkbox" value="fibonacci"> فيبوناتشي</label><label><input type="checkbox" value="elliott"> إليوت</label></fieldset><div id="chart" aria-label="رسم شموع السوق"></div><div id="candle-table"></div></article>
@@ -28,6 +33,7 @@
 <section id="forecasts" aria-labelledby="forecast-title">
 <header class="section-title"><h2 id="forecast-title">التوقعات والقياس</h2><span id="research-source"></span></header>
 <div class="cards" id="targets"></div>
+<article class="panel" id="forecast-plot-panel" hidden><header class="panel-head"><h3>التوقعات المستقبلية</h3><span id="forecast-plot-source"></span></header><div id="forecast-plot" aria-label="رسم نقاط الأسعار المتوقعة"></div></article>
 <article class="panel"><header class="panel-head"><h3>سجل القياس</h3><span id="research-counts"></span></header><div id="comparison"></div></article>
 <div id="validation"></div>
 </section>
@@ -41,6 +47,7 @@
 <div class="tool-grid"><article class="panel"><header class="panel-head"><h3>مراحل دورة البحث</h3></header><div id="stages"></div></article>
 <article class="panel"><header class="panel-head"><h3>تجارب المختبر</h3></header><div id="lab"></div></article></div>
 <div id="operations-tools" class="tool-grid"></div>
+<!-- integration-links -->
 </section>
 <section id="tools" aria-labelledby="tools-title">
 <header class="section-title"><h2 id="tools-title">أدوات السوق والمحفظة</h2></header>

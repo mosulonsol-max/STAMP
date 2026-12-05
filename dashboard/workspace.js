@@ -15,7 +15,12 @@ const value = x => x == null ? "—" : typeof x === "number" ? number.format(x) 
 const offline = Boolean(byId("stamp-snapshot"));
 let symbol = "STAMPUSDT";
 let workspace, refreshController, chart, candles;
-let chartMarket, overlays, stream, streamSymbol;
+let chartMarket, overlays, stream, streamSymbol, forecastChart, forecastSeries, flowTimer;
+const chartOptions = {autoSize:true,
+  layout:{background:{color:"#101b2a"},textColor:"#a5b7cb"},
+  grid:{vertLines:{color:"#23364b"},horzLines:{color:"#23364b"}},
+  timeScale:{timeVisible:true}};
+
 const intervals = { "15m":900000,"1h":3600000,"4h":14400000,"1d":86400000 };
 const forms = new Set();
 
@@ -108,17 +113,21 @@ function drawChart(market) {
   host.hidden = !points.length || !window.LightweightCharts;
   if (!host.hidden) {
     if (!chart) {
-      chart = LightweightCharts.createChart(host, {autoSize: true,
-        layout: {background: {color: "#fff"}, textColor: "#536963"},
-        grid: {vertLines: {color: "#e6eee6"}, horzLines: {color: "#e6eee6"}},
-        timeScale: {timeVisible: true}});
+      chart = LightweightCharts.createChart(host, chartOptions);
       candles = chart.addSeries(LightweightCharts.CandlestickSeries, {
         upColor: "#238265", downColor: "#b85c4d", borderVisible: false, wickUpColor: "#238265", wickDownColor: "#b85c4d"
       });
     }
     const precision = points.at(-1).close < .01 ? 10 : points.at(-1).close < 1 ? 6 : 3;
     candles.applyOptions({priceFormat: {type: "price", precision, minMove: 10 ** -precision}});
-    candles.setData(points);
+    const step = intervals[byId("frame").value] / 1000;
+    const timeline = [];
+    for (const point of points) {
+      const previous = timeline.at(-1);
+      if (previous && point.time - previous.time > step) timeline.push({time:previous.time + step});
+      timeline.push(point);
+    }
+    candles.setData(timeline);
     if (window.StampTechnical) {
       overlays ||= new StampTechnical.Layers(chart, candles, LightweightCharts);
       const frame = byId("frame").value;
@@ -135,10 +144,47 @@ function drawChart(market) {
     overlays?.render([], intervals[byId("frame").value], byId("frame").value, new Set());
     chartMarket = undefined;
   }
+  const gaps = points.slice(1).filter((point, index) =>
+    point.time - points[index].time > intervals[byId("frame").value] / 1000).length;
   const history = make("details");
-  history.append(make("summary", "جدول آخر الشموع المكتملة"), table(["الوقت", "افتتاح", "أعلى", "أدنى", "إغلاق"],
+  history.append(make("summary", "جدول آخر الشموع المكتملة" + (gaps ? " · فجوات مرصودة " + gaps : "")), table(["الوقت", "افتتاح", "أعلى", "أدنى", "إغلاق"],
     points.slice(-24).reverse().map(bar => [date(new Date(bar.time * 1000)), bar.open, bar.high, bar.low, bar.close])));
   byId("candle-table").replaceChildren(history);
+}
+
+function pulseFlow() {
+  const board = document.querySelector(".engine-board");
+  board.dataset.pulse = "true";
+  clearTimeout(flowTimer);
+  flowTimer = setTimeout(() => { board.dataset.pulse = "false"; }, 1250);
+}
+
+function drawForecasts(horizons, research, instrument) {
+  const panel = byId("forecast-plot-panel");
+  const rows = horizons.map(([, row]) => ({
+    time: Math.floor(Date.parse(row.due_at_utc) / 1000),
+    value: row.predicted_price,
+    currency: row.currency
+  })).filter(row => row.time > Date.now() / 1000 && Number.isFinite(row.value) &&
+    row.value > 0 && row.currency === research?.currency);
+  panel.hidden = !rows.length || !window.LightweightCharts;
+  if (panel.hidden) {
+    forecastSeries?.setData([]);
+    return;
+  }
+  if (!forecastChart) {
+    forecastChart = LightweightCharts.createChart(byId("forecast-plot"), chartOptions);
+    forecastSeries = forecastChart.addSeries(LightweightCharts.LineSeries, {
+      color: "#73e9ce", lineVisible:false, pointMarkersVisible:true,
+      pointMarkersRadius:5, priceLineVisible:false
+    });
+  }
+  byId("forecast-plot-source").textContent = [instrument.venue, research.currency].filter(Boolean).join(" · ");
+  const precision = Math.max(...rows.map(row => row.value < .01 ? 12 : row.value < 1 ? 6 : 3));
+  forecastSeries.applyOptions({priceFormat:{type:"price",precision,minMove:10 ** -precision}});
+  forecastSeries.setData([...new Map(rows.map(row => [row.time, {time:row.time,value:row.value}])).values()]
+    .sort((a, b) => a.time - b.time));
+  forecastChart.timeScale().fitContent();
 }
 
 function render(result) {
@@ -148,7 +194,7 @@ function render(result) {
   byId("headline").textContent = symbol === "STAMPUSDT" ? "STAMP" : symbol.replace(/USDT$/, " / USDT");
   byId("instrument").textContent = [instrument.venue, instrument.pool_quote ? "المجمّع مقابل " + instrument.pool_quote : null,
     instrument.price_currency].filter(Boolean).join(" · ");
-  byId("chart-source").textContent = [market.venue, currency, status].filter(Boolean).join(" · ");
+  byId("chart-source").textContent = [market.venue, currency, status, market.candle_source === "archive" ? "شموع مؤرشفة" : market.candle_source].filter(Boolean).join(" · ");
   byId("metrics").replaceChildren(
     card("السعر المرجعي", market.price == null ? "—" : value(market.price) + " " + currency, date(market.observed_utc)),
     card("تغير 24 ساعة", market.change_pct == null ? "—" : market.change_pct.toFixed(2) + "%"),
@@ -161,6 +207,13 @@ function render(result) {
   byId("research-source").textContent = [researchLabels[result.research_status] || (research ? "سجل التوقعات" : "سجل البحث غير متاح"),
     research && instrument.venue, research?.currency, research && date(research.recorded_at_utc)].filter(Boolean).join(" · ");
   const horizons = Object.entries(research?.forecasts || {});
+  drawForecasts(horizons, research, instrument);
+  byId("flow-engine").textContent = project.passed === true ? "دورة مكتملة" : project.passed === false ? "دورة متعثرة" : "حالة الدورة غير متاحة";
+  byId("flow-market").textContent = [market.venue, status].filter(Boolean).join(" · ");
+  byId("flow-research").textContent = research ? value(research.issued) + " توقعًا مسجلًا" : "السجل غير متاح";
+  byId("flow-lab").textContent = project.laboratory?.evaluated == null ? "القياس غير متاح" : value(project.laboratory.evaluated) + " تجربة مقيّمة";
+  byId("flow-liquidity").textContent = market.liquidity == null ? "السيولة غير متاحة" : money.format(market.liquidity) + " " + currency;
+  document.querySelector(".engine-board").dataset.active = String(market.status === "snapshot");
   byId("targets").replaceChildren(...(horizons.length ? horizons.map(([horizon, row]) => card(
     horizon + (Date.parse(row.due_at_utc) < Date.now() ? " · انتهى الأفق" : ""), value(row.predicted_price) + " " + row.currency,
     "موعد القياس " + date(row.due_at_utc) + (row.forecast_class === "pool_quote_no_change_baseline" ? " · مرجع ثبات السعر عند غياب شموع حديثة" : row.forecast_class === "approved_internal_model" ? " · معتمد للأبحاث عند الإصدار" : " · بحثي")
@@ -318,6 +371,7 @@ function syncStream(market) {
   stream = new StampMarket.Stream({symbol:next, onData(update) {
     if (symbol !== next || streamSymbol !== next || !update.quote || !Number.isFinite(update.quote.price)) return;
     const first = byId("metrics").firstElementChild;
+    pulseFlow();
     first?.replaceWith(card("سعر MEXC المباشر", value(update.quote.price) + " USDT", date(update.quote.provider_at_utc)));
   }});
   stream.start();
@@ -335,9 +389,10 @@ async function refresh() {
   try {
     const result = await request(query("/api/workspace", {symbol:selected,frame}), {signal:AbortSignal.any([controller.signal,AbortSignal.timeout(35000)])});
     if (refreshController !== controller || result.symbol !== selected) return;
-    workspace = result;
+    workspace = {...result, selectedFrame:frame};
     render(result);
     syncStream(result.market);
+    if (result.market.status === "snapshot") pulseFlow();
     const warnings = [];
     if (result.research_status === "worker_unavailable") warnings.push("تعذّر الاتصال بعامل الأبحاث");
     else if (!result.research) warnings.push("سجل التوقعات غير متاح");
@@ -358,7 +413,7 @@ byId("market-form").addEventListener("submit", event => {
     byId("status").textContent = "أدخل رمزًا مثل BTCUSDT أو STAMPUSDT.";
     return;
   }
-  if (candidate !== symbol) {
+  if (candidate !== symbol || (workspace && workspace.selectedFrame !== byId("frame").value)) {
     symbol = candidate;
     workspace = null;
     syncStream();
@@ -461,7 +516,7 @@ if (offline) {
 } else {
   const initial = byId("stamp-initial");
   if (initial) {
-    workspace = JSON.parse(initial.content.textContent);
+    workspace = {...JSON.parse(initial.content.textContent), selectedFrame:byId("frame").value};
     render(workspace);
   }
   refresh();

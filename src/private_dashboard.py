@@ -2,6 +2,7 @@
 import base64,datetime as dt,hmac,json,math,os,pathlib,threading,time,zlib,hashlib,secrets
 from concurrent.futures import ThreadPoolExecutor,as_completed
 from functools import lru_cache
+from html import escape
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.request import Request,urlopen
 from urllib.error import HTTPError,URLError
@@ -78,7 +79,7 @@ def _stamp_market_update(frame,bucket):
  if frame not in stamp_pool.FRAMES:raise ValueError("invalid_live_interval")
  with ThreadPoolExecutor(max_workers=2) as pool:
   quote=pool.submit(stamp_pool.live_quote)
-  record=stamp_pool.candle_record(frame,limit=8)
+  record=stamp_pool.candle_record(frame,limit=240)
  now_ms=int(time.time()*1000)
  try:
   from src.market_updates import recent_candles
@@ -568,6 +569,10 @@ def full_workspace(pair,frame):
   recent={bar["t"]:bar for bar in market["candles"]}
   recent.update({bar["t"]:bar for bar in live.get("closed",[])})
   market["candles"]=[recent[key] for key in sorted(recent)][-240:]
+  if live.get("closed"):
+   market["candle_source"]=live.get("candle_source")
+  elif market["candles"]:
+   market["candle_source"]="archive"
   quote=live.get("quote") or {}
   if num(quote.get("price")):
    market.update(status="snapshot",price=quote["price"],observed_utc=quote.get("retrieved_at_utc"),
@@ -580,6 +585,22 @@ def full_workspace(pair,frame):
                           observed_utc=live.get("retrieved_at_utc"),change_pct=change,
                           volume=num(ticker.get("quoteVolume")),candles=((live.get("candles") or {}).get(frame) or [])[-240:])
  return report
+
+
+def integration_links():
+ links=[]
+ for variable,label in (("STAMP_AGENTGUI_URL","طرفية agentgui"),("STAMP_NOCODB_URL","بيانات NocoDB")):
+  address=os.getenv(variable,"").strip()
+  try:
+   url=urlsplit(address)
+   if url.scheme!="https" or not url.hostname or url.username is not None or url.password is not None:
+    continue
+  except ValueError:
+   continue
+  links.append(f'<a href="{escape(address,quote=True)}" target="_blank" rel="noopener noreferrer">{label}</a>')
+ if not links:
+  return b""
+ return ('<div class="integration-links" aria-label="خدمات المشروع">'+''.join(links)+'</div>').encode()
 
 
 def login_html(error=False, trades=False, preview=False):
@@ -912,6 +933,7 @@ class Handler(BaseHTTPRequestHandler):
   try:
    content=(ROOT/"dashboard"/name).read_bytes()
    if name=="workspace.html":
+    content=content.replace(b"<!-- integration-links -->",integration_links(),1)
     snapshot=read_embedded()
     if snapshot:
      payload=json.dumps(browser_projection(workspace_archive(snapshot)),ensure_ascii=False,allow_nan=False)

@@ -6,6 +6,7 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const observed = '2026-11-03T14:00:00Z';
+  const due = new Date(Date.now() + 3600000).toISOString();
   const bar = {t:Date.parse(observed),o:1,h:3,l:1,c:2};
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url());
@@ -14,8 +15,8 @@ test('one workspace keeps chart, research and tools on the selected market', asy
       const stamp = symbol === 'STAMPUSDT';
       return route.fulfill({json:{
         symbol, instrument: {venue:stamp?'PumpSwap':'MEXC', price_currency:stamp?'USD':'USDT'},
-        market:{status:'snapshot',price:2,observed_utc:observed,candles:[bar],currency:stamp?'USD':'USDT'},
-        research:stamp?{currency:'USD',forecasts:{'1h':{currency:'USD',predicted_price:3,due_at_utc:observed}},
+        market:{status:'snapshot',price:2,observed_utc:observed,candles:[bar, {...bar,t:bar.t + 3 * 3600000}],currency:stamp?'USD':'USDT'},
+        research:stamp?{currency:'USD',forecasts:{'1h':{currency:'USD',predicted_price:3,due_at_utc:due}},
           comparison:[{horizon:'1h',predicted_price:3,actual_price:2}]}:null,
         project:{stages:[],laboratory:{decisions:[]}}
       }});
@@ -30,10 +31,16 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await page.locator('form[action="/login"] button').click();
   await expect(page.locator('#chart canvas').first()).toBeVisible();
   await expect(page.locator('#comparison')).toContainText('3 USD');
+  await expect(page.locator('#forecast-plot canvas').first()).toBeVisible();
+  await expect(page.locator('#candle-table summary')).toContainText('فجوات مرصودة 1');
+  await expect(page.locator('.engine-board')).toHaveAttribute('data-active','true');
+  await page.getByRole('link',{name:/التوقعات/}).click();
+  await expect(page).toHaveURL(/#forecasts$/);
   await page.locator('#symbol').fill('BTCUSDT');
   await page.getByRole('button',{name:'عرض السوق'}).click();
   await expect(page.locator('#metrics')).toContainText('2 USDT');
   await expect(page.locator('#comparison')).not.toContainText('3 USD');
+  await expect(page.locator('#forecast-plot-panel')).toBeHidden();
   const liquidity = page.locator('.panel').filter({has:page.getByRole('heading',{name:'السيولة العالمية',exact:true})});
   await liquidity.getByRole('button',{name:'عرض',exact:true}).click();
   await expect(liquidity).toContainText('300');
