@@ -26,6 +26,10 @@ test('one workspace keeps chart, research and tools on the selected market', asy
         project:{stages:[],laboratory:{decisions:[]}}
       }});
     }
+    if (url.pathname === '/api/research/target') {
+      return route.fulfill({json:{status:'research_gate_not_met',validation_samples:30,feature_count:8,
+        multisource_brier:.23,candle_brier:.20,baseline_brier:.22}});
+    }
     if (url.pathname === '/api/assets/universe') return route.fulfill({json:{pairs:['STAMPUSDT','BTCUSDT','ETHUSDT'],venues:{BTCUSDT:['MEXC','OKX'],ETHUSDT:['MEXC']}}});
     if (url.pathname === '/api/market-flow') return route.fulfill({json:{market_cap_usd:100,volume_24h_usd:200,stablecoin_supply_usd:300}});
     return route.fulfill({status:503,json:{}});
@@ -50,6 +54,8 @@ test('one workspace keeps chart, research and tools on the selected market', asy
     await expect(page.locator('#target-result')).toContainText('100.0% (44 من 44)');
     await expect(page.locator('#target-result')).toContainText('Brier) 0.000');
     await expect(page.locator('#target-result')).toContainText('بسبب الفجوات 1');
+    await expect(page.locator('#target-model')).toContainText('النموذج لم يتفوق');
+    await expect(page.locator('#target-model')).toContainText('متغيرات مؤهلة 8');
   }
   await page.locator('#symbol').fill('BTCUSDT');
   await page.getByRole('button',{name:'عرض السوق'}).click();

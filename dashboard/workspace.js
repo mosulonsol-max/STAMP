@@ -595,12 +595,61 @@ async function refresh() {
   }
 }
 
+let targetRequest;
+async function refreshTargetModel() {
+  targetRequest?.abort();
+  const output = byId("target-model");
+  output.textContent = "";
+  const price = byId("target-price").valueAsNumber;
+  if (!Number.isFinite(price) || price <= 0 || offline) return;
+  if (symbol !== "STAMPUSDT" || byId("frame").value !== "1h") {
+    output.textContent = "النموذج متعدد المصادر متاح لأفق الشموع الساعية في سوق STAMP.";
+    return;
+  }
+  const controller = new AbortController();
+  targetRequest = controller;
+  output.textContent = "جارٍ اختبار النموذج متعدد المصادر…";
+  try {
+    const report = await request(query("/api/research/target", {
+      symbol, price, hours:byId("target-window").value
+    }), {signal:AbortSignal.any([controller.signal,AbortSignal.timeout(35000)])});
+    if (controller.signal.aborted) return;
+    const labels = {insufficient_history:"السجل الساعي غير كافٍ",
+      stale_reference:"مرجع السوق قديم", invalid_relative_target:"الهدف غير صالح بالنسبة إلى المرجع",
+      insufficient_validation:"الحالات المؤهلة للاختبار غير كافية", insufficient_sources:"المصادر المتزامنة غير كافية",
+      research_gate_not_met:"النموذج لم يتفوق على مرجعي الشموع والنسبة التاريخية في الاختبار"};
+    const audit = report.validation_samples
+      ? " · اختبار " + report.validation_samples + " نافذة · Brier: " + report.multisource_brier.toFixed(3)
+        + " · الشموع " + report.candle_brier.toFixed(3) + " · النسبة التاريخية " + report.baseline_brier.toFixed(3)
+        + " · متغيرات مؤهلة " + report.feature_count
+      : "";
+    if (report.status !== "experimental") {
+      output.textContent = (labels[report.status] || "النموذج غير متاح") + audit + ".";
+      return;
+    }
+    output.textContent = "احتمال نموذجي تجريبي " + (100 * report.hit_probability).toFixed(1) + "%" +
+      " · نافذة " + report.hours + " ساعة · مرجع " + date(new Date(report.reference_ms)) + audit +
+      (report.conditional_hours == null ? " · لم يُعتمد تقدير مستقل للتوقيت." :
+        " · إذا بلغ الهدف، الزمن المقدّر " + report.conditional_hours.toFixed(1) + " ساعة.");
+  } catch {
+    if (!controller.signal.aborted) output.textContent = "تعذّر تحميل نتيجة النموذج متعدد المصادر.";
+  }
+}
+
 byId("target-form").addEventListener("submit", event => {
   event.preventDefault();
   renderTargetStudy();
+  refreshTargetModel();
 });
 byId("target-window").addEventListener("change", () => {
-  if (byId("target-price").value) renderTargetStudy();
+  if (byId("target-price").value) {
+    renderTargetStudy();
+    refreshTargetModel();
+  }
+});
+byId("target-price").addEventListener("input", () => {
+  targetRequest?.abort();
+  byId("target-model").textContent = "";
 });
 
 byId("market-form").addEventListener("submit", event => {
@@ -624,6 +673,8 @@ byId("market-form").addEventListener("submit", event => {
   const nextVenue = byId("venue").value;
   if (changed || venue !== nextVenue || (workspace && workspace.selectedFrame !== byId("frame").value)) {
     venue = nextVenue;
+    targetRequest?.abort();
+    byId("target-model").textContent = "";
     workspace = null;
     syncStream();
     render({});

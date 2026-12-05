@@ -556,6 +556,25 @@ def workspace_archive(snapshot, frame="1h"):
  return report
 
 
+def stamp_target_report(target,hours):
+ try:
+  from src.model_inputs import Inputs
+  from src.target_research import study
+ except ImportError:
+  from model_inputs import Inputs
+  from target_research import study
+ snapshot=cached_research_only() or {}
+ archive=workspace_archive(snapshot)
+ bars={bar["t"]:bar for bar in archive["market"]["candles"]}
+ # The bundled archive keeps substantially more history than the chart.
+ if archive["research"] is not None:
+  bars.update({bar["t"]:bar for bar in (snapshot.get("candles") or {}).get("1h",[])})
+ live=stamp_market_update("1h")
+ if live.get("market",{}).get("id")==stamp_pool.MARKET["id"]:
+  bars.update({bar["t"]:bar for bar in live.get("closed",[])})
+ return study(list(bars.values()),target,hours,Inputs(ROOT,stamp_pool.MARKET["id"]),int(time.time()*1000))
+
+
 def full_workspace(pair,frame,venue=None):
  try:from src import market_gateway
  except ImportError:import market_gateway
@@ -769,6 +788,22 @@ class Handler(BaseHTTPRequestHandler):
     with urlopen(req,timeout=12) as response:result=json.loads(response.read(200000))
     return self.send(200,json.dumps(result,allow_nan=False).encode(),"application/json; charset=utf-8")
    except Exception as exc:return self.send(503,json.dumps({"error":"news_intelligence_unavailable","reason":type(exc).__name__}).encode(),"application/json; charset=utf-8")
+  if path=="/api/research/target":
+   query=parse_qs(urlsplit(self.path).query)
+   try:
+    try:from src.target_research import WINDOWS
+    except ImportError:from target_research import WINDOWS
+    target=float(query.get("price",[""])[0])
+    hours=int(query.get("hours",[""])[0])
+    if query.get("symbol")!=[STAMP] or hours not in WINDOWS or not math.isfinite(target) or target<=0:
+     raise ValueError("invalid_target")
+   except (ValueError,OverflowError):
+    return self.send(400,b'{"error":"invalid_target"}',"application/json")
+   try:
+    report=stamp_target_report(target,hours)
+    return self.send(200,json.dumps(report,allow_nan=False).encode(),"application/json; charset=utf-8")
+   except (OSError,ValueError,RuntimeError):
+    return self.send(503,b'{"error":"target_research_unavailable"}',"application/json")
   if path=="/api/workspace":
    try:from src.multi_asset import VENUES
    except ImportError:from multi_asset import VENUES

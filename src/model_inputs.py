@@ -6,7 +6,10 @@ Missing/stale/unverified inputs become zero WITH a separate availability mask,
 not a measured zero. Existing raw evidence remains untouched.
 """
 import bisect,datetime as dt,hashlib,json,math,pathlib,statistics,re
-from market_overview import summarize,CONTRACT
+try:
+ from .market_overview import summarize,CONTRACT
+except ImportError:
+ from market_overview import summarize,CONTRACT
 HOUR=3600000
 GROUPS={
  'regime':['volatility_24','volatility_ratio','range_pct','close_vs_mean20','volume_ratio','momentum_6h','rsi14'],
