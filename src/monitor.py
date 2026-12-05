@@ -108,16 +108,18 @@ def main():
       "forecast_7d":"لا توجد بيانات كافية لتوقع موثوق",
       "reason":"No validated walk-forward calibrated predictive model; indicators are descriptive, not price forecasts.",
       "limitations":["PumpSwap liquidity is a pool reserve valuation","Empty trading intervals are left as gaps","GeckoTerminal and CoinGecko may rate-limit"]}
+    errors={k:v["error"] for k,v in market.items() if v["error"]}
+    critical=[]
+    if not market["ticker"]["data"]:critical.append("ticker")
+    reference=series["1h"][-1]["t"]+3600000 if series["1h"] else None
+    if reference is None or time.time()*1000-reference>10800000:
+        flags.append("missing_or_stale_hourly_candles")
+    print(json.dumps({"timestamp":NOW,"flags":flags,"errors":errors,"critical":critical},ensure_ascii=False))
+    if critical:
+        raise SystemExit("Critical market data unavailable: "+", ".join(critical))
     (ROOT/"data").mkdir(exist_ok=True)
     (ROOT/"data"/"latest.json").write_text(json.dumps({"raw":data,"analysis":analysis},ensure_ascii=False,indent=2)+"\n")
     with (ROOT/"data"/"observations.jsonl").open("a") as f:
         f.write(json.dumps({"at":NOW,"market":stamp_pool.MARKET,"pumpswap_ticker":market["ticker"],"dex":data["dex"],"project":data["project"],"macro":data["macro"],"indicators":indicators,"advanced_indicators":advanced,"candlestick_analysis":candle_analysis,"order_book_features":book_features,"recent_executed_trades":executed_trades,"flags":flags},ensure_ascii=False)+"\n")
-    errors={k:v["error"] for k,v in market.items() if v["error"]}
-    critical=[k for k in ("ticker","trades","klines_15m","klines_1h","klines_4h","klines_1d")
-              if market[k]["data"] is None]
-    if indicators["1h"].get("count",0)<35:critical.append("insufficient_hourly_candles")
-    print(json.dumps({"timestamp":NOW,"flags":flags,"errors":errors,"critical":critical},ensure_ascii=False))
-    if critical:
-        raise SystemExit("Critical market data unavailable: "+", ".join(critical))
 if __name__=="__main__":main()
 

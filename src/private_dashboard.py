@@ -513,19 +513,22 @@ def research_workspace(pair, snapshot=None):
  archive=observatory_archive(snapshot) if snapshot else {}
  operations={key:archive.get(key) for key in ("run","recorded_at_utc","passed","stages","laboratory")}
  engine=None
+ research_status="archived" if pair==STAMP else "available"
  if pair==STAMP:
   instrument={**stamp_pool.MARKET,"symbol":pair}
   provenance=((snapshot or {}).get("market") or {}).get("provenance") or {}
   matching=provenance.get("id")==instrument["id"] and provenance.get("price_currency")==instrument["price_currency"]
   research=pool_forecast_results(snapshot,archive) if matching else None
+  if not matching:research_status="archive_unavailable"
  else:
   instrument={"id":"mexc:"+pair,"symbol":pair,"venue":"MEXC","price_currency":"USDT"}
   try:
    engine=worker_research(pair,True)
   except (OSError,ValueError):
-   pass
+   research_status="worker_unavailable"
   research=worker_forecast_results(engine) if engine else None
- return {"symbol":pair,"instrument":instrument,"engine":engine,"research":research,"project":operations}
+  if engine and not research["forecasts"]:research_status="no_forecasts"
+ return {"symbol":pair,"instrument":instrument,"engine":engine,"research":research,"research_status":research_status,"project":operations}
 
 
 def workspace_archive(snapshot, frame="1h"):

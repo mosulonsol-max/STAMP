@@ -1,17 +1,22 @@
 """Test actual production responses from GitHub Actions (outside Vercel).
 
-No password is needed or logged. Public /healthz and the login form must return 200.
+Optional configured credentials are used only against the production host. Public /healthz and the login form must return 200.
 All other routes must return 401 with the app's Basic challenge, not
 a Vercel access page, a redirect, or a missing-function 500.
 """
-import sys,time,urllib.request,urllib.error,urllib.parse,json,datetime,pathlib
+import base64,os,sys,time,urllib.request,urllib.error,urllib.parse,json,datetime,pathlib
 HOST="https://stamp-one-opal.vercel.app"
 CHECKS=[("/healthz",200),("/",200),("/assets/workspace.js",401),("/assets/chart.js",200),("/api/dashboard",401),("/api/dashboard-lite",401),("/api/quote",401),("/api/status",401)]
-def request(path):
- req=urllib.request.Request(HOST+path,headers={"User-Agent":"STAMP-production-smoke/1.0","Accept":"*/*"})
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+ def redirect_request(self,*args,**kwargs):
+  return None
+def request(path,authorization=None):
+ headers={"User-Agent":"STAMP-production-smoke/1.0","Accept":"*/*"}
+ if authorization:headers["Authorization"]=authorization
+ req=urllib.request.Request(HOST+path,headers=headers)
  try:
-  with urllib.request.urlopen(req,timeout=15) as response:
-   return response.status,{k.lower():v for k,v in response.headers.items()},response.read(16384)
+  with urllib.request.build_opener(NoRedirect).open(req,timeout=15) as response:
+   return response.status,{k.lower():v for k,v in response.headers.items()},response.read(512000)
  except urllib.error.HTTPError as e:
   return e.code,{k.lower():v for k,v in e.headers.items()},e.read(16384)
 def main():
@@ -50,11 +55,26 @@ def main():
  except Exception as e:
   checks.append({"path":"POST /login (invalid credentials)","passed":False,"error":type(e).__name__})
   failed.append("login rejection check: "+type(e).__name__)
+ user=os.getenv("STAMP_SMOKE_USER")
+ password=os.getenv("STAMP_SMOKE_PASSWORD")
+ authenticated="not_configured"
+ if user and password:
+  authorization="Basic "+base64.b64encode((user+":"+password).encode()).decode()
+  try:
+   page_status,_,page=request("/",authorization)
+   api_status,_,raw=request("/api/workspace?symbol=STAMPUSDT&frame=1h",authorization)
+   result=json.loads(raw)
+   ok=page_status==200 and b'id="market-form"' in page and api_status==200 and result.get("symbol")=="STAMPUSDT" and isinstance(result.get("market"),dict)
+  except (OSError,ValueError,TypeError):
+   ok=False
+  authenticated="passed" if ok else "failed"
+  if not ok:failed.append("authenticated workspace check failed")
+ print("Authenticated workspace: "+authenticated)
  pathlib.Path("data").mkdir(exist_ok=True)
- pathlib.Path("data/production_smoke.json").write_text(json.dumps({"checked_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"host":HOST,"passed":not failed,"checks":checks},indent=2)+"\\n")
+ pathlib.Path("data/production_smoke.json").write_text(json.dumps({"checked_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"host":HOST,"passed":not failed,"authenticated":authenticated,"checks":checks},indent=2)+"\\n")
  if failed:
   print("PRODUCTION SMOKE FAILED:",*failed,sep="\n - ")
   return 1
- print("Production routing and Basic auth gates confirmed. Authenticated data/API still require a separate authorized browser test.")
+ print("Production routing and configured checks passed.")
  return 0
 if __name__=="__main__":sys.exit(main())

@@ -63,6 +63,31 @@ function details(label, payload) {
   return panel;
 }
 
+function qualitySummary(validation) {
+  const panel = make("section", null, "panel");
+  panel.append(make("h3", "قرارات النماذج وفحص الجودة"));
+  const rows = validation?.assurance?.horizons || validation || {};
+  const labels = {approved_research:"معتمد للأبحاث",failed_evidence:"لم يجتز الاختبار",
+    insufficient_evidence:"الأدلة غير كافية",eligible_research:"مؤهل للأبحاث",research_only:"تجريبي"};
+  const reasons = {invalid_forecast_timestamps:"توقيت التوقع غير صالح",incorrect_target_horizon:"أفق غير مطابق",
+    invalid_forecast_values:"قيم التوقع ناقصة أو غير صالحة",inconsistent_forecast_values:"قيم التوقع غير متسقة",
+    incorrect_forecast_horizon:"أفق غير مطابق",missing_matching_model_decision:"قرار النموذج غير مطابق",
+    model_decision_stale:"قرار اعتماد قديم",model_input_stale:"مدخلات قديمة",forecast_target_elapsed:"انتهى أفق التوقع",
+    insufficient_prospective_outcomes:"نتائج مستقبلية غير كافية",insufficient_forward_validation:"عينات الاختبار غير كافية",
+    forward_error_not_better_than_baseline:"لم يتفوق على السعر الثابت في الاختبار",
+    forward_direction_uncertain:"دقة الاتجاه غير مؤكدة",recent_prediction_error_not_better_than_baseline:"خطأ القياس الأخير لم يتفوق على السعر الثابت",
+    recent_direction_uncertain:"دقة الاتجاه في النتائج الأخيرة غير مؤكدة",
+    model_input_unavailable_or_stale:"مدخلات السوق قديمة أو غير متاحة",
+    approval_evidence_inconsistent:"أدلة الاعتماد غير متسقة"};
+  panel.append(table(["الأفق","الحالة","عينات الاختبار","نتائج مستقبلية مؤهلة","ملاحظات"],
+    Object.entries(rows).filter(([,row])=>row && typeof row==="object").map(([horizon,row])=>[
+      horizon, labels[row.predictive_validity || row.status] || "غير متاح", row.forward?.samples,
+      row.prospective?.samples ?? row.observed_samples,
+      [...new Set([...(row.issues || []),...(row.reason_codes || [])])].map(key=>reasons[key] || key).join("، ") || "—"
+    ])));
+  return panel;
+}
+
 function card(label, amount, note) {
   const result = make("article", null, "card");
   const quantity = make("strong", amount);
@@ -131,21 +156,26 @@ function render(result) {
     card("سيولة المجمّع", market.liquidity == null ? "—" : money.format(market.liquidity) + " " + currency)
   );
   drawChart(market);
-  byId("research-source").textContent = research ? [instrument.venue, research.currency, date(research.recorded_at_utc)].join(" · ") : "سجل البحث غير متاح";
+  const researchLabels = {archived:"سجل مؤرشف",available:"سجل عامل الأبحاث",no_forecasts:"لم تصدر توقعات لهذا السوق",
+    archive_unavailable:"الأرشيف غير متاح",worker_unavailable:"تعذّر الاتصال بعامل الأبحاث"};
+  byId("research-source").textContent = [researchLabels[result.research_status] || (research ? "سجل التوقعات" : "سجل البحث غير متاح"),
+    research && instrument.venue, research?.currency, research && date(research.recorded_at_utc)].filter(Boolean).join(" · ");
   const horizons = Object.entries(research?.forecasts || {});
   byId("targets").replaceChildren(...(horizons.length ? horizons.map(([horizon, row]) => card(
     horizon + (Date.parse(row.due_at_utc) < Date.now() ? " · انتهى الأفق" : ""), value(row.predicted_price) + " " + row.currency,
     "موعد القياس " + date(row.due_at_utc) + (row.forecast_class === "approved_internal_model" ? " · معتمد للأبحاث عند الإصدار" : " · بحثي")
   )) : [make("p", "لا توجد توقعات صادرة في السجل المتاح.", "muted")]));
   byId("research-counts").textContent = research ? "صادرة " + value(research.issued) + " · مقاسة " + value(research.measured) : "";
-  byId("comparison").replaceChildren(table(["الأفق", "وقت الإصدار / المرجع", "موعد القياس", "التوقع", "السعر المقاس", "الفرق", "وقت القياس"],
+  byId("comparison").replaceChildren(table(["الأفق", "وقت الإصدار / المرجع", "موعد القياس", "التوقع", "السعر المقاس", "الفرق", "وقت القياس", "حالة القياس"],
     (research?.comparison || []).map(row => {
       const unit = row.currency || research.currency;
       const error = row.actual_price > 0 ? ((row.predicted_price / row.actual_price - 1) * 100).toFixed(2) + "%" : "—";
       return [row.horizon, date(row.created_utc), date(row.due_utc), value(row.predicted_price) + " " + unit,
-        row.actual_price == null ? "—" : value(row.actual_price) + " " + unit, error, date(row.measurement_time_utc)];
+        row.actual_price == null ? "—" : value(row.actual_price) + " " + unit, error, date(row.measurement_time_utc),
+        row.actual_price != null ? "تم القياس" : row.status === "missing_timely_observation" ? "لا توجد قراءة ضمن المهلة" :
+        Date.parse(row.due_utc) <= Date.now() ? "انتهى الأفق والقياس غير متاح" : "بانتظار القياس"];
     })));
-  byId("validation").replaceChildren(details("قرارات النماذج وفحص الجودة", validation));
+  byId("validation").replaceChildren(qualitySummary(validation));
   byId("evidence-cards").replaceChildren();
   for (const fact of evidence?.market_brief?.facts || []) {
     byId("evidence-cards").append(make("p", fact.ar + " · " + date(fact.observed_utc)));
@@ -309,7 +339,8 @@ async function refresh() {
     render(result);
     syncStream(result.market);
     const warnings = [];
-    if (!result.research) warnings.push("سجل التوقعات غير متاح");
+    if (result.research_status === "worker_unavailable") warnings.push("تعذّر الاتصال بعامل الأبحاث");
+    else if (!result.research) warnings.push("سجل التوقعات غير متاح");
     if (result.market.status !== "snapshot") warnings.push(result.market.candles?.length ? "يعرض الرسم آخر أرشيف متاح" : "مصدر السوق غير متاح");
     status.textContent = warnings.join(" · ");
     status.dataset.error = String(Boolean(warnings.length));

@@ -43,6 +43,13 @@ class ResearchStorageTests(unittest.TestCase):
   client=MagicMock();client.connect.return_value.__enter__.return_value=c
   with patch.dict(os.environ,{'DATABASE_URL':'postgres://test'}),patch.dict(sys.modules,{'psycopg':client}):
    self.assertEqual(storage.load_pair('UNKNOWNUSDT'),{'records':[]})
+ def test_cycle_archive_retains_evidence_and_omits_rebuilt_projections(self):
+  state={'records':[{'id':'a','outcome':{'actual_price':10}}],
+         'validation':{'BTCUSDT|1h':{'status':'research_only'}},'model_selections':{'BTCUSDT|1h':{}}}
+  decoded=storage.decode_state(storage.encode_state(state),skip_review=True,for_cycle=True)
+  self.assertEqual(decoded['records'],state['records'])
+  self.assertEqual(decoded['model_selections'],state['model_selections'])
+  self.assertNotIn('validation',decoded)
  def test_streaming_archive_rejects_nan(self):
   with self.assertRaises(ValueError):storage.encode_state({'records':[{'price':float('nan')}]})
 if __name__=='__main__':unittest.main()

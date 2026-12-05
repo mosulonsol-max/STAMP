@@ -1,6 +1,7 @@
 """Autonomous per-asset prospective validation. Never promote from backtests alone."""
 import datetime as dt,gzip,json,math,os,pathlib
 from array import array
+from collections import deque
 import watch_priority
 from multi_asset import symbol,forecasts,candles,universe,recent_closed_returns
 from forecast_adaptation import DEFAULT, advance, drift, shared_models, transferred_model
@@ -35,7 +36,7 @@ def load():
             prepare_archive_chunks(conn)
             row=conn.execute("SELECT updated_at FROM research_state_compact WHERE id=1 FOR SHARE").fetchone()
             if not row:raise RuntimeError("research_state_not_initialized")
-            data=read_archive(conn,row[0])
+            data=read_archive(conn,row[0],for_cycle=True)
             data["_storage_revision"]=row[0].isoformat()
             return data
     try:
@@ -171,6 +172,8 @@ def reconcile(data,now=None):
     for rec in records:
         if isinstance(rec,dict) and isinstance(rec.get("id"),str):by_id.setdefault(rec["id"],rec)
     records=list(by_id.values())
+    del by_id
+    data["records"]=records
     # Never evaluate against a later/future candle without matching the recorded target.
     due_groups={}
     for record in records:
@@ -239,6 +242,7 @@ def reconcile(data,now=None):
                     "squared_log_error":math.log(actual/rec["predicted_price"])**2,
                     "baseline_squared_log_error":math.log(actual/rec["reference_price"])**2}
                 diagnostics["settled_this_cycle"]+=1
+    del due_groups
     data["settlement"]=diagnostics
     # Keep every issued forecast and outcome. Do not truncate evidence or silently discard history.
     data["records"]=records
@@ -249,11 +253,13 @@ def reconcile(data,now=None):
     grouped_settled={}
     for record in records:
         key=(record["pair"],record["frame"])
-        group=grouped_settled.setdefault(key,[])
-        if record.get("outcome") and audit_records([record])["passed"]:group.append(record)
+        group=grouped_settled.setdefault(key,None)
+        if record.get("outcome") and audit_records([record])["passed"]:
+            if group is None:
+                group=grouped_settled[key]=deque(maxlen=120)
+            group.append(record)
     for pair,frame in sorted(grouped_settled):
-        settled=grouped_settled[(pair,frame)]
-        settled=settled[-120:]
+        settled=grouped_settled.pop((pair,frame)) or ()
         skill=None
         if settled:
             err=sum(r["outcome"]["squared_log_error"] for r in settled)

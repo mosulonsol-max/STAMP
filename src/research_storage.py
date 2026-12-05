@@ -20,11 +20,11 @@ def _encode_archive(data, output):
     with gzip.GzipFile(fileobj=output,mode='wb',compresslevel=3,mtime=0) as zipped:
         with io.TextIOWrapper(zipped,encoding='utf-8') as text:
             json.dump(data,text,separators=(',',':'),ensure_ascii=False,allow_nan=False,default=_json_default)
-def decode_state(payload, *, skip_review=False):
-    return _decode_archive(io.BytesIO(payload), skip_review=skip_review)
+def decode_state(payload, *, skip_review=False, for_cycle=False):
+    return _decode_archive(io.BytesIO(payload), skip_review=skip_review, for_cycle=for_cycle)
 
 
-def _decode_archive(source, *, skip_review):
+def _decode_archive(source, *, skip_review, for_cycle=False):
     # Share repeated JSON field names inside this decode. The table is local
     # and capped so growing archive identifiers cannot accumulate across cycles.
     field_names = {}
@@ -39,18 +39,21 @@ def _decode_archive(source, *, skip_review):
                 key = field_names.setdefault(key, key)
             if key in ("pair", "frame", "model_version", "method", "validation_at_issue",
                        "model_origin", "reference_at_utc", "due_at_utc", "target_at_utc",
-                       "measured_at_utc", "reason", "status") and isinstance(value, str):
-                if len(values) < 32768:
+                       "measured_at_utc", "checked_at_utc", "updated_at_utc", "evidence_source", "reason", "status") and isinstance(value, str):
+                if value in values or len(values) < 32768:
                     value = values.setdefault(value, value)
             super().__setitem__(key, value)
 
     def archive_events(zipped):
         events = iter(ijson.parse(zipped, use_float=True))
-        if skip_review:
+        omitted = {"autonomous_review"} if skip_review else set()
+        if for_cycle:
+            # Reconciliation rebuilds these projections from the immutable journal.
+            omitted.update(("approvals","learning","feedback","validation","measurement_summary"))
+        if omitted:
             events = (item for item in events
-                      if item[0] != "autonomous_review"
-                      and not item[0].startswith("autonomous_review.")
-                      and item != ("", "map_key", "autonomous_review"))
+                      if item[0].split(".", 1)[0] not in omitted
+                      and not (item[0] == "" and item[1] == "map_key" and item[2] in omitted))
         for prefix, event, value in events:
             if skip_review and event == "start_map" and prefix in (
                 "records.item.features.news", "records.item.news_effect",
@@ -106,7 +109,7 @@ def prepare_archive_chunks(conn):
     """)
 
 
-def read_archive(conn, revision):
+def read_archive(conn, revision, *, for_cycle=False):
     with TemporaryFile() as payload:
         with conn.cursor(name="stamp_archive_read") as cursor:
             cursor.itersize = 8
@@ -118,10 +121,10 @@ def read_archive(conn, revision):
                 payload.write(row[0])
         if payload.tell():
             payload.seek(0)
-            return _decode_archive(payload, skip_review=True)
+            return _decode_archive(payload, skip_review=True, for_cycle=for_cycle)
     # The original snapshot remains readable until the first chunked commit.
     row = conn.execute("SELECT payload FROM research_state_compact WHERE id=1").fetchone()
-    return decode_state(row[0], skip_review=True)
+    return decode_state(row[0], skip_review=True, for_cycle=for_cycle)
 
 
 def write_batches(cursor, sql, rows, size=8):
