@@ -28,6 +28,7 @@ def journal_metrics(events,version,horizon,now,market_id=None):
         elif e.get("event")=="outcome" and e.get("forecast_id"):outcomes[e["forecast_id"]]=e
     verified=[]
     for fid,f in forecasts.items():
+        if f.get("forecast_class")=="pool_quote_no_change_baseline":continue
         if f.get("model_version")!=version or f.get("horizon")!=horizon or f.get("market_id")!=market_id:continue
         outcome=outcomes.get(fid,{})
         created=timestamp(f.get("created_at_utc"));due=timestamp(f.get("due_at_utc"))

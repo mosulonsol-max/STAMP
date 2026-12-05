@@ -22,6 +22,33 @@ class HistoricalRecoveryTests(unittest.TestCase):
   return [json.loads(x) for x in self.journal.read_text().splitlines()]
  def candles(self,rows):
   (self.root/"data"/"candles"/"15m.json").write_text(json.dumps(rows))
+ def test_stale_model_uses_one_same_pool_mark_baseline_per_horizon_and_hour(self):
+  now=stamp("2026-12-05T12:05:00Z")
+  pool=forecast_audit.stamp_pool.MARKET
+  source=forecast_audit.stamp_pool.SOURCE
+  ticker={"market":pool,"source":source,"retrieved_at_utc":now.isoformat(),"data":{"lastPrice":0.00003}}
+  snapshot={"raw":{"collected_at_utc":now.isoformat(),"market":pool,"pumpswap":{"ticker":ticker}},
+            "analysis":{"ml_experimental":{},"prediction_report":{"horizons":{
+             "1h":{"inference_status":"stale_or_disconnected_latest_window","status":"no_validated_champion"}}}}}
+  with patch.object(forecast_audit,"JOURNAL",self.journal):
+   ticker["market"]={**pool,"id":"wrong-pool"}
+   self.assertFalse(forecast_audit.run(snapshot,clock=now)["ids"])
+   ticker["market"]=pool
+   self.assertFalse(forecast_audit.run(snapshot,clock=now+dt.timedelta(minutes=11))["ids"])
+   self.assertEqual(len(forecast_audit.run(snapshot,clock=now)["ids"]),1)
+   self.assertFalse(forecast_audit.run(snapshot,clock=now)["ids"])
+   record=self.read()[0]
+   self.assertEqual(record["forecast_class"],forecast_audit.POOL_BASELINE)
+   self.assertEqual(record["reference_price"],record["predicted_price"])
+   self.assertFalse(record["approval_passed"])
+   measured=now+dt.timedelta(hours=1,minutes=5)
+   forecast_audit.evaluate([record],measured,None,self.root,pool["id"],(0.00004,measured,"wrong-source"))
+   self.assertEqual(len(self.read()),1)
+   forecast_audit.evaluate([record],measured,None,self.root,pool["id"],(0.00004,measured,source))
+   outcome=self.read()[-1]
+   self.assertEqual(outcome["price_source"],"PumpSwap_observed_pool_mark")
+   self.assertEqual(outcome["measurement_offset_seconds"],300)
+
  def test_delayed_run_recovers_from_completed_close_not_late_ticker(self):
   due=stamp("2026-10-26T13:02:00Z")
   now=stamp("2026-10-26T13:42:00Z")

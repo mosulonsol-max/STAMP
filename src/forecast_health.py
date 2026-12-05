@@ -23,6 +23,7 @@ def assess(root=ROOT,now=None):
  market_age=max(0,(now-market).total_seconds()) if market else None
  reasons=[]
  if forecast_age is None or forecast_age>MAX_FORECAST_AGE_SECONDS:reasons.append("forecast_not_issued_recently")
+ if last.get("forecast_class")=="pool_quote_no_change_baseline":reasons.append("only_pool_quote_baseline_available")
  if market_age is None or market_age>MAX_MARKET_AGE_SECONDS:reasons.append("market_snapshot_stale")
  report={"checked_at_utc":now.isoformat(),"status":"healthy" if not reasons else "degraded",
   "forecast_total":len(forecasts),"last_forecast_utc":last.get("created_at_utc"),

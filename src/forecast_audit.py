@@ -5,9 +5,12 @@ Run on every monitoring cycle; outcomes use future observed prices only.
 """
 import datetime as dt,json,math,pathlib,uuid
 from adaptive_feedback import calibrate
+import stamp_pool
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 JOURNAL=ROOT/"data"/"forecast_journal.jsonl"
 HORIZONS={"15m":900,"1h":3600,"4h":14400,"24h":86400,"7d":604800}
+POOL_BASELINE="pool_quote_no_change_baseline"
+POOL_MARK_SOURCES={stamp_pool.SOURCE,"DexScreener · PumpSwap"}
 def utc(s):return dt.datetime.fromisoformat(s.replace("Z","+00:00"))
 def read():
     if not JOURNAL.exists():return []
@@ -44,7 +47,34 @@ def historical_close(due,now,root=ROOT,market_id=None):
     close_ms,price=min(choices)
     return price,dt.datetime.fromtimestamp(close_ms/1000,dt.timezone.utc)
 
-def evaluate(rows,now,price,root=ROOT,market_id=None):
+def verified_pool_mark(feed, market, now):
+    """Timestamp provider retrieval separately from executed trades."""
+    entry=feed.get("ticker") or {}
+    identity=entry.get("market") or {}
+    source=entry.get("source")
+    if (market.get("id")!=stamp_pool.MARKET["id"] or identity.get("id")!=market["id"]
+            or identity.get("price_currency")!="USD" or source not in POOL_MARK_SOURCES or entry.get("error")):
+        return None
+    try:
+        observed=utc(entry["retrieved_at_utc"])
+        price=float(entry["data"]["lastPrice"])
+        if math.isfinite(price) and price>0 and 0<=(now-observed).total_seconds()<=600:
+            return price,observed,source
+    except (KeyError,TypeError,ValueError):
+        pass
+    return None
+
+
+def pool_baseline(horizon, mark, market, issued_at):
+    price,observed,source=mark
+    return dict(horizon=horizon,created_at_utc=issued_at.isoformat(),reference_at_utc=observed.isoformat(),
+                due_at_utc=(observed+dt.timedelta(seconds=HORIZONS[horizon])).isoformat(),
+                source_candle="pool-mark:"+observed.strftime("%Y-%m-%dT%H"),reference_price=price,
+                predicted_price=price,predicted_log_return=0.0,market_id=market["id"],price_currency="USD",
+                price_source=source,forecast_class=POOL_BASELINE,model_version=POOL_BASELINE,approval_passed=False)
+
+
+def evaluate(rows,now,price,root=ROOT,market_id=None, pool_mark=None):
     """Use exchange candle history when GitHub scheduled runs arrive too late.
 
     Preserve original missing outcomes and append a separately labelled recovery;
@@ -60,11 +90,16 @@ def evaluate(rows,now,price,root=ROOT,market_id=None):
         elapsed=(now-due).total_seconds()
         if elapsed<0:continue
         origin=event.get("market_id")
-        observation=historical_close(due,now,root,origin)
+        baseline=event.get("forecast_class")==POOL_BASELINE
+        observation=None if baseline else historical_close(due,now,root,origin)
+        if baseline and pool_mark and origin==market_id and pool_mark[2]==event.get("price_source"):
+            mark_price,measured,_=pool_mark
+            if 0<=(measured-due).total_seconds()<=900:
+                observation=(mark_price,measured)
         if observation is not None:
             actual_price,measurement_time=observation
             status="evaluated_historical"
-            provenance={"price_source":"PumpSwap_15m_completed_candle" if origin else "MEXC_15m_completed_candle","market_id":origin,"measurement_time_utc":measurement_time.isoformat(),
+            provenance={"price_source":"PumpSwap_observed_pool_mark" if baseline else "PumpSwap_15m_completed_candle" if origin else "MEXC_15m_completed_candle","market_id":origin,"measurement_time_utc":measurement_time.isoformat(),
                         "measurement_offset_seconds":round((measurement_time-due).total_seconds()),
                         "historical_reconstruction":True}
         elif price is not None and origin is None and market_id is None and 0<=elapsed<=120 and not previous:
@@ -86,9 +121,9 @@ def evaluate(rows,now,price,root=ROOT,market_id=None):
                 "actual_price":actual_price,"actual_log_return":actual,"predicted_log_return":predicted,
                 "absolute_log_error":abs(actual-predicted),"baseline_zero_error":abs(actual),
                 "direction_correct":(actual>0)==(predicted>0) if actual!=0 and predicted!=0 else None,
-                "explanation":"Historical candle close is approximate, not proof of execution or a live price at due.",
+                "explanation":("Sampled pool valuation, separate from executed trades and model-approval evidence." if baseline else "Historical candle close is approximate, not proof of execution or a live price at due."),
                 **provenance})
-def run(snapshot, *, issue=True):
+def run(snapshot, *, issue=True, clock=None):
     now=utc(snapshot["raw"]["collected_at_utc"])
     raw=snapshot["raw"];market=raw.get("market") or {}
     feed=raw.get("pumpswap" if market else "mexc") or {}
@@ -99,27 +134,33 @@ def run(snapshot, *, issue=True):
     except (KeyError,TypeError,ValueError):
         price=None
     rows=read()
-    evaluate(rows,now,price,market_id=market.get("id"))
+    evaluate(rows,now,price,market_id=market.get("id"),pool_mark=verified_pool_mark(feed,market,now))
     if not issue:return {"status":"settlement_checked"}
     if price is None:return {"status":"invalid_price" if isinstance(ticker,dict) else "no_ticker"}
     model=snapshot["analysis"]["ml_experimental"]
     reports=snapshot["analysis"].get("prediction_report",{}).get("horizons")
     if reports:
         issued=[]
+        issue_time=clock or dt.datetime.now(dt.timezone.utc)
+        mark=verified_pool_mark(feed,market,issue_time)
         for horizon,report in reports.items():
             f=report.get("forecast")
+            fallback=not isinstance(f,dict) and mark and horizon in HORIZONS and (
+                report.get("inference_status")=="stale_or_disconnected_latest_window")
+            if fallback:f=pool_baseline(horizon,mark,market,issue_time)
             if not isinstance(f,dict):continue
             # Persist the first issued output, never overwrite it after retraining.
             existing=next((x for x in rows if x.get("event")=="forecast" and x.get("source_candle")==f["source_candle"] and x.get("horizon")==horizon and x.get("market_id")==market.get("id") and x.get("model_version")==f["model_version"]),None)
             if existing:
+                if fallback:continue
                 report["forecast"]={k:v for k,v in existing.items() if k not in ("event","id")}
                 snapshot["analysis"]["forecast_"+horizon]=report
                 continue
-            if utc(f["due_at_utc"])<=now:continue
+            if utc(f["due_at_utc"])<=(issue_time if fallback else now):continue
             event=dict(f,event="forecast",id=str(uuid.uuid4()),model_status=report["status"],
                        predicted_direction="up" if f["predicted_log_return"]>0 else "down" if f["predicted_log_return"]<0 else "flat",
-                       validation_mae=report["challengers"].get(report["selected_model"],{}).get("mae"),
-                       baseline_mae=report.get("baseline_mae"),evidence_flags=snapshot["analysis"].get("flags",[]))
+                       validation_mae=None if fallback else report["challengers"].get(report["selected_model"],{}).get("mae"),
+                       baseline_mae=None if fallback else report.get("baseline_mae"),evidence_flags=snapshot["analysis"].get("flags",[]))
             append(event);issued.append(event["id"])
         return {"status":"forecast_issued" if issued else "already_issued_or_abstained","ids":issued}
     if market:return {"status":"abstain","reason":"No same-market model report"}

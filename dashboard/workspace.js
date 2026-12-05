@@ -163,7 +163,7 @@ function render(result) {
   const horizons = Object.entries(research?.forecasts || {});
   byId("targets").replaceChildren(...(horizons.length ? horizons.map(([horizon, row]) => card(
     horizon + (Date.parse(row.due_at_utc) < Date.now() ? " · انتهى الأفق" : ""), value(row.predicted_price) + " " + row.currency,
-    "موعد القياس " + date(row.due_at_utc) + (row.forecast_class === "approved_internal_model" ? " · معتمد للأبحاث عند الإصدار" : " · بحثي")
+    "موعد القياس " + date(row.due_at_utc) + (row.forecast_class === "pool_quote_no_change_baseline" ? " · مرجع ثبات السعر عند غياب شموع حديثة" : row.forecast_class === "approved_internal_model" ? " · معتمد للأبحاث عند الإصدار" : " · بحثي")
   )) : [make("p", "لا توجد توقعات صادرة في السجل المتاح.", "muted")]));
   byId("research-counts").textContent = research ? "صادرة " + value(research.issued) + " · مقاسة " + value(research.measured) : "";
   byId("comparison").replaceChildren(table(["الأفق", "وقت الإصدار / المرجع", "موعد القياس", "التوقع", "السعر المقاس", "الفرق", "وقت القياس", "حالة القياس"],
