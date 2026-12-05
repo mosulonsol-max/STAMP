@@ -167,6 +167,104 @@ function card(label, amount, note) {
   return result;
 }
 
+function completedCandles(market, step, now = Date.now()) {
+  const byTime = new Map();
+  for (const bar of market?.candles || []) {
+    if (![bar.t, bar.o, bar.h, bar.l, bar.c].every(Number.isFinite) ||
+        bar.t <= 0 || bar.t % step || bar.t + step > now ||
+        bar.l <= 0 || bar.l > Math.min(bar.o, bar.c) || bar.h < Math.max(bar.o, bar.c)) continue;
+    byTime.set(bar.t, bar);
+  }
+  return [...byTime.values()].sort((a,b) => a.t - b.t);
+}
+
+function targetStudy(bars, target, count, step) {
+  const reference = bars.at(-1);
+  if (!reference) return null;
+  const ratio = target / reference.c;
+  if (!Number.isFinite(ratio) || ratio <= 0 || ratio === 1) return null;
+  const observations = [];
+  let gaps = 0;
+  for (let end = bars.length - 1; end >= count;) {
+    const start = end - count;
+    const base = bars[start];
+    // Timestamps are unique and aligned, so a matching span proves continuity.
+    if (bars[end].t - base.t !== count * step) {
+      gaps++;
+      end--;
+      continue;
+    }
+    const limit = base.c * ratio;
+    if (!Number.isFinite(limit) || limit <= 0) return null;
+    let firstHit = null;
+    for (let i = start + 1; i <= end; i++) {
+      if (ratio > 1 ? bars[i].h >= limit : bars[i].l <= limit) {
+        firstHit = i - start;
+        break;
+      }
+    }
+    observations.push(firstHit);
+    end = start;
+  }
+  observations.reverse();
+  return {reference, observations, gaps};
+}
+
+function medianHit(observations) {
+  const hits = observations.filter(Number.isFinite).sort((a,b) => a-b);
+  return hits.length >= 5 ? hits[Math.floor((hits.length - 1) / 2)] : null;
+}
+
+function renderTargetStudy() {
+  const result = byId("target-result");
+  const step = intervals[workspace?.selectedFrame || byId("frame").value];
+  const price = byId("target-price").valueAsNumber;
+  if (!Number.isFinite(price) || price <= 0) {
+    result.textContent = "أدخل سعر هدف موجبًا بوحدة السوق المختار.";
+    return;
+  }
+  const count = Number(byId("target-window").value);
+  const bars = completedCandles(workspace?.market, step);
+  const study = targetStudy(bars, price, count, step);
+  if (!study) {
+    result.textContent = "يلزم إغلاق موثّق وهدف صالح يختلف عن سعر ذلك الإغلاق.";
+    return;
+  }
+  const {reference, observations, gaps} = study;
+  const samples = observations.length;
+  const hitCount = observations.filter(Number.isFinite).length;
+  const hours = n => value(n * step / 3600000) + " ساعة";
+  const details = "مرجع " + value(reference.c) + " " + (workspace.market.currency || "") +
+    " عند " + date(new Date(reference.t + step)) + " · نافذة " + hours(count) +
+    " · عينات مكتملة " + samples + " · بدايات مستبعدة بسبب الفجوات " + gaps + ".";
+  if (samples < 20) {
+    result.textContent = "العينة أقل من 20 نافذة لعرض نسبة تاريخية. " + details;
+    return;
+  }
+  const rate = (100 * hitCount / samples).toFixed(1);
+  const median = medianHit(observations);
+  const timing = median == null ? "حالات البلوغ قليلة لعرض وسيط زمني." :
+    "في نصف حالات البلوغ على الأقل، تحقق الهدف خلال " + hours(median) +
+    " بحسب أعلى أو أدنى الشمعة.";
+  let evaluation = "";
+  if (samples >= 40) {
+    const split = Math.floor(samples / 2);
+    const training = observations.slice(0, split);
+    const holdout = observations.slice(split);
+    const prior = training.filter(Number.isFinite).length / training.length;
+    const brier = holdout.reduce((sum, hit) => sum + (prior - Number(hit !== null)) ** 2, 0) / holdout.length;
+    evaluation = " اختبار على " + holdout.length + " نافذة لاحقة: خطأ الاحتمال (Brier) " + brier.toFixed(3) + ".";
+    const estimated = medianHit(training);
+    const measured = holdout.filter(Number.isFinite);
+    if (estimated !== null && measured.length >= 5) {
+      const error = measured.reduce((sum, hit) => sum + Math.abs(estimated - hit), 0) / measured.length;
+      evaluation += " متوسط خطأ توقيت البلوغ " + (error * step / 3600000).toFixed(2) + " ساعة، بدقة الشمعة.";
+    }
+  }
+  result.textContent = "نسبة البلوغ التاريخية " + rate + "% (" + hitCount + " من " + samples + "). " +
+    timing + " " + details + evaluation;
+}
+
 function drawChart(market) {
   const host = byId("chart");
   const bars = (market.candles || []).filter(bar =>
@@ -289,6 +387,7 @@ function render(result) {
     card("سيولة المجمّع", market.liquidity == null ? "—" : money.format(market.liquidity) + " " + currency)
   );
   drawChart(market);
+  if (byId("target-price").value) renderTargetStudy();
   const researchLabels = {archived:"سجل مؤرشف",available:"سجل عامل الأبحاث",no_forecasts:"لم تصدر توقعات لهذا السوق",
     archive_unavailable:"الأرشيف غير متاح",worker_unavailable:"تعذّر الاتصال بعامل الأبحاث"};
   byId("research-source").textContent = [researchLabels[result.research_status] || (research ? "سجل التوقعات" : "سجل البحث غير متاح"),
@@ -496,6 +595,14 @@ async function refresh() {
   }
 }
 
+byId("target-form").addEventListener("submit", event => {
+  event.preventDefault();
+  renderTargetStudy();
+});
+byId("target-window").addEventListener("change", () => {
+  if (byId("target-price").value) renderTargetStudy();
+});
+
 byId("market-form").addEventListener("submit", event => {
   event.preventDefault();
   const candidate = byId("symbol").value.trim().toUpperCase().replace(/[ /]/g, "");
@@ -504,6 +611,10 @@ byId("market-form").addEventListener("submit", event => {
     return;
   }
   const changed = candidate !== symbol;
+  if (changed || venue !== byId("venue").value) {
+    byId("target-price").value = "";
+    byId("target-result").textContent = "";
+  }
   if (changed) {
     symbol = candidate;
     applyStudy();
@@ -630,7 +741,7 @@ byId("agent-form").addEventListener("submit", async event => {
 
 if (offline) {
   const snapshot = JSON.parse(byId("stamp-snapshot").content.textContent);
-  workspace = snapshot;
+  workspace = {...snapshot, selectedFrame:byId("frame").value};
   render(snapshot);
   byId("status").textContent = "نسخة مؤرشفة للعمل دون اتصال";
   for (const id of ["market-form","workspace-preferences","logout","agents","tools"]) byId(id).hidden = true;

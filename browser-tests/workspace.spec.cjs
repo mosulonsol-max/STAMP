@@ -15,7 +15,9 @@ test('one workspace keeps chart, research and tools on the selected market', asy
       const stamp = symbol === 'STAMPUSDT';
       return route.fulfill({json:{
         symbol, instrument: {venue:stamp?'PumpSwap':'MEXC', price_currency:stamp?'USD':'USDT'},
-        market:{status:'snapshot',venue:url.searchParams.get('venue') || (stamp?'PumpSwap':'MEXC'),price:2,observed_utc:observed,candles:[bar, {...bar,t:bar.t + 3 * 3600000}],currency:stamp?'USD':'USDT'},
+        market:{status:'snapshot',venue:url.searchParams.get('venue') || (stamp?'PumpSwap':'MEXC'),price:2,observed_utc:observed,candles:stamp?[bar, {...bar,t:bar.t + 3 * 3600000},
+          ...Array.from({length:44}, (_,i)=>({...bar,t:bar.t + (i + 4) * 3600000}))]:
+          [bar, {...bar,t:bar.t + 3 * 3600000}],currency:stamp?'USD':'USDT'},
         research:stamp?{currency:'USD',forecasts:{'1h':{currency:'USD',predicted_price:3,due_at_utc:due}},
           comparison:[{horizon:'1h',predicted_price:3,actual_price:2}]}:null,
         evidence:stamp?{model_inputs:{horizon:'1h',reference_utc:observed,selected_groups:['regime'],
@@ -41,11 +43,24 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await expect(page.locator('.engine-board')).toHaveAttribute('data-active','true');
   await page.getByRole('link',{name:/التوقعات/}).click();
   await expect(page).toHaveURL(/#forecasts$/);
+  await page.locator('#target-window').selectOption('1');
+  for (const target of ['2.5','1.5']) {
+    await page.locator('#target-price').fill(target);
+    await page.getByRole('button',{name:'احسب البلوغ التاريخي'}).click();
+    await expect(page.locator('#target-result')).toContainText('100.0% (44 من 44)');
+    await expect(page.locator('#target-result')).toContainText('Brier) 0.000');
+    await expect(page.locator('#target-result')).toContainText('بسبب الفجوات 1');
+  }
   await page.locator('#symbol').fill('BTCUSDT');
   await page.getByRole('button',{name:'عرض السوق'}).click();
   await expect(page.locator('#metrics')).toContainText('2 USDT');
   await expect(page.locator('#comparison')).not.toContainText('3 USD');
   await expect(page.locator('#forecast-plot-panel')).toBeHidden();
+  await page.locator('#target-price').fill('2.5');
+  await page.getByRole('button',{name:'احسب البلوغ التاريخي'}).click();
+  await expect(page.locator('#target-result')).toContainText('العينة أقل من 20');
+  await page.locator('#venue').selectOption('MEXC');
+  await expect(page.locator('#target-price')).toHaveValue('');
   await page.getByRole('button',{name:'أضف إلى المفضلة'}).click();
   await expect(page.locator('#favorites')).toContainText('BTCUSDT');
   await page.locator('#venue').selectOption('OKX');
