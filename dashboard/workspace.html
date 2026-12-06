@@ -11,7 +11,7 @@
 </head>
 <body>
 <a class="skip" href="#main">انتقل إلى المحتوى</a>
-<header class="mast"><a class="brand" href="#overview"><span>S</span><b>STAMP</b></a><p>مساحة الأبحاث</p><button id="logout" type="button">خروج</button></header>
+<header class="mast"><a class="brand" href="#overview"><span>S</span><b>STAMP</b></a><nav aria-label="أقسام مساحة الأبحاث"><a href="#overview">السوق</a><a href="#forecasts">التوقعات</a><a href="#evidence">الأدلة</a><a href="#agents">الذكاء المحلي</a></nav><button id="logout" type="button">خروج</button></header>
 <div class="layout">
 <main id="main">
 <section id="overview" aria-labelledby="headline">
@@ -26,17 +26,15 @@
 <button id="reset-market-study" type="button" hidden>استخدام الدراسة العامة</button>
 <span id="preferences-status" role="status"></span>
 </div>
-<div class="engine-board" aria-label="تدفق بيانات دورة البحث">
-<div class="engine-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
-<a class="engine-core" href="#operations"><strong>STAMP</strong><span id="flow-engine">محرك التحليل</span></a>
-<a class="engine-node" href="#evidence"><strong>المصادر</strong><span id="flow-market">بانتظار البيانات</span></a>
-<a class="engine-node" href="#forecasts"><strong>التوقعات</strong><span id="flow-research">بانتظار السجل</span></a>
-<a class="engine-node" href="#operations"><strong>المختبر</strong><span id="flow-lab">بانتظار الدورة</span></a>
-<a class="engine-node" href="#tools"><strong>السيولة والمحافظ</strong><span id="flow-liquidity">بانتظار السوق</span></a>
-</div>
 <p id="status" class="status" role="status"></p>
 <div class="cards" id="metrics"></div>
+<div class="market-grid">
 <article class="panel"><header class="panel-head"><h2>شموع السوق</h2><span id="chart-source"></span></header><fieldset id="layers"><legend>طبقات الرسم</legend><label><input type="checkbox" value="ichimoku"> إيشيموكو</label><label><input type="checkbox" value="fibonacci"> فيبوناتشي</label><label><input type="checkbox" value="elliott"> إليوت</label></fieldset><div id="chart" aria-label="رسم شموع السوق"></div><div id="candle-table"></div></article>
+<aside class="panel market-readout" aria-labelledby="market-readout-title">
+<h2 id="market-readout-title">قراءة السوق</h2><div id="market-analysis"></div>
+<h3>إسقاطات المنصة</h3><div id="market-projections"></div>
+</aside>
+</div>
 </section>
 <section id="forecasts" aria-labelledby="forecast-title">
 <header class="section-title"><h2 id="forecast-title">التوقعات والقياس</h2><span id="research-source"></span></header>
@@ -62,6 +60,15 @@
 </section>
 <section id="operations" aria-labelledby="operations-title">
 <header class="section-title"><h2 id="operations-title">التشغيل والمختبر</h2><span id="cycle"></span></header>
+<div class="engine-board" aria-label="تدفق بيانات دورة البحث">
+<div class="engine-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+<a class="engine-core" href="#operations"><strong>STAMP</strong><span id="flow-engine">محرك التحليل</span></a>
+<a class="engine-node" href="#evidence"><strong>المصادر</strong><span id="flow-market">بانتظار البيانات</span></a>
+<a class="engine-node" href="#forecasts"><strong>التوقعات</strong><span id="flow-research">بانتظار السجل</span></a>
+<a class="engine-node" href="#operations"><strong>المختبر</strong><span id="flow-lab">بانتظار الدورة</span></a>
+<a class="engine-node" href="#tools"><strong>السيولة والمحافظ</strong><span id="flow-liquidity">بانتظار السوق</span></a>
+</div>
+
 <div class="tool-grid"><article class="panel"><header class="panel-head"><h3>مراحل دورة البحث</h3></header><div id="stages"></div></article>
 <article class="panel"><header class="panel-head"><h3>تجارب المختبر</h3></header><div id="lab"></div></article></div>
 <div id="operations-tools" class="tool-grid"></div>
@@ -76,7 +83,7 @@
 <article class="panel agent-panel">
 <form id="agent-form"><label for="agent">المساعد</label><select id="agent"><option value="qwen">Qwen3</option><option value="opencode">OpenCode</option><option value="cline">Cline</option><option value="openhands">OpenHands</option><option value="aider">Aider</option></select>
 <label for="prompt">المهمة أو السؤال</label><textarea id="prompt" rows="4" maxlength="4000" dir="auto" required></textarea><label for="attachment">مرفق نصي اختياري</label><input id="attachment" type="file" accept=".txt,.md,.csv,.json"><label class="check"><input id="include-market" type="checkbox"> إرفاق السوق والأفق المختارين</label><div class="agent-actions"><button class="primary" type="submit">إرسال للمساعد</button><button id="dictate" type="button" hidden>إملاء صوتي</button><button id="speak" type="button" hidden>قراءة الرد</button><button id="clear-chat" type="button">مسح المحادثة</button></div></form>
-<p id="agent-status" role="status"></p><pre id="agent-result" dir="auto"></pre>
+<p id="agent-status" role="status"></p><a id="agent-run" hidden target="_blank" rel="noopener">فتح سجل المهمة في GitHub</a><pre id="agent-result" dir="auto"></pre>
 </article>
 </section>
 </main></div>

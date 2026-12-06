@@ -17,7 +17,7 @@ test('one workspace keeps chart, research and tools on the selected market', asy
         symbol, instrument: {venue:stamp?'PumpSwap':'MEXC', price_currency:stamp?'USD':'USDT'},
         market:{status:'snapshot',venue:url.searchParams.get('venue') || (stamp?'PumpSwap':'MEXC'),price:2,observed_utc:observed,candles:stamp?[bar, {...bar,t:bar.t + 3 * 3600000},
           ...Array.from({length:44}, (_,i)=>({...bar,t:bar.t + (i + 4) * 3600000}))]:
-          [bar, {...bar,t:bar.t + 3 * 3600000}],currency:stamp?'USD':'USDT'},
+          [bar, {...bar,t:bar.t + 3 * 3600000}],currency:stamp?'USD':'USDT',research_forecasts:{'1h':{predicted_price:2.25,due_at_utc:due}}},
         research:stamp?{currency:'USD',forecasts:{'1h':{currency:'USD',predicted_price:3,due_at_utc:due}},
           comparison:[{horizon:'1h',predicted_price:3,actual_price:2}]}:null,
         evidence:stamp?{model_inputs:{horizon:'1h',reference_utc:observed,selected_groups:['regime'],
@@ -25,6 +25,10 @@ test('one workspace keeps chart, research and tools on the selected market', asy
             trades:{available_features:0,total_features:3,reason:'stale'}}}}:null,
         project:{stages:[],laboratory:{decisions:[]}}
       }});
+    }
+    if (url.pathname === '/api/coding-agents/jobs') return route.fulfill({status:202,json:{id:"47638708215"}});
+    if (url.pathname === '/api/coding-agents/jobs/47638708215') {
+      return route.fulfill({json:{state:"completed",reply:"تم الرد من Qwen"}});
     }
     if (url.pathname === '/api/research/target') {
       return route.fulfill({json:{status:'research_gate_not_met',validation_samples:30,feature_count:8,
@@ -41,11 +45,13 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await expect(page.locator('#chart canvas').first()).toBeVisible();
   await expect(page.locator('#comparison')).toContainText('3 USD');
   await expect(page.locator('#forecast-plot canvas').first()).toBeVisible();
+  await expect(page.locator('#market-projections')).toContainText('2.25 USD');
+  await expect(page.locator('#market-analysis')).toContainText('إغلاق');
   await expect(page.locator('#candle-table summary')).toContainText('فجوات مرصودة 1');
   await expect(page.locator('#evidence-cards')).toContainText('صفقات البيع والشراء');
   await expect(page.locator('#evidence-cards')).toContainText('قراءة قديمة');
   await expect(page.locator('.engine-board')).toHaveAttribute('data-active','true');
-  await page.getByRole('link',{name:/التوقعات/}).click();
+  await page.getByRole('link',{name:'التوقعات',exact:true}).click();
   await expect(page).toHaveURL(/#forecasts$/);
   await page.locator('#target-window').selectOption('1');
   for (const target of ['2.5','1.5']) {
@@ -91,6 +97,10 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await expect(liquidity).toContainText('300');
   await page.setViewportSize({width:360,height:800});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
+  await page.locator('#prompt').fill('حلل السوق');
+  await page.locator('#agent-form button[type=submit]').click();
+  await expect(page.locator('#agent-run')).toHaveAttribute('href', /47638708215$/);
+  await expect(page.locator('#agent-result')).toContainText('تم الرد من Qwen', {timeout:15000});
   await page.locator('#logout').click();
   await expect(page.locator('#user')).toBeVisible();
   expect(errors).toEqual([]);

@@ -98,7 +98,12 @@ async function request(path, options = {}) {
     throw new Error("انتهت الجلسة");
   }
   const result = await response.json();
-  if (!response.ok) throw new Error("تعذّر الحصول على البيانات (" + response.status + ")");
+  if (!response.ok) {
+    const error = new Error(result.error || "تعذّر الحصول على البيانات (" + response.status + ")");
+    error.status = response.status;
+    error.code = result.code;
+    throw error;
+  }
   return result;
 }
 
@@ -265,6 +270,45 @@ function renderTargetStudy() {
     timing + " " + details + evaluation;
 }
 
+function renderMarketReadout(market) {
+  const step = intervals[byId("frame").value];
+  const bars = completedCandles(market, step);
+  const last = bars.at(-1);
+  const panel = byId("market-analysis");
+  panel.replaceChildren();
+  if (last) {
+    const prior = bars.at(-2);
+    const change = prior && last.t - prior.t === step ? 100 * (last.c / prior.c - 1) : null;
+    const range = 100 * (last.h - last.l) / last.o;
+    panel.append(table(["إغلاق", "تغير الشمعة", "المدى"], [[value(last.c),
+      change == null ? "—" : change.toFixed(2) + "%", range.toFixed(2) + "%"]]),
+      make("p", [market.venue, date(new Date(last.t + step))].filter(Boolean).join(" · "), "muted"));
+    const history = bars.slice(-20);
+    if (history.length === 20 && last.t - history[0].t === 19 * step) {
+      const average = history.reduce((sum, bar) => sum + bar.c, 0) / history.length;
+      const low = Math.min(...history.map(bar => bar.l));
+      const high = Math.max(...history.map(bar => bar.h));
+      panel.append(table(["متوسط 20 إغلاقًا", "أدنى 20 شمعة", "أعلى 20 شمعة"], [[
+        value(Number(average.toPrecision(7))), value(low), value(high)
+      ]]));
+    } else panel.append(make("p", "يتطلب متوسط الاتجاه 20 شمعة متصلة.", "muted"));
+  } else panel.append(make("p", "بانتظار شموع مكتملة من السوق المختار.", "muted"));
+  const host = byId("market-projections");
+  host.replaceChildren();
+  const rows = Object.entries(market.research_forecasts || {});
+  for (const [frame, projection] of rows) {
+    const item = make("div", null, "projection-row");
+    const current = Number.isFinite(projection.predicted_price) &&
+      Date.parse(projection.due_at_utc) > Date.now();
+    const label = current ? value(Number(projection.predicted_price.toPrecision(7))) + " " + (market.currency || "") :
+      projection.status === "stale_candles" ? "انتهى أجل الإسقاط" : "الشموع المتصلة غير كافية";
+    item.append(make("strong", frame),make("span", label),
+      make("small", current ? "تجريبي · " + date(projection.due_at_utc) : "", "muted"));
+    host.append(item);
+  }
+  if (!rows.length) host.append(make("p", "إسقاطات السوق غير متاحة حاليًا.", "muted"));
+}
+
 function drawChart(market) {
   const host = byId("chart");
   const bars = (market.candles || []).filter(bar =>
@@ -377,7 +421,7 @@ function render(result) {
   const currency = market.currency || instrument.price_currency || "";
   const status = market.status === "snapshot" ? "لقطة السوق" : market.status === "archived" ? "بيانات مؤرشفة" : "السوق غير متاح";
   byId("headline").textContent = symbol === "STAMPUSDT" ? "STAMP" : symbol.replace(/USDT$/, " / USDT");
-  byId("instrument").textContent = [instrument.venue, instrument.pool_quote ? "المجمّع مقابل " + instrument.pool_quote : null,
+  byId("instrument").textContent = [market.venue || instrument.venue, instrument.pool_quote ? "المجمّع مقابل " + instrument.pool_quote : null,
     instrument.price_currency].filter(Boolean).join(" · ");
   byId("chart-source").textContent = [market.venue, currency, status, market.candle_source === "archive" ? "شموع مؤرشفة" : market.candle_source].filter(Boolean).join(" · ");
   byId("metrics").replaceChildren(
@@ -387,6 +431,7 @@ function render(result) {
     card("سيولة المجمّع", market.liquidity == null ? "—" : money.format(market.liquidity) + " " + currency)
   );
   drawChart(market);
+  renderMarketReadout(market);
   if (byId("target-price").value) renderTargetStudy();
   const researchLabels = {archived:"سجل مؤرشف",available:"سجل عامل الأبحاث",no_forecasts:"لم تصدر توقعات لهذا السوق",
     archive_unavailable:"الأرشيف غير متاح",worker_unavailable:"تعذّر الاتصال بعامل الأبحاث"};
@@ -583,7 +628,7 @@ async function refresh() {
     syncStream(result.market);
     if (result.market.status === "snapshot") pulseFlow();
     const warnings = [];
-    if (result.research_status === "worker_unavailable") warnings.push("تعذّر الاتصال بعامل الأبحاث");
+    if (result.research_status === "worker_unavailable") warnings.push("سجل القياس غير متاح حاليًا");
     else if (!result.research) warnings.push("سجل التوقعات غير متاح");
     if (result.market.status !== "snapshot") warnings.push(result.market.candles?.length ? "يعرض الرسم آخر أرشيف متاح" : "مصدر السوق غير متاح");
     status.textContent = warnings.join(" · ");
@@ -753,6 +798,7 @@ byId("agent-form").addEventListener("submit", async event => {
   button.disabled = true;
   status.textContent = "جارٍ إرسال المهمة…";
   result.textContent = "";
+  byId("agent-run").hidden = true;
   try {
     const agent = byId("agent").value;
     const message = {role:"user",text:byId("prompt").value.trim()};
@@ -773,10 +819,28 @@ byId("agent-form").addEventListener("submit", async event => {
     }
     let response = await request("/api/coding-agents/jobs", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(job)});
     const id = response.id;
-    for (let attempt = 0; id && !response.reply && !["failed","completed","cancelled","error","succeeded"].includes(response.state) && attempt < 50; attempt++) {
-      status.textContent = "حالة المهمة · " + value(response.state);
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      response = await request("/api/coding-agents/jobs/" + encodeURIComponent(id));
+    const run = byId("agent-run");
+    run.hidden = !/^[1-9]\d{0,19}$/.test(id || "");
+    if (!run.hidden) run.href = "https://github.com/mosulonsol-max/STAMP/actions/runs/" + id;
+    const terminal = new Set(["failed","completed","cancelled","error","succeeded"]);
+    const phases = {queued:"في قائمة الانتظار",preparing:"تهيئة بيئة التشغيل",
+      loading_model:"تحميل النموذج المحلي",opening_request:"فتح الطلب",
+      interpreting:"Qwen يعالج الطلب",preparing_agent:"تهيئة أداة البرمجة",
+      editing:"تنفيذ المهمة",returning:"جارٍ إرجاع النتيجة"};
+    const deadline = Date.now() + 26 * 60 * 1000;
+    while (id && !response.reply && !terminal.has(response.state) && Date.now() < deadline) {
+      status.textContent = phases[response.phase || response.state] || "تم إرسال المهمة. جارٍ انتظار التنفيذ…";
+      await new Promise(resolve => setTimeout(resolve, 10000));
+      try {
+        response = await request("/api/coding-agents/jobs/" + encodeURIComponent(id),
+          {headers:{"X-Stamp-Job-Detail":"1"}});
+      } catch (error) {
+        if (error.code !== "github_run_not_visible" && error.status !== 503) throw error;
+      }
+    }
+    if (id && !response.reply && !terminal.has(response.state)) {
+      status.textContent = "انتهت مدة الانتظار في الصفحة. تحقق من سجل المهمة.";
+      return;
     }
     status.textContent = "حالة المهمة · " + value(response.state);
     if (typeof response.reply === "string" && response.reply.trim()) {

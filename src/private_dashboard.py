@@ -601,6 +601,9 @@ def full_workspace(pair,frame,venue=None):
    market["candle_source"]=live.get("candle_source")
   elif market["candles"]:
    market["candle_source"]="archive"
+  try:from src.multi_asset import forecasts
+  except ImportError:from multi_asset import forecasts
+  market["research_forecasts"]=forecasts({frame:market["candles"]})
   quote=live.get("quote") or {}
   if num(quote.get("price")):
    market.update(status="snapshot",price=quote["price"],observed_utc=quote.get("retrieved_at_utc"),
@@ -611,7 +614,7 @@ def full_workspace(pair,frame,venue=None):
   if change is not None and live.get("venue")=="MEXC":change*=100
   report["market"].update(status="snapshot",venue=live.get("venue"),price=num(ticker.get("lastPrice")),
                           observed_utc=live.get("retrieved_at_utc"),change_pct=change,
-                          volume=num(ticker.get("quoteVolume")),candles=((live.get("candles") or {}).get(frame) or [])[-240:])
+                          volume=num(ticker.get("quoteVolume")),research_forecasts=live.get("research_forecasts"),candles=((live.get("candles") or {}).get(frame) or [])[-240:])
  return report
 
 
