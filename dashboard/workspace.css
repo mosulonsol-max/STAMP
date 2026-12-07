@@ -143,3 +143,30 @@ section, #main { scroll-margin-top: 86px; }
   .mast nav { order: 3; width: 100%; }
   section, #main { scroll-margin-top: 114px; }
 }
+
+#study-settings { margin: 12px 0; }
+#study-settings > summary, .research-details > summary { color: var(--muted); font-weight: 650; }
+.research-details > summary { padding-block: 4px; }
+#research-counts { margin-inline-start: 12px; font-size: .8rem; }
+.market-readout meter { display: block; width: 100%; height: 20px; margin: 14px 0 4px; direction: ltr; }
+.market-readout meter::-webkit-meter-optimum-value { background: linear-gradient(90deg, #6a8af1, var(--accent)); }
+.range-close { font-size: 1.35rem; }
+.range-labels { display: flex; justify-content: space-between; gap: 8px; direction: ltr; font-size: .8rem; color: var(--muted); }
+.projection-row { grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; }
+.projection-direction { grid-column: 3; grid-row: 1; font-size: 1.2rem; color: var(--muted); }
+.projection-direction[data-direction=up] { color: var(--accent); }
+.projection-direction[data-direction=down] { color: var(--warn); }
+#automation-stages { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 12px; list-style: none; padding: 0; }
+#automation-stages li { display: grid; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+#automation-stages li[data-state=success] { border-color: #549e94; }
+#automation-stages li[data-state=failure] { border-color: var(--warn); }
+
+@media (max-width: 600px) {
+  #main { padding-top: 14px; }
+  .intro { gap: 9px; }
+  .intro form { padding: 8px; gap: 6px; }
+  #metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  #metrics .card { padding: 9px 10px; }
+  #metrics .card strong { font-size: 1rem; }
+  #chart { height: 290px; }
+}

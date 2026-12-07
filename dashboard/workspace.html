@@ -21,9 +21,11 @@
 <div id="workspace-preferences" class="workspace-preferences">
 <button id="favorite" type="button" aria-pressed="false">أضف إلى المفضلة</button>
 <div id="favorites" aria-label="الأسواق المفضلة"></div>
+<details id="study-settings"><summary>إعدادات الدراسة</summary>
 <button id="save-study" type="button">حفظ الدراسة لكل الأسواق</button>
 <button id="save-market-study" type="button">حفظ لهذا السوق</button>
 <button id="reset-market-study" type="button" hidden>استخدام الدراسة العامة</button>
+</details>
 <span id="preferences-status" role="status"></span>
 </div>
 <p id="status" class="status" role="status"></p>
@@ -50,12 +52,11 @@
 <p id="target-result" role="status"></p>
 <p id="target-model" role="status"></p>
 </article>
-<article class="panel"><header class="panel-head"><h3>سجل القياس</h3><span id="research-counts"></span></header><div id="comparison"></div></article>
-<div id="validation"></div>
+<details class="panel research-details"><summary>سجل القياس وجودة النماذج <span id="research-counts"></span></summary><div id="comparison"></div><div id="validation"></div></details>
 </section>
 <section id="evidence" aria-labelledby="evidence-title">
 <header class="section-title"><h2 id="evidence-title">الأدلة والسياق</h2></header>
-<div id="evidence-cards" class="panel"></div>
+<details class="panel research-details"><summary>مصادر البيانات والمدخلات</summary><div id="evidence-cards"></div></details>
 <div id="context-tools" class="tool-grid"></div>
 </section>
 <section id="operations" aria-labelledby="operations-title">
@@ -80,6 +81,10 @@
 </section>
 <section id="agents" aria-labelledby="agents-title">
 <header class="section-title"><h2 id="agents-title">مساعدو البرمجة</h2></header>
+<article class="panel automation-panel">
+<header class="panel-head"><h3>دورة تطوير Qwen</h3><a id="automation-run" href="https://github.com/mosulonsol-max/STAMP/actions/workflows/stamp-qwen-autonomous.yml" target="_blank" rel="noopener noreferrer">سجل التشغيل</a></header>
+<ol id="automation-stages" aria-label="مراحل التطوير"></ol><p id="automation-status" role="status"></p>
+</article>
 <article class="panel agent-panel">
 <form id="agent-form"><label for="agent">المساعد</label><select id="agent"><option value="qwen">Qwen3</option><option value="opencode">OpenCode</option><option value="cline">Cline</option><option value="openhands">OpenHands</option><option value="aider">Aider</option></select>
 <label for="prompt">المهمة أو السؤال</label><textarea id="prompt" rows="4" maxlength="4000" dir="auto" required></textarea><label for="attachment">مرفق نصي اختياري</label><input id="attachment" type="file" accept=".txt,.md,.csv,.json"><label class="check"><input id="include-market" type="checkbox"> إرفاق السوق والأفق المختارين</label><div class="agent-actions"><button class="primary" type="submit">إرسال للمساعد</button><button id="dictate" type="button" hidden>إملاء صوتي</button><button id="speak" type="button" hidden>قراءة الرد</button><button id="clear-chat" type="button">مسح المحادثة</button></div></form>

@@ -36,13 +36,13 @@ def forward(handler, path, post=False):
             body = handler.rfile.read(length)
         except ValueError:
             return respond(handler, 400, {"error": "Invalid request size."})
-    elif not post and (suffix == "/capabilities" or re.fullmatch(r"/jobs/(?:[a-f0-9]{32}|[1-9][0-9]{0,19})", suffix)):
+    elif not post and (suffix in ("/capabilities", "/automation") or re.fullmatch(r"/jobs/(?:[a-f0-9]{32}|[1-9][0-9]{0,19})", suffix)):
         body = None
     else:
         return respond(handler, 404, {"error": "Unknown agent endpoint."})
 
     url = os.getenv("STAMP_AGENT_WORKER_URL", "").rstrip("/")
-    if not url or suffix == "/github":
+    if not url or suffix in ("/github", "/automation"):
         return respond(handler, *dispatch_or_poll(
             suffix, body, NoRedirect,
             include_step=handler.headers.get("X-Stamp-Job-Detail") == "1",

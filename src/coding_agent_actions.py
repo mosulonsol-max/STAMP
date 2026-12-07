@@ -56,6 +56,25 @@ def dispatch_or_poll(suffix, body, no_redirect, *, include_step=False):
     def account_api(path, payload=None):
         return github_request("https://api.github.com" + path, payload)
 
+    if suffix == "/automation":
+        try:
+            runs = api("/actions/workflows/stamp-qwen-autonomous.yml/runs?branch=main&per_page=1")
+            latest = runs["workflow_runs"]
+            if not latest:
+                return 200, {"state": "no_runs", "stages": {}}
+            run = latest[0]
+            run_id = int(run["id"])
+            jobs = api(f"/actions/runs/{run_id}/jobs?per_page=30")["jobs"]
+            stages = {}
+            for job in jobs:
+                name = job["name"].split(" / ", 1)[0]
+                if name in ("plan", "validate", "publish", "verify_production"):
+                    stages[name] = job.get("conclusion") or job.get("status")
+            return 200, {"id": str(run_id), "state": run.get("conclusion") or run.get("status"),
+                         "updated_at": run.get("updated_at"), "stages": stages}
+        except (OSError, ValueError, KeyError, TypeError):
+            return 503, {"error": "تعذّر قراءة سجل دورة Qwen."}
+
     if suffix == "/capabilities":
         return 200, {"agents": dict.fromkeys((*TOOLS, "qwen"), True)}
 

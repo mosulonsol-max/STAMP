@@ -277,31 +277,42 @@ function renderMarketReadout(market) {
   const panel = byId("market-analysis");
   panel.replaceChildren();
   if (last) {
-    const prior = bars.at(-2);
-    const change = prior && last.t - prior.t === step ? 100 * (last.c / prior.c - 1) : null;
-    const range = 100 * (last.h - last.l) / last.o;
-    panel.append(table(["إغلاق", "تغير الشمعة", "المدى"], [[value(last.c),
-      change == null ? "—" : change.toFixed(2) + "%", range.toFixed(2) + "%"]]),
-      make("p", [market.venue, date(new Date(last.t + step))].filter(Boolean).join(" · "), "muted"));
     const history = bars.slice(-20);
-    if (history.length === 20 && last.t - history[0].t === 19 * step) {
-      const average = history.reduce((sum, bar) => sum + bar.c, 0) / history.length;
-      const low = Math.min(...history.map(bar => bar.l));
-      const high = Math.max(...history.map(bar => bar.h));
-      panel.append(table(["متوسط 20 إغلاقًا", "أدنى 20 شمعة", "أعلى 20 شمعة"], [[
-        value(Number(average.toPrecision(7))), value(low), value(high)
-      ]]));
-    } else panel.append(make("p", "يتطلب متوسط الاتجاه 20 شمعة متصلة.", "muted"));
+    const continuous = history.length === 20 && last.t - history[0].t === 19 * step;
+    const range = continuous ? history : [last];
+    const low = Math.min(...range.map(bar => bar.l));
+    const high = Math.max(...range.map(bar => bar.h));
+    const position = high > low ? (last.c - low) / (high - low) : .5;
+    const label = continuous ? "موقع الإغلاق ضمن آخر 20 شمعة" : "موقع الإغلاق ضمن آخر شمعة";
+    const meter = make("meter");
+    meter.min = 0;
+    meter.max = 1;
+    meter.value = position;
+    meter.setAttribute("aria-label", label);
+    const extremes = make("div", null, "range-labels");
+    extremes.append(make("span", "أدنى " + value(low)), make("span", "أعلى " + value(high)));
+    panel.append(make("p", label, "muted"), make("strong", "إغلاق " + value(last.c), "range-close"),
+      meter, extremes, make("small", date(new Date(last.t + step)), "muted"));
   } else panel.append(make("p", "بانتظار شموع مكتملة من السوق المختار.", "muted"));
   const host = byId("market-projections");
   host.replaceChildren();
-  const rows = Object.entries(market.research_forecasts || {});
+  const rows = Object.keys(intervals).filter(frame => market.research_forecasts?.[frame])
+    .map(frame => [frame, market.research_forecasts[frame]]);
   for (const [frame, projection] of rows) {
     const item = make("div", null, "projection-row");
     const current = Number.isFinite(projection.predicted_price) &&
       Date.parse(projection.due_at_utc) > Date.now();
     const label = current ? value(Number(projection.predicted_price.toPrecision(7))) + " " + (market.currency || "") :
       projection.status === "stale_candles" ? "انتهى أجل الإسقاط" : "الشموع المتصلة غير كافية";
+    const reference = projection.reference_price;
+    const delta = current && Number.isFinite(reference) && reference > 0
+      ? 100 * (projection.predicted_price / reference - 1) : null;
+    if (delta !== null && Number.isFinite(delta)) {
+      const direction = make("span", delta > 0 ? "↗" : delta < 0 ? "↘" : "→", "projection-direction");
+      direction.dataset.direction = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
+      direction.setAttribute("aria-label", delta.toFixed(2) + "%");
+      item.append(direction);
+    }
     item.append(make("strong", frame),make("span", label),
       make("small", current ? "تجريبي · " + date(projection.due_at_utc) : "", "muted"));
     host.append(item);
@@ -424,12 +435,13 @@ function render(result) {
   byId("instrument").textContent = [market.venue || instrument.venue, instrument.pool_quote ? "المجمّع مقابل " + instrument.pool_quote : null,
     instrument.price_currency].filter(Boolean).join(" · ");
   byId("chart-source").textContent = [market.venue, currency, status, market.candle_source === "archive" ? "شموع مؤرشفة" : market.candle_source].filter(Boolean).join(" · ");
-  byId("metrics").replaceChildren(
+  const metrics = [
     card("السعر المرجعي", market.price == null ? "—" : value(market.price) + " " + currency, date(market.observed_utc)),
-    card("تغير 24 ساعة", market.change_pct == null ? "—" : market.change_pct.toFixed(2) + "%"),
-    card("حجم التداول", market.volume == null ? "—" : money.format(market.volume) + " " + currency),
-    card("سيولة المجمّع", market.liquidity == null ? "—" : money.format(market.liquidity) + " " + currency)
-  );
+  ];
+  if (Number.isFinite(market.change_pct)) metrics.push(card("تغير 24 ساعة",
+    (market.change_pct > 0 ? "+" : "") + market.change_pct.toFixed(2) + "%"));
+  if (Number.isFinite(market.liquidity)) metrics.push(card("سيولة المجمّع", money.format(market.liquidity) + " " + currency));
+  byId("metrics").replaceChildren(...metrics);
   drawChart(market);
   renderMarketReadout(market);
   if (byId("target-price").value) renderTargetStudy();
@@ -854,6 +866,33 @@ byId("agent-form").addEventListener("submit", async event => {
   }
 });
 
+async function refreshAutomation() {
+  const status = byId("automation-status");
+  const steps = {"plan":"اقتراح Qwen", "validate":"اختبار التعديل",
+    "publish":"طلب الدمج", "verify_production":"التحقق من الإنتاج"};
+  const labels = {success:"اكتمل",failure:"تعثر",skipped:"تُخطّي",in_progress:"جارٍ التنفيذ",
+    queued:"في الانتظار",cancelled:"أُلغي"};
+  let report;
+  try {
+    report = await request("/api/coding-agents/automation");
+  } catch {
+    status.textContent = "سجل الدورة غير متاح حاليًا.";
+  }
+  if (report) {
+    if (/^[1-9]\d{0,19}$/.test(report.id || "")) {
+      byId("automation-run").href = "https://github.com/mosulonsol-max/STAMP/actions/runs/" + report.id;
+    }
+    status.textContent = report.updated_at ? "آخر تحديث " + date(report.updated_at) : "لا توجد دورة مسجلة بعد.";
+  }
+  byId("automation-stages").replaceChildren(...Object.entries(steps).map(([key, label]) => {
+    const stage = make("li");
+    const state = report?.stages?.[key];
+    if (state) stage.dataset.state = state;
+    stage.append(make("strong", label), make("small", labels[state] || "لا توجد حالة", "muted"));
+    return stage;
+  }));
+}
+
 if (offline) {
   const snapshot = JSON.parse(byId("stamp-snapshot").content.textContent);
   workspace = {...snapshot, selectedFrame:byId("frame").value};
@@ -870,6 +909,7 @@ if (offline) {
     render(workspace);
   }
   refresh();
+  refreshAutomation();
   const links = byId("symbols");
   request("/api/assets/universe").then(data => {
     listings = data.venues || {};

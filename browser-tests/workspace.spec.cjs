@@ -26,6 +26,9 @@ test('one workspace keeps chart, research and tools on the selected market', asy
         project:{stages:[],laboratory:{decisions:[]}}
       }});
     }
+    if (url.pathname === '/api/coding-agents/automation') return route.fulfill({json:{
+      id:'47823496945',updated_at:observed,stages:{plan:'success',validate:'skipped',publish:'skipped',verify_production:'skipped'}
+    }});
     if (url.pathname === '/api/coding-agents/jobs') return route.fulfill({status:202,json:{id:"47638708215"}});
     if (url.pathname === '/api/coding-agents/jobs/47638708215') {
       return route.fulfill({json:{state:"completed",reply:"تم الرد من Qwen"}});
@@ -47,6 +50,9 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await expect(page.locator('#forecast-plot canvas').first()).toBeVisible();
   await expect(page.locator('#market-projections')).toContainText('2.25 USD');
   await expect(page.locator('#market-analysis')).toContainText('إغلاق');
+  await expect(page.locator('#market-analysis meter')).toBeVisible();
+  await expect(page.locator('#automation-stages li[data-state=success]')).toContainText('اقتراح Qwen');
+  await expect(page.locator('#automation-stages li[data-state=skipped]')).toHaveCount(3);
   await expect(page.locator('#candle-table summary')).toContainText('فجوات مرصودة 1');
   await expect(page.locator('#evidence-cards')).toContainText('صفقات البيع والشراء');
   await expect(page.locator('#evidence-cards')).toContainText('قراءة قديمة');
@@ -78,6 +84,7 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await page.locator('#venue').selectOption('OKX');
   await expect(page.locator('#chart-source')).toContainText('OKX');
   await page.locator('#frame').selectOption('4h');
+  await page.locator('#study-settings summary').click();
   await page.getByRole('button',{name:'حفظ الدراسة لكل الأسواق'}).click();
   await page.locator('#frame').selectOption('15m');
   await page.getByRole('button',{name:'حفظ لهذا السوق'}).click();
@@ -90,6 +97,7 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await expect(page.locator('#favorites')).toContainText('BTCUSDT');
   await page.locator('#favorites button').click();
   await expect(page.locator('#frame')).toHaveValue('15m');
+  await page.locator('#study-settings summary').click();
   await page.getByRole('button',{name:'استخدام الدراسة العامة'}).click();
   await expect(page.locator('#frame')).toHaveValue('4h');
   const liquidity = page.locator('.panel').filter({has:page.getByRole('heading',{name:'السيولة العالمية',exact:true})});
