@@ -17,8 +17,8 @@ let symbol = "STAMPUSDT";
 let workspace, refreshController, chart, candles;
 let chartMarket, overlays, stream, streamSymbol, forecastChart, forecastSeries, flowTimer;
 const chartOptions = {autoSize:true,
-  layout:{background:{color:"#101b2a"},textColor:"#a5b7cb"},
-  grid:{vertLines:{color:"#23364b"},horzLines:{color:"#23364b"}},
+  layout:{background:{color:"#ffffff"},textColor:"#516277"},
+  grid:{vertLines:{color:"#ebeff4"},horzLines:{color:"#ebeff4"}},
   timeScale:{timeVisible:true}};
 
 const intervals = { "15m":900000,"1h":3600000,"4h":14400000,"1d":86400000 };
@@ -222,6 +222,9 @@ function medianHit(observations) {
 
 function renderTargetStudy() {
   const result = byId("target-result");
+  const profile = byId("target-profile");
+  profile.hidden = true;
+  profile.replaceChildren();
   const step = intervals[workspace?.selectedFrame || byId("frame").value];
   const price = byId("target-price").valueAsNumber;
   if (!Number.isFinite(price) || price <= 0) {
@@ -268,6 +271,19 @@ function renderTargetStudy() {
   }
   result.textContent = "نسبة البلوغ التاريخية " + rate + "% (" + hitCount + " من " + samples + "). " +
     timing + " " + details + evaluation;
+  profile.append(make("h4", "البلوغ التراكمي حسب مدة الرصد"));
+  for (let offset = 1; offset <= count; offset++) {
+    const total = observations.filter(hit => hit !== null && hit <= offset).length;
+    const rate = (100 * total / samples).toFixed(1) + "%";
+    const row = make("div", null, "target-profile-row");
+    const bar = make("meter");
+    bar.max = samples;
+    bar.value = total;
+    bar.setAttribute("aria-label", hours(offset) + " · " + rate);
+    row.append(make("span", hours(offset)), bar, make("strong", rate));
+    profile.append(row);
+  }
+  profile.hidden = false;
 }
 
 function renderMarketReadout(market) {
@@ -322,12 +338,9 @@ function renderMarketReadout(market) {
 
 function drawChart(market) {
   const host = byId("chart");
-  const bars = (market.candles || []).filter(bar =>
-    [bar.t, bar.o, bar.h, bar.l, bar.c].every(Number.isFinite) &&
-    bar.l > 0 && bar.l <= Math.min(bar.o, bar.c) && bar.h >= Math.max(bar.o, bar.c));
-  const points = [...new Map(bars.map(bar => [Math.floor(bar.t / 1000), bar])).entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([time, bar]) => ({ time, open: bar.o, high: bar.h, low: bar.l, close: bar.c }));
+  const stepMs = intervals[byId("frame").value];
+  const bars = completedCandles(market, stepMs);
+  const points = bars.map(bar => ({time:bar.t / 1000, open:bar.o, high:bar.h, low:bar.l, close:bar.c}));
   host.hidden = !points.length || !window.LightweightCharts;
   if (!host.hidden) {
     if (!chart) {
@@ -364,6 +377,10 @@ function drawChart(market) {
   }
   const gaps = points.slice(1).filter((point, index) =>
     point.time - points[index].time > intervals[byId("frame").value] / 1000).length;
+  const expected = bars.length ? (bars.at(-1).t - bars[0].t) / stepMs + 1 : 0;
+  byId("candle-coverage").textContent = expected
+    ? bars.length + " شمعة مكتملة · " + (expected - bars.length) + " فترة بلا شمعة ضمن النطاق"
+    : "لا توجد شموع مكتملة من المصدر المحدد.";
   const history = make("details");
   history.append(make("summary", "جدول آخر الشموع المكتملة" + (gaps ? " · فجوات مرصودة " + gaps : "")), table(["الوقت", "افتتاح", "أعلى", "أدنى", "إغلاق"],
     points.slice(-24).reverse().map(bar => [date(new Date(bar.time * 1000)), bar.open, bar.high, bar.low, bar.close])));
@@ -393,7 +410,7 @@ function drawForecasts(horizons, research, instrument) {
   if (!forecastChart) {
     forecastChart = LightweightCharts.createChart(byId("forecast-plot"), chartOptions);
     forecastSeries = forecastChart.addSeries(LightweightCharts.LineSeries, {
-      color: "#73e9ce", lineVisible:false, pointMarkersVisible:true,
+      color: "#047c74", lineVisible:false, pointMarkersVisible:true,
       pointMarkersRadius:5, priceLineVisible:false
     });
   }
@@ -427,6 +444,50 @@ function modelInputs(report) {
   return panel;
 }
 
+function renderSignal(market, research, instrument) {
+  const signal = byId("signal-body");
+  signal.replaceChildren();
+  const now = Date.now();
+  const valid = row => Number.isFinite(row.predicted_price) && row.predicted_price > 0 &&
+    Date.parse(row.due_at_utc) > now;
+  const ordered = [
+    ...Object.entries(market.research_forecasts || {}).map(([frame, row]) =>
+      ({frame, row, source:market.venue, currency:market.currency, archived:false})),
+    ...Object.entries(research?.forecasts || {}).map(([frame, row]) =>
+      ({frame, row, source:instrument.venue, currency:row.currency, archived:true}))
+  ].filter(item => valid(item.row)).sort((a,b) => Date.parse(a.row.due_at_utc) - Date.parse(b.row.due_at_utc));
+  const active = ordered[0];
+  byId("signal-source").textContent = active?.source || "";
+  if (active) {
+    const {row, frame, currency, archived} = active;
+    const classLabel = row.forecast_class === "pool_quote_no_change_baseline" ? "مرجع ثبات السعر" :
+      row.forecast_class === "approved_internal_model" ? "معتمد للأبحاث عند الإصدار" :
+      archived ? "توقع بحثي مسجّل" : "إسقاط تجريبي";
+    const target = make("strong", value(Number(row.predicted_price.toPrecision(7))) + " " + (currency || ""), "signal-price");
+    target.dir = "ltr";
+    signal.append(make("span", classLabel, "signal-kind"), target,
+      make("p", frame + " · موعد القياس " + date(row.due_at_utc)));
+  } else {
+    signal.append(make("p", "لا يوجد إسقاط ساري الأفق لهذا السوق.", "muted"));
+  }
+  const results = byId("measured-result");
+  results.replaceChildren();
+  const latest = (research?.comparison || []).filter(row => Number.isFinite(row.actual_price) && row.actual_price > 0 &&
+    Number.isFinite(row.predicted_price) && row.predicted_price > 0 && Number.isFinite(Date.parse(row.measurement_time_utc)))
+    .sort((a,b) => Date.parse(b.measurement_time_utc) - Date.parse(a.measurement_time_utc))[0];
+  if (!latest) {
+    results.append(make("p", "لا توجد نتيجة قياس موثّقة في السجل المتاح.", "muted"));
+    return;
+  }
+  const signedError = 100 * (latest.predicted_price / latest.actual_price - 1);
+  const pair = make("dl", null, "measured-pair");
+  for (const [label, price] of [["السعر المتوقع",latest.predicted_price],["السعر المقاس",latest.actual_price]]) {
+    pair.append(make("dt", label), make("dd", value(Number(price.toPrecision(7))) + " " + (latest.currency || research.currency || "")));
+  }
+  results.append(make("p", latest.horizon + " · " + date(latest.measurement_time_utc), "muted"),
+    pair, make("p", "فرق آخر قياس " + (signedError > 0 ? "+" : "") + signedError.toFixed(2) + "%", "measured-error"));
+}
+
 function render(result) {
   const {instrument = {}, market = {}, research, project = {}, evidence, validation} = result;
   const currency = market.currency || instrument.price_currency || "";
@@ -444,6 +505,7 @@ function render(result) {
   byId("metrics").replaceChildren(...metrics);
   drawChart(market);
   renderMarketReadout(market);
+  renderSignal(market, research, instrument);
   if (byId("target-price").value) renderTargetStudy();
   const researchLabels = {archived:"سجل مؤرشف",available:"سجل عامل الأبحاث",no_forecasts:"لم تصدر توقعات لهذا السوق",
     archive_unavailable:"الأرشيف غير متاح",worker_unavailable:"تعذّر الاتصال بعامل الأبحاث"};
@@ -707,6 +769,8 @@ byId("target-window").addEventListener("change", () => {
 byId("target-price").addEventListener("input", () => {
   targetRequest?.abort();
   byId("target-model").textContent = "";
+  byId("target-profile").hidden = true;
+  byId("target-result").textContent = "";
 });
 
 byId("market-form").addEventListener("submit", event => {
@@ -720,6 +784,7 @@ byId("market-form").addEventListener("submit", event => {
   if (changed || venue !== byId("venue").value) {
     byId("target-price").value = "";
     byId("target-result").textContent = "";
+    byId("target-profile").hidden = true;
   }
   if (changed) {
     symbol = candidate;

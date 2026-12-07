@@ -19,7 +19,7 @@ test('one workspace keeps chart, research and tools on the selected market', asy
           ...Array.from({length:44}, (_,i)=>({...bar,t:bar.t + (i + 4) * 3600000}))]:
           [bar, {...bar,t:bar.t + 3 * 3600000}],currency:stamp?'USD':'USDT',research_forecasts:{'1h':{predicted_price:2.25,due_at_utc:due}}},
         research:stamp?{currency:'USD',forecasts:{'1h':{currency:'USD',predicted_price:3,due_at_utc:due}},
-          comparison:[{horizon:'1h',predicted_price:3,actual_price:2}]}:null,
+          comparison:[{horizon:'1h',predicted_price:3,actual_price:2,measurement_time_utc:observed}]}:null,
         evidence:stamp?{model_inputs:{horizon:'1h',reference_utc:observed,selected_groups:['regime'],
           groups:{regime:{available_features:6,total_features:7},
             trades:{available_features:0,total_features:3,reason:'stale'}}}}:null,
@@ -49,6 +49,9 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await expect(page.locator('#comparison')).toContainText('3 USD');
   await expect(page.locator('#forecast-plot canvas').first()).toBeVisible();
   await expect(page.locator('#market-projections')).toContainText('2.25 USD');
+  await expect(page.locator('#signal-body')).toContainText('موعد القياس');
+  await expect(page.locator('#measured-result')).toContainText('+50.00%');
+  await expect(page.locator('#candle-coverage')).toContainText('2 فترة بلا شمعة');
   await expect(page.locator('#market-analysis')).toContainText('إغلاق');
   await expect(page.locator('#market-analysis meter')).toBeVisible();
   await expect(page.locator('#automation-stages li[data-state=success]')).toContainText('اقتراح Qwen');
@@ -64,6 +67,7 @@ test('one workspace keeps chart, research and tools on the selected market', asy
     await page.locator('#target-price').fill(target);
     await page.getByRole('button',{name:'احسب البلوغ التاريخي'}).click();
     await expect(page.locator('#target-result')).toContainText('100.0% (44 من 44)');
+    await expect(page.locator('#target-profile meter')).toBeVisible();
     await expect(page.locator('#target-result')).toContainText('Brier) 0.000');
     await expect(page.locator('#target-result')).toContainText('بسبب الفجوات 1');
     await expect(page.locator('#target-model')).toContainText('النموذج لم يتفوق');
@@ -77,6 +81,7 @@ test('one workspace keeps chart, research and tools on the selected market', asy
   await page.locator('#target-price').fill('2.5');
   await page.getByRole('button',{name:'احسب البلوغ التاريخي'}).click();
   await expect(page.locator('#target-result')).toContainText('العينة أقل من 20');
+  await expect(page.locator('#target-profile')).toBeHidden();
   await page.locator('#venue').selectOption('MEXC');
   await expect(page.locator('#target-price')).toHaveValue('');
   await page.getByRole('button',{name:'أضف إلى المفضلة'}).click();

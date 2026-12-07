@@ -18,6 +18,24 @@
 <header class="intro"><div><p class="topline">السوق المختار</p><h1 id="headline">STAMP</h1><p id="instrument">بانتظار تعريف السوق</p></div>
 <form id="market-form"><label for="symbol">الأصل</label><input id="symbol" list="symbols" value="STAMPUSDT" maxlength="26" dir="ltr" required><datalist id="symbols"><option value="STAMPUSDT"><option value="BTCUSDT"><option value="ETHUSDT"><option value="SOLUSDT"><option value="ZECUSDT"></datalist>
 <label for="venue">المنصة</label><select id="venue"><option value="">تلقائي</option></select><label for="frame">الشموع</label><select id="frame"><option>15m</option><option selected>1h</option><option>4h</option><option>1d</option></select><button class="primary">عرض السوق</button></form></header>
+<div class="market-grid">
+<article class="panel chart-panel">
+<header class="panel-head"><div><h2>حركة السعر</h2><span id="chart-source"></span></div><a href="#target-study" class="study-link">اختبر سعرًا مستهدفًا</a></header>
+<div class="cards" id="metrics"></div>
+<div id="chart" aria-label="رسم شموع السوق"></div>
+<fieldset id="layers"><legend>طبقات الرسم</legend><label><input type="checkbox" value="ichimoku"> إيشيموكو</label><label><input type="checkbox" value="fibonacci"> فيبوناتشي</label><label><input type="checkbox" value="elliott"> إليوت</label></fieldset>
+<p id="candle-coverage"></p><div id="candle-table"></div>
+</article>
+<aside class="research-rail">
+<article class="panel signal-panel"><header class="panel-head"><h2>أقرب إسقاط</h2><span id="signal-source"></span></header><div id="signal-body"></div></article>
+<article class="panel score-panel"><header class="panel-head"><h2>كيف كان أداء التوقع؟</h2></header><div id="measured-result"></div><a href="#forecasts">التوقعات وسجل القياس</a></article>
+<article class="panel market-readout" aria-labelledby="market-readout-title">
+<h2 id="market-readout-title">نطاق حركة السعر</h2><div id="market-analysis"></div>
+<details class="projection-details"><summary>إسقاطات المنصة حسب الأفق</summary><div id="market-projections"></div></details>
+</article>
+</aside>
+</div>
+<p id="status" class="status" role="status"></p>
 <div id="workspace-preferences" class="workspace-preferences">
 <button id="favorite" type="button" aria-pressed="false">أضف إلى المفضلة</button>
 <div id="favorites" aria-label="الأسواق المفضلة"></div>
@@ -28,15 +46,7 @@
 </details>
 <span id="preferences-status" role="status"></span>
 </div>
-<p id="status" class="status" role="status"></p>
-<div class="cards" id="metrics"></div>
-<div class="market-grid">
-<article class="panel"><header class="panel-head"><h2>شموع السوق</h2><span id="chart-source"></span></header><fieldset id="layers"><legend>طبقات الرسم</legend><label><input type="checkbox" value="ichimoku"> إيشيموكو</label><label><input type="checkbox" value="fibonacci"> فيبوناتشي</label><label><input type="checkbox" value="elliott"> إليوت</label></fieldset><div id="chart" aria-label="رسم شموع السوق"></div><div id="candle-table"></div></article>
-<aside class="panel market-readout" aria-labelledby="market-readout-title">
-<h2 id="market-readout-title">قراءة السوق</h2><div id="market-analysis"></div>
-<h3>إسقاطات المنصة</h3><div id="market-projections"></div>
-</aside>
-</div>
+
 </section>
 <section id="forecasts" aria-labelledby="forecast-title">
 <header class="section-title"><h2 id="forecast-title">التوقعات والقياس</h2><span id="research-source"></span></header>
@@ -50,6 +60,7 @@
 <button class="primary" type="submit">احسب البلوغ التاريخي</button>
 </form>
 <p id="target-result" role="status"></p>
+<div id="target-profile" hidden></div>
 <p id="target-model" role="status"></p>
 </article>
 <details class="panel research-details"><summary>سجل القياس وجودة النماذج <span id="research-counts"></span></summary><div id="comparison"></div><div id="validation"></div></details>
