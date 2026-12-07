@@ -165,17 +165,17 @@ def source_excerpt(path, root=Path(".")):
     start = next((i for i, line in enumerate(lines) if focus and line.startswith(focus)), None)
     if start is None:
         start = next((i for i, line in enumerate(lines) if line.lstrip().startswith(("def ", "function ", "class "))), 0)
-    excerpt = "".join(lines[start:start + 48])[:1450]
+    excerpt = "".join(lines[start:start + 48])[:1000]
     if not excerpt:
         return {"line": start + 1, "text": ""}
-    if len(excerpt) == 1450 and not excerpt.endswith("\n"):
+    if len(excerpt) == 1000 and not excerpt.endswith("\n"):
         excerpt = excerpt.rsplit("\n", 1)[0] + "\n"
     return {"line": start + 1, "text": excerpt}
 
 
 def request_plan():
     evidence = recorded_evidence()
-    excerpts = {path: source_excerpt(path) for path in planning_paths(evidence)}
+    excerpts = {path: source_excerpt(path) for path in planning_paths(evidence)[:2]}
     candidates = discover_candidates()
     content = {
         "source_excerpts": excerpts, "workflow_evidence": evidence,
@@ -190,7 +190,7 @@ def request_plan():
     }
     body = {
         "model": os.environ["MODEL"], "stream": True, "think": False, "format": SCHEMA,
-        "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 1600},
+        "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 700},
         "messages": [
             {"role": "system", "content": (
                 "Choose one independently reproducible improvement or fix in STAMP market data, model features, "
