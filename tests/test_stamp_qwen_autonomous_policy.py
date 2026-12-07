@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.stamp_qwen_autonomous import allowed_paths, recorded_evidence
+from scripts.stamp_qwen_autonomous import allowed_paths, recorded_evidence, source_excerpt
 
 
 class QwenAutonomousPolicyTests(unittest.TestCase):
@@ -22,6 +22,17 @@ class QwenAutonomousPolicyTests(unittest.TestCase):
             with self.subTest(path=protected):
                 self.assertFalse(allowed_paths({protected, regression}))
         self.assertFalse(allowed_paths({"src/stamp_qwen_research.py"}))
+
+    def test_focus_excerpts_reach_behavior_beyond_the_header(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "src").mkdir()
+            (root / "src/stamp_pool.py").write_text("# header\n" * 180 +
+                "def recover_closed_candles(record):\n    return record\n")
+            excerpt = source_excerpt("src/stamp_pool.py", root)
+        self.assertEqual(excerpt["line"], 181)
+        self.assertTrue(excerpt["text"].startswith("def recover_closed_candles("))
+        self.assertNotIn("# header", excerpt["text"])
 
     def test_planner_reads_failures_and_uses_only_summary_fields(self):
         with tempfile.TemporaryDirectory() as folder:
