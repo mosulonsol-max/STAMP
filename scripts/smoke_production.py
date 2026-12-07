@@ -4,18 +4,18 @@ Optional configured credentials are used only against the production host. Publi
 All other routes must return 401 with the app's Basic challenge, not
 a Vercel access page, a redirect, or a missing-function 500.
 """
-import base64,os,sys,time,urllib.request,urllib.error,urllib.parse,json,datetime,pathlib
+import http.cookiejar,os,re,sys,time,urllib.request,urllib.error,urllib.parse,json,datetime,pathlib
 HOST="https://stamp-one-opal.vercel.app"
 CHECKS=[("/healthz",200),("/",200),("/assets/workspace.js",401),("/assets/chart.js",200),("/api/dashboard",401),("/api/dashboard-lite",401),("/api/quote",401),("/api/status",401)]
 class NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*args,**kwargs):
   return None
-def request(path,authorization=None):
+def request(path, *, opener=None, data=None, content_type=None):
  headers={"User-Agent":"STAMP-production-smoke/1.0","Accept":"*/*"}
- if authorization:headers["Authorization"]=authorization
- req=urllib.request.Request(HOST+path,headers=headers)
+ if content_type:headers["Content-Type"]=content_type
+ req=urllib.request.Request(HOST+path,headers=headers,data=data)
  try:
-  with urllib.request.build_opener(NoRedirect).open(req,timeout=15) as response:
+  with (opener or urllib.request.build_opener(NoRedirect)).open(req,timeout=35) as response:
    return response.status,{k.lower():v for k,v in response.headers.items()},response.read(512000)
  except urllib.error.HTTPError as e:
   return e.code,{k.lower():v for k,v in e.headers.items()},e.read(16384)
@@ -58,20 +58,51 @@ def main():
  user=os.getenv("STAMP_SMOKE_USER")
  password=os.getenv("STAMP_SMOKE_PASSWORD")
  authenticated="not_configured"
+ qwen="not_requested"
+ run_qwen=os.getenv("STAMP_SMOKE_QWEN")=="true"
  if user and password:
-  authorization="Basic "+base64.b64encode((user+":"+password).encode()).decode()
+  opener=urllib.request.build_opener(NoRedirect,urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
   try:
-   page_status,_,page=request("/",authorization)
-   api_status,_,raw=request("/api/workspace?symbol=STAMPUSDT&frame=1h",authorization)
+   form=urllib.parse.urlencode({"user":user,"password":password}).encode()
+   login_status,_,_=request("/login",opener=opener,data=form,content_type="application/x-www-form-urlencoded")
+   page_status,_,page=request("/",opener=opener)
+   api_status,_,raw=request("/api/workspace?symbol=STAMPUSDT&frame=1h",opener=opener)
    result=json.loads(raw)
-   ok=page_status==200 and b'id="market-form"' in page and api_status==200 and result.get("symbol")=="STAMPUSDT" and isinstance(result.get("market"),dict)
+   ok=(login_status==303 and page_status==200 and b'id="market-form"' in page and api_status==200
+       and result.get("symbol")=="STAMPUSDT" and isinstance(result.get("market"),dict))
   except (OSError,ValueError,TypeError):
    ok=False
   authenticated="passed" if ok else "failed"
   if not ok:failed.append("authenticated workspace check failed")
+  elif run_qwen:
+   qwen="failed"
+   try:
+    payload=json.dumps({"agent":"qwen","history":[{"role":"user","text":"Reply with STAMP_OK."}]}).encode()
+    code,_,body=request("/api/coding-agents/jobs",opener=opener,data=payload,content_type="application/json")
+    reply=json.loads(body)
+    job=reply.get("id","")
+    if code==202 and re.fullmatch(r"[a-f0-9]{32}|[1-9][0-9]{0,19}",job):
+     for _ in range(30):
+      time.sleep(10)
+      code,_,body=request("/api/coding-agents/jobs/"+job,opener=opener)
+      reply=json.loads(body)
+      if reply.get("state") in ("completed","succeeded","failed","cancelled","error"):break
+    if code==200 and reply.get("state") in ("completed","succeeded") and str(reply.get("reply","")).strip():
+     qwen="passed"
+   except (OSError,ValueError,TypeError):
+    pass
+   if qwen!="passed":failed.append("Qwen dispatch or reply check failed")
+ if run_qwen and authenticated!="passed":
+  qwen="blocked"
+  if authenticated=="not_configured":failed.append("authenticated smoke credentials are not configured")
  print("Authenticated workspace: "+authenticated)
- pathlib.Path("data").mkdir(exist_ok=True)
- pathlib.Path("data/production_smoke.json").write_text(json.dumps({"checked_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"host":HOST,"passed":not failed,"authenticated":authenticated,"checks":checks},indent=2)+"\\n")
+ print("Qwen reply: "+qwen)
+ report=pathlib.Path("data/production_smoke.json")
+ report.parent.mkdir(exist_ok=True)
+ temporary=report.with_suffix(".tmp")
+ temporary.write_text(json.dumps({"checked_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
+   "host":HOST,"passed":not failed,"authenticated":authenticated,"qwen":qwen,"checks":checks},indent=2)+"\n")
+ temporary.replace(report)
  if failed:
   print("PRODUCTION SMOKE FAILED:",*failed,sep="\n - ")
   return 1

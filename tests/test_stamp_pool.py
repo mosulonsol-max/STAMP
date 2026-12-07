@@ -27,6 +27,20 @@ class PoolDataTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unverified_pumpswap_pool"):
             stamp_pool.pool_quote({"data": pool})
 
+    def test_recovers_only_complete_exact_pool_candles(self):
+        hour = 3_600_000
+        step = hour // 4
+        bars = [[hour + step*i, 2+i, 5+i, 1+i, 3+i, 7, hour+step*(i+1)]
+                for i in range(10)]
+        primary = {"data":[], "source":"test", "error":"unavailable", "retrieved_at_utc":"2026-12-07T01:00:00Z"}
+        child = {"data":bars[:4]+bars[5:], "market":stamp_pool.MARKET,
+                 "retrieved_at_utc":"2026-12-07T01:00:01Z"}
+        result = stamp_pool.recover_closed_candles(primary,child,"1h","15m",4*hour)
+        self.assertEqual(result["data"], [[hour,2,8,1,6,28,2*hour]])
+        self.assertEqual(result["restored_candles"], 1)
+        self.assertEqual(result["primary_error"], "unavailable")
+        self.assertIs(stamp_pool.recover_closed_candles(primary,dict(child,market={}),"1h","15m",4*hour), primary)
+
     def test_missing_lags_remain_missing_and_labels_use_exact_clock_horizon(self):
         import math
         hour = 3_600_000

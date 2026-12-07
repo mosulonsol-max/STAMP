@@ -475,7 +475,7 @@ function modelInputs(report) {
   const panel = make("article", null, "panel");
   panel.append(make("h3", "المدخلات عند مرجع تقييم النموذج"));
   const labels = {regime:"الشموع والزخم",market:"العملات المرتبطة",ticker:"السعر والحجم",
-    orderbook:"دفتر الأوامر",trades:"صفقات البيع والشراء",dex:"السيولة والقيمة السوقية",
+    orderbook:"دفتر الأوامر",trades:"صفقات البيع والشراء",dex:"السيولة والقيمة السوقية",pool_liquidity:"احتياطي سيولة المجمّع",
     onchain:"السلسلة والمحافظ",news:"الأخبار",project:"نشاط المشروع",macro:"السوق العام",
     derivatives:"المشتقات",feedback:"نتائج سابقة"};
   const selected = new Set(report.selected_groups || []);

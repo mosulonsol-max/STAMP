@@ -11,12 +11,17 @@ on:
       - 'scripts/smoke_production.py'
       - '.github/workflows/production-smoke.yml'
   workflow_dispatch:
+    inputs:
+      check_qwen:
+        description: Verify a real Qwen reply using the configured smoke credentials
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   production-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +29,13 @@ jobs:
           python-version: '3.11'
       - name: Check real production HTTP routes
         env:
+          STAMP_SMOKE_QWEN: ${{ inputs.check_qwen }}
           STAMP_SMOKE_USER: ${{ secrets.STAMP_SMOKE_USER }}
           STAMP_SMOKE_PASSWORD: ${{ secrets.STAMP_SMOKE_PASSWORD }}
         run: python scripts/smoke_production.py
+      - name: Preserve the production check result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stamp-production-smoke
+          path: data/production_smoke.json

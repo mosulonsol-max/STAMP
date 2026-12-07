@@ -112,6 +112,32 @@ def candle_record(frame, limit=None, retry=False):
     return retrieve(url, parse, retry=retry)
 
 
+def recover_closed_candles(record, finer, frame, finer_frame, now_ms):
+    """Recover only complete candles from the same verified pool."""
+    step, child_step = FRAMES[frame][2], FRAMES[finer_frame][2]
+    if step <= child_step or step % child_step or finer.get("market") != MARKET:
+        return record
+    existing = {row[0]:row for row in record.get("data") or []}
+    children = {row[0]:row for row in finer.get("data") or [] if row[6] <= now_ms}
+    restored = {}
+    for start in children:
+        if start % step or start in existing or start + step > now_ms:
+            continue
+        group = [children.get(t) for t in range(start, start + step, child_step)]
+        if any(row is None for row in group):
+            continue
+        restored[start] = [start, group[0][1], max(row[2] for row in group),
+                           min(row[3] for row in group), group[-1][4],
+                           sum(row[5] for row in group), start + step]
+    if not restored:
+        return record
+    combined = existing | restored
+    return {**record, "data": [combined[key] for key in sorted(combined)],
+            "source": record["source"] + " · same-pool " + finer_frame + " recovery",
+            "retrieved_at_utc":max(record["retrieved_at_utc"],finer["retrieved_at_utc"]),
+            "primary_error":record.get("error"),"error":None,"restored_candles":len(restored)}
+
+
 def recent_trades(retry=False):
     def parse(payload):
         rows = [row for row in payload["data"] if {

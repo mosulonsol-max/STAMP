@@ -18,13 +18,14 @@ GROUPS={
  'orderbook':['spread_bps','imbalance_50bps','imbalance_200bps','bid_depth_log','ask_depth_log'],
  'trades':['taker_buy_fraction','net_flow_ratio','window_minutes'],
  'dex':['liquidity_log','market_cap_log','pool_count_log'],
+ 'pool_liquidity':['reserve_usd_log'],
  'onchain':['supply_log','holders_log','top20_share','verified_recent_burn_log'],
  'news':['verified_events_24h_log','unverified_mentions_24h_log']+['verified_text_'+str(i) for i in range(8)]+['discovery_text_'+str(i) for i in range(8)],
  'project':['verified_repository_events_log'],
  'macro':['BTC_change24','ETH_change24','SOL_change24','ZEC_change24'],
  'derivatives':['open_interest_log','funding_rate'],
  'feedback':['recent_log_mae','recent_baseline_mae','recent_direction_accuracy','verified_outcomes_log','last_outcome_age_hours']}
-TTL={'ticker':900,'orderbook':900,'trades':900,'dex':3600,'onchain':21600,'news':21600,'project':86400,'macro':3600,'derivatives':900}
+TTL={'ticker':900,'orderbook':900,'trades':900,'dex':3600,'pool_liquidity':900,'onchain':21600,'news':21600,'project':86400,'macro':3600,'derivatives':900}
 SCHEMA='asof_multi_source_v1'
 NAMES=[g+'.'+k+suffix for g,keys in GROUPS.items() for k in keys for suffix in ('','__available')]
 def number(v):
@@ -66,7 +67,7 @@ def extract(snapshot,available_at):
   if not observed or not available or observed>available:return
   values={k:number(values.get(k)) for k in GROUPS[group]}
   row=dict(schema=SCHEMA,contract=CONTRACT,group=group,observed_ms=observed,available_ms=available,
-    values=values,status=status,reason=reason,source=source,**({'market_id':raw['market']['id']} if raw.get('market') and group in ('ticker','orderbook','trades') else {}))
+    values=values,status=status,reason=reason,source=source,**({'market_id':raw['market']['id']} if raw.get('market') and group in ('ticker','orderbook','trades','pool_liquidity') else {}))
   row['id']=hashlib.sha256(json.dumps(row,sort_keys=True).encode()).hexdigest();rows.append(row)
  market=raw.get('market') or {};mexc=raw.get('pumpswap' if market else 'mexc') or {};ticker=mexc.get('ticker') or {};q=ticker.get('data') or {}
  if not isinstance(q,dict) or q.get('symbol')!=('STAMP' if market else 'STAMPUSDT'):q={};ticker=dict(ticker,error='symbol_not_verified')
@@ -78,6 +79,12 @@ def extract(snapshot,available_at):
  add('trades',iso(last) if last else None,{'taker_buy_fraction':trade.get('taker_buy_fraction'),'net_flow_ratio':(buy-sell)/(buy+sell) if buy is not None and sell is not None and buy+sell>0 else None,'window_minutes':(last-first)/60000 if last and first else None},source=trade.get('source') or 'MEXC limited executed trade sample')
  dex=raw.get('dex') or {};d=summarize(dex.get('data'),dex.get('retrieved_at_utc'))
  add('dex',dex.get('retrieved_at_utc'),{'liquidity_log':log(d['liquidity_usd']),'market_cap_log':log(d['market_cap_usd']),'pool_count_log':log(d['pools'])},d['status'],source='DexScreener exact mint, pool deduplication')
+ # Keep a separate, timestamped exact-pool liquidity observation when the aggregate feed fails.
+ pool_liquidity=log(q.get('liquidity_usd'))
+ if market and not ticker.get('error') and pool_liquidity is not None:
+  add('pool_liquidity',ticker.get('retrieved_at_utc'),{'reserve_usd_log':pool_liquidity},
+      source=ticker.get('source') or 'Verified exact pool reserve valuation')
+
  chain=a.get('onchain') or {}
  if chain.get('contract')!=CONTRACT:chain={}
  total=number(chain.get('supply_raw'));dec=number(chain.get('decimals'));holders=chain.get('holders') or {};burns=chain.get('burns') or {};top=chain.get('top_wallets') or []
@@ -143,7 +150,7 @@ class Inputs:
   self.market_id=market_id
   self.root=root;self.by={};self.cache={};self.journal=list(events(root/'data/forecast_journal.jsonl'))
   for r in events(root/'data/model_input_events.jsonl'):
-   if r.get('group') in ('ticker','orderbook','trades') and r.get('market_id')!=market_id:continue
+   if r.get('group') in ('ticker','orderbook','trades','pool_liquidity') and r.get('market_id')!=market_id:continue
    if r.get('contract')==CONTRACT and r.get('schema')==SCHEMA and r.get('group') in TTL and isinstance(r.get('available_ms'),int) and isinstance(r.get('observed_ms'),int) and r['observed_ms']<=r['available_ms']:self.by.setdefault(r['group'],[]).append(r)
   for g,rs in self.by.items():rs.sort(key=lambda r:r['available_ms'])
   self.times={g:[r['available_ms'] for r in rs] for g,rs in self.by.items()}

@@ -84,6 +84,10 @@ def main():
         overview,project_info,macro_info=[pool.submit(fn) for fn in (dex,project,macro)]
         market={"ticker":ticker.result(),"trades":tape.result(),
                 **{"klines_"+tf:task.result() for tf,task in bars.items()}}
+        now_ms=int(time.time()*1000)
+        for target,source in (("1h","15m"),("4h","1h"),("1d","4h")):
+            market["klines_"+target]=stamp_pool.recover_closed_candles(
+                market["klines_"+target],market["klines_"+source],target,source,now_ms)
         data={"contract":CONTRACT,"market":stamp_pool.MARKET,"pumpswap":market,
               "dex":overview.result(),"project":project_info.result(),"macro":macro_info.result()}
     NOW=datetime.datetime.now(datetime.timezone.utc).isoformat()
