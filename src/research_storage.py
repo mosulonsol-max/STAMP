@@ -1,10 +1,18 @@
 """Bounded HTTP reads and streaming archive serialization."""
-import gzip,io,json
+import gc,gzip,io,json,os
 import ijson
 from array import array
 from tempfile import TemporaryFile
 from itertools import islice
 
+
+def release_cycle_memory():
+ gc.collect()
+ # A long-lived Linux worker can retain freed pages in libc's heap.
+ if os.name=="posix":
+  import ctypes
+  trim=getattr(ctypes.CDLL(None),"malloc_trim",None)
+  if trim:trim(0)
 
 def _json_default(value):
     if isinstance(value,array):return value.tolist()
@@ -35,7 +43,7 @@ def _decode_archive(source, *, skip_review, for_cycle=False):
         __slots__ = ()
 
         def __setitem__(self, key, value):
-            if "|" not in key and len(key) <= 48 and len(field_names) < 512:
+            if key in field_names or ("|" not in key and len(key) <= 48 and len(field_names) < 512):
                 key = field_names.setdefault(key, key)
             if key in ("pair", "frame", "model_version", "method", "validation_at_issue",
                        "model_origin", "reference_at_utc", "due_at_utc", "target_at_utc",

@@ -1,9 +1,9 @@
 """Resilient independent worker loop. Run under a platform process supervisor."""
-import datetime as dt,gc,hmac,json,logging,os,pathlib,signal,time,threading
+import datetime as dt,hmac,json,logging,os,pathlib,signal,time,threading
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit,parse_qs
 from multi_asset_governor import cycle,audit_records,POOL_RESEARCH_SYMBOLS
-from research_storage import load_pair
+from research_storage import load_pair,release_cycle_memory
 import pipeline_telemetry
 STOP=False
 def stop(*_):
@@ -173,14 +173,6 @@ class Health(BaseHTTPRequestHandler):
 def serve():
  server=ThreadingHTTPServer(("0.0.0.0",int(os.getenv("PORT","10000"))),Health)
  server.serve_forever()
-def release_cycle_memory():
- gc.collect()
- # A long-lived Linux worker can retain freed pages in libc's heap.
- if os.name=="posix":
-  import ctypes
-  trim=getattr(ctypes.CDLL(None),"malloc_trim",None)
-  if trim:trim(0)
-
 def run(interval=None):
  logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(message)s")
  interval=max(60,int(interval or os.environ.get("STAMP_WORKER_INTERVAL_SECONDS","1800")))

@@ -12,7 +12,7 @@ HORIZONS={"15m":900000,"1h":3600000,"4h":14400000,"1d":86400000}
 MIN_VERIFIED=30
 # New STAMP forecasts belong to the exact-mint PumpSwap pipeline.
 POOL_RESEARCH_SYMBOLS={"STAMPUSDT"}
-from research_storage import encode_state, decode_state, prepare_archive_chunks, read_archive, write_archive, publish_pair_states
+from research_storage import encode_state, decode_state, prepare_archive_chunks, read_archive, write_archive, publish_pair_states, release_cycle_memory
 from news_intelligence import refresh as refresh_news, apply_model as apply_news_model, evaluate_model as evaluate_news_model
 def merge_state(computed,persisted):
     """Preserve the union of forecasts when overlapping worker deployments finish out of order."""
@@ -50,7 +50,7 @@ def retrain_candidates(data):
     adaptation=data.get("forecast_adaptation") or {}
     diagnostics={"evaluated_pairs":0,"insufficient_samples":0,"no_holdout_improvement":0,"selected_this_cycle":0,"eligible_samples":0,"at_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
     diagnostics["exclusions"]={"unsettled":0,"invalid_audit":0,"missing_features":0,"short_returns":0,"eligible":0}
-    valid_settled=[]
+    grouped={}
     for rec in records:
         if not rec.get("outcome"):
             diagnostics["exclusions"]["unsettled"]+=1
@@ -68,12 +68,8 @@ def retrain_candidates(data):
         if len(returns)<20 or not all(isinstance(v,(int,float)) and math.isfinite(v) for v in returns[-20:]):
             diagnostics["exclusions"]["short_returns"]+=1
             continue
-        valid_settled.append(rec)
+        grouped.setdefault((rec['pair'],rec['frame']),[]).append(rec)
         diagnostics["exclusions"]["eligible"]+=1
-    grouped={}
-    for rec in valid_settled:
-        key=(rec["pair"],rec["frame"])
-        grouped.setdefault(key,[]).append(rec)
     group_counts={key:len(rows) for key,rows in grouped.items()}
     diagnostics["eligible_groups_ge_40"]=sum(n>=40 for n in group_counts.values())
     diagnostics["max_eligible_per_group"]=max(group_counts.values(),default=0)
@@ -195,7 +191,8 @@ def reconcile(data,now=None):
     data["settlement_cursor"]=(cursor+scanned)%max(1,len(due_pairs))
     diagnostics={"due_pairs":len(due_pairs),"processed_pairs":len(chosen),"settled_this_cycle":0,"failed_groups":0,"next_cursor":data["settlement_cursor"],"at_utc":now.isoformat()}
     from concurrent.futures import ThreadPoolExecutor,as_completed
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    measured_at=now.isoformat()
+    with ThreadPoolExecutor(max_workers=4) as pool:
         jobs={pool.submit(candles,pair,{"1h":"60m"}.get(frame,frame),500,timeout=4):(pair,frame) for pair,frame in due_groups if pair in chosen}
         for task in as_completed(jobs):
             pair,frame=jobs.pop(task)
@@ -238,7 +235,7 @@ def reconcile(data,now=None):
                 if int(prev["t"])+step>int(now.timestamp()*1000):continue
                 rec.pop("missing_target_checks",None)
                 actual=float(prev["c"])
-                rec["outcome"]={"actual_price":actual,"measured_at_utc":now.isoformat(),"target_at_utc":due.isoformat(),
+                rec["outcome"]={"actual_price":actual,"measured_at_utc":measured_at,"target_at_utc":due.isoformat(),
                     "squared_log_error":math.log(actual/rec["predicted_price"])**2,
                     "baseline_squared_log_error":math.log(actual/rec["reference_price"])**2}
                 diagnostics["settled_this_cycle"]+=1
@@ -319,6 +316,7 @@ def cycle(pairs=None):
     import logging,resource
     def checkpoint(stage):logging.info('cycle stage=%s peak_rss_mib=%.1f',stage,resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024)
     data=load()
+    release_cycle_memory()
     checkpoint('archive_loaded')
     try:
         data['news_intelligence']=refresh_news(data.get('news_intelligence'))
@@ -361,11 +359,14 @@ def cycle(pairs=None):
     pairs=[pair for pair in pairs if pair not in POOL_RESEARCH_SYMBOLS]
     # Retain and settle existing MEXC records with the original candle source.
     data=reconcile(data)
+    release_cycle_memory()
     checkpoint('outcomes_reconciled')
     data=retrain_candidates(data)
+    release_cycle_memory()
     checkpoint('models_evaluated')
     news_state=data.setdefault('news_intelligence',{})
     news_state['models']={frame:evaluate_news_model(data['records'],frame) for frame in HORIZONS}
+    checkpoint('news_models_evaluated')
     issuing_pairs=set(pairs)
     issued={r["id"] for r in data["records"] if r.get("pair") in issuing_pairs}
     processed=[]
