@@ -11,19 +11,26 @@
 </head>
 <body>
 <a class="skip" href="#main">انتقل إلى المحتوى</a>
-<header class="mast"><a class="brand" href="#overview"><span>S</span><b>STAMP</b></a><nav aria-label="أقسام مساحة الأبحاث"><a href="#overview">السوق</a><a href="#forecasts">التوقعات</a><a href="#evidence">الأدلة</a><a href="#agents">الذكاء المحلي</a></nav><button id="logout" type="button">خروج</button></header>
+<header class="mast"><a class="brand" href="#overview"><span>S</span><b>STAMP</b></a><nav aria-label="أقسام مساحة الأبحاث"><a href="#overview">السوق</a><a href="#forecasts">التوقعات</a><a href="#world-markets">الأسواق العالمية</a><a href="#operations">الحالة</a><a href="#agents">الذكاء المحلي</a></nav><button id="logout" type="button">خروج</button></header>
 <div class="layout">
 <main id="main">
 <section id="overview" aria-labelledby="headline">
 <header class="intro"><div><p class="topline">السوق المختار</p><h1 id="headline">STAMP</h1><p id="instrument">بانتظار تعريف السوق</p></div>
 <form id="market-form"><label for="symbol">الأصل</label><input id="symbol" list="symbols" value="STAMPUSDT" maxlength="26" dir="ltr" required><datalist id="symbols"><option value="STAMPUSDT"><option value="BTCUSDT"><option value="ETHUSDT"><option value="SOLUSDT"><option value="ZECUSDT"></datalist>
 <label for="venue">المنصة</label><select id="venue"><option value="">تلقائي</option></select><label for="frame">الشموع</label><select id="frame"><option>15m</option><option selected>1h</option><option>4h</option><option>1d</option></select><button class="primary">عرض السوق</button></form></header>
+<details id="market-picker" class="panel market-picker">
+<summary>اختيار عملة من قائمة الأسواق</summary>
+<label for="market-search">البحث بالرمز</label><input id="market-search" type="search" placeholder="BTC أو ETH" dir="ltr" autocomplete="off">
+<p id="catalog-status" role="status"></p><div id="market-list" class="market-list"></div>
+<div class="catalog-pages"><button id="market-prev" type="button">السابق</button><span id="market-page"></span><button id="market-next" type="button">التالي</button></div>
+</details>
 <div class="market-grid">
 <article class="panel chart-panel">
 <header class="panel-head"><div><h2>حركة السعر</h2><span id="chart-source"></span></div><a href="#target-study" class="study-link">اختبر سعرًا مستهدفًا</a></header>
 <div class="cards" id="metrics"></div>
 <div id="chart" aria-label="رسم شموع السوق"></div>
 <fieldset id="layers"><legend>طبقات الرسم</legend><label><input type="checkbox" value="ichimoku"> إيشيموكو</label><label><input type="checkbox" value="fibonacci"> فيبوناتشي</label><label><input type="checkbox" value="elliott"> إليوت</label></fieldset>
+<div id="layer-status" aria-live="polite"></div>
 <p id="candle-coverage"></p><div id="candle-table"></div>
 </article>
 <aside class="research-rail">
@@ -65,6 +72,10 @@
 </article>
 <details class="panel research-details"><summary>سجل القياس وجودة النماذج <span id="research-counts"></span></summary><div id="comparison"></div><div id="validation"></div></details>
 </section>
+<section id="world-markets" aria-labelledby="world-title">
+<header class="section-title"><h2 id="world-title">الأسواق العالمية</h2><button id="world-refresh" type="button">تحديث الجلسات</button></header>
+<p id="world-status" class="muted" role="status"></p><div id="world-sessions" class="session-grid"></div><div id="global-flow" class="cards"></div>
+</section>
 <section id="evidence" aria-labelledby="evidence-title">
 <header class="section-title"><h2 id="evidence-title">الأدلة والسياق</h2></header>
 <details class="panel research-details"><summary>مصادر البيانات والمدخلات</summary><div id="evidence-cards"></div></details>
@@ -72,6 +83,7 @@
 </section>
 <section id="operations" aria-labelledby="operations-title">
 <header class="section-title"><h2 id="operations-title">التشغيل والمختبر</h2><span id="cycle"></span></header>
+<div id="component-status" class="session-grid" aria-label="حالة المكونات"></div>
 <div class="engine-board" aria-label="تدفق بيانات دورة البحث">
 <div class="engine-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
 <a class="engine-core" href="#operations"><strong>STAMP</strong><span id="flow-engine">محرك التحليل</span></a>
@@ -97,9 +109,12 @@
 <ol id="automation-stages" aria-label="مراحل التطوير"></ol><p id="automation-status" role="status"></p>
 </article>
 <article class="panel agent-panel">
+<header class="panel-head"><h3>محادثة المشروع</h3><span id="chat-service"></span></header>
+<div id="chat-thread" role="log" aria-label="رسائل المحادثة" aria-relevant="additions"></div>
+<div class="agent-actions"><button id="ask-market" type="button">اشرح السوق المختار</button><button id="ask-health" type="button">اشرح حالة المشروع</button></div>
 <form id="agent-form"><label for="agent">المساعد</label><select id="agent"><option value="qwen">Qwen3</option><option value="opencode">OpenCode</option><option value="cline">Cline</option><option value="openhands">OpenHands</option><option value="aider">Aider</option></select>
 <label for="prompt">المهمة أو السؤال</label><textarea id="prompt" rows="4" maxlength="4000" dir="auto" required></textarea><label for="attachment">مرفق نصي اختياري</label><input id="attachment" type="file" accept=".txt,.md,.csv,.json"><label class="check"><input id="include-market" type="checkbox"> إرفاق السوق والأفق المختارين</label><div class="agent-actions"><button class="primary" type="submit">إرسال للمساعد</button><button id="dictate" type="button" hidden>إملاء صوتي</button><button id="speak" type="button" hidden>قراءة الرد</button><button id="clear-chat" type="button">مسح المحادثة</button></div></form>
-<p id="agent-status" role="status"></p><a id="agent-run" hidden target="_blank" rel="noopener">فتح سجل المهمة في GitHub</a><pre id="agent-result" dir="auto"></pre>
+<p id="agent-status" role="status"></p><a id="agent-run" hidden target="_blank" rel="noopener">فتح سجل المهمة في GitHub</a><pre id="agent-result" dir="auto" hidden></pre>
 </article>
 </section>
 </main></div>

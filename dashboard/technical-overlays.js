@@ -4,15 +4,28 @@
 
   const RATIOS = [0, .236, .382, .5, .618, .786, 1];
   const COLORS = {
-    tenkan: "#65d4f4", kijun: "#ffc776", chikou: "#a7adbd",
-    spanA: "#58cfaa", spanB: "#e892aa",
-    fib: "#9bacff", elliott: "#f5c879", alternate: "#bd9bff"
+    tenkan: "#007dad", kijun: "#b55a03", chikou: "#556278",
+    spanA: "#168364", spanB: "#b34869",
+    fib: "#4a55af", elliott: "#a25900", alternate: "#7540a8"
   };
 
   function consecutiveTail(bars, step, limit = 650) {
     let first = bars.length - 1;
     while (first > 0 && bars.length - first < limit && bars[first].t - bars[first - 1].t === step) first--;
     return bars.slice(Math.max(first, 0));
+  }
+
+  function consecutiveSegments(bars, step) {
+    const segments = [];
+    let segment;
+    for (const bar of bars) {
+      if (!segment || bar.t - segment.at(-1).t !== step) {
+        segment = [];
+        segments.push(segment);
+      }
+      segment.push(bar);
+    }
+    return segments.reverse();
   }
 
   function midpoint(bars, end, count) {
@@ -169,7 +182,8 @@
 
     render(bars, step, frame, enabled) {
       const {library, chart} = this;
-      const recent = consecutiveTail(bars, step);
+      const segments = consecutiveSegments(bars, step);
+      const recent = segments[0] || [];
       const visible = new Set();
       const draw = (key, data, color, options = {}) => {
         if (!data.length) return;
@@ -182,36 +196,50 @@
         }
         this.series.get(key).setData(data);
       };
-      const result = {bars: recent.length, cloud: 0, fibonacci: null, elliott: []};
+      const result = {bars: recent.length, cloud: 0, lines: 0, fibonacci: null, elliott: [], anchors:{}};
       if (enabled.has("ichimoku")) {
-        const values = ichimoku(recent, step);
+        const segment = segments.find(bars => bars.length >= 52) ||
+          segments.find(bars => bars.length >= 9) || [];
+        const values = ichimoku(segment, step);
+        result.anchors.ichimoku = segment.at(-1)?.t;
+        result.lines = Object.entries(values).filter(([key, points]) => key !== "cloud" && points.length).length;
         for (const key of ["tenkan", "kijun", "chikou", "spanA", "spanB"]) draw(key, values[key], COLORS[key]);
         this.cloud.setData(values.cloud);
         result.cloud = values.cloud.length;
       } else this.cloud.setData([]);
 
       const supportsElliott = frame === "1h" || frame === "4h";
-      const swings = enabled.has("fibonacci") || (enabled.has("elliott") && supportsElliott) ? pivots(recent, 3) : [];
       if (enabled.has("fibonacci")) {
-        result.fibonacci = fibonacci(swings);
-        if (result.fibonacci) {
+        for (const segment of segments) {
+          result.fibonacci = fibonacci(pivots(segment, 3));
+          if (!result.fibonacci) continue;
+          result.anchors.fibonacci = segment.at(-1).t;
           const {end, levels} = result.fibonacci;
-          const lastTime = recent.at(-1).t / 1000;
+          const lastTime = segment.at(-1).t / 1000;
           for (const {ratio, price} of levels) {
             draw("fib-" + ratio, [{time: end.time, value: price}, {time: lastTime, value: price}],
-              ratio === .618 || ratio === .382 ? COLORS.fib : "#6c799f", {lineStyle: library.LineStyle.Dotted});
+              ratio === .618 || ratio === .382 ? COLORS.fib : "#65738c", {lineStyle: library.LineStyle.Dotted});
           }
+          break;
         }
       }
 
-      if (enabled.has("elliott") && supportsElliott) result.elliott = elliott(recent, swings);
-      for (const [i, count] of result.elliott.entries()) {
-        draw("wave-" + i, count.points.map(point => ({time: point.time, value: point.price})),
-          i ? COLORS.alternate : COLORS.elliott, {lineWidth: 2, lineStyle: i ? library.LineStyle.Dashed : library.LineStyle.Solid, pointMarkersVisible: true, pointMarkersRadius: 3});
-        if (count.invalidation !== null) {
-          draw("invalid-" + i, [{time: count.points.at(-1).time, value: count.invalidation},
-            {time: recent.at(-1).t / 1000, value: count.invalidation}],
-            i ? COLORS.alternate : COLORS.elliott, {lineStyle: library.LineStyle.Dotted});
+      if (enabled.has("elliott") && supportsElliott) {
+        for (const segment of segments) {
+          result.elliott = elliott(segment);
+          if (!result.elliott.length) continue;
+          result.anchors.elliott = segment.at(-1).t;
+          const lastTime = segment.at(-1).t / 1000;
+          for (const [i, count] of result.elliott.entries()) {
+            const color = i ? COLORS.alternate : COLORS.elliott;
+            draw("wave-" + i, count.points.map(point => ({time: point.time, value: point.price})),
+              color, {lineWidth: 2, lineStyle: i ? library.LineStyle.Dashed : library.LineStyle.Solid,
+                pointMarkersVisible: true, pointMarkersRadius: 3});
+            if (count.invalidation !== null) draw("invalid-" + i,
+              [{time: count.points.at(-1).time, value: count.invalidation}, {time:lastTime,value:count.invalidation}],
+              color, {lineStyle: library.LineStyle.Dotted});
+          }
+          break;
         }
       }
       this.markers.setMarkers((result.elliott[0]?.points || []).map((point, index) => ({

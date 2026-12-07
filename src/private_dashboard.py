@@ -772,9 +772,11 @@ class Handler(BaseHTTPRequestHandler):
     return self.send(503,b'{"error":"rankings_source_unavailable"}',"application/json; charset=utf-8")
   if path=="/api/world-sessions":
    try:
-    try:from src.world_sessions import snapshot as world_snapshot
-    except ImportError:from world_sessions import snapshot as world_snapshot
-    return self.send(200,json.dumps(world_snapshot(),allow_nan=False).encode(),"application/json; charset=utf-8")
+    try:from src.world_sessions import session_status, snapshot as world_snapshot
+    except ImportError:from world_sessions import session_status, snapshot as world_snapshot
+    now=dt.datetime.now(dt.timezone.utc)
+    result={"generated_utc":now.isoformat(),"sessions":session_status(now)} if parse_qs(urlsplit(self.path).query).get("calendar")==["1"] else world_snapshot()
+    return self.send(200,json.dumps(result,allow_nan=False).encode(),"application/json; charset=utf-8")
    except Exception as exc:
     return self.send(503,json.dumps({"error":"world_sessions_unavailable","detail":type(exc).__name__}).encode(),"application/json; charset=utf-8")
   if path=="/api/market/fear-greed":

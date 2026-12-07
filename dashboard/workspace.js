@@ -75,6 +75,35 @@ function renderVenues(pair, preferred) {
   control.disabled = pair === "STAMPUSDT";
 }
 
+let assetList = ["STAMPUSDT", "BTCUSDT", "ETHUSDT", "SOLUSDT", "ZECUSDT"];
+let assetPage = 0;
+function renderAssets() {
+  const phrase = byId("market-search").value.trim().toUpperCase().replace(/[ /-]/g, "");
+  const matches = assetList.filter(pair => pair.includes(phrase));
+  const size = 24;
+  const pages = Math.max(1, Math.ceil(matches.length / size));
+  assetPage = Math.max(0, Math.min(assetPage, pages - 1));
+  byId("market-page").textContent = matches.length ? (assetPage + 1) + " / " + pages : "لا توجد نتائج";
+  byId("market-prev").disabled = assetPage === 0;
+  byId("market-next").disabled = assetPage + 1 >= pages;
+  byId("market-list").replaceChildren(...matches.slice(assetPage * size, (assetPage + 1) * size).map(pair => {
+    const button = make("button", pair.replace(/USDT$/, " / USDT"));
+    button.type = "button";
+    button.dir = "ltr";
+    button.setAttribute("aria-pressed", String(pair === symbol));
+    button.addEventListener("click", () => {
+      byId("symbol").value = pair;
+      byId("market-form").requestSubmit();
+      byId("market-picker").open = false;
+      byId("symbol").focus({preventScroll:true});
+    });
+    return button;
+  }));
+}
+byId("market-search").addEventListener("input", () => { assetPage = 0; renderAssets(); });
+byId("market-prev").addEventListener("click", () => { assetPage--; renderAssets(); });
+byId("market-next").addEventListener("click", () => { assetPage++; renderAssets(); });
+
 function applyStudy() {
   const study = preferences.studies[symbol] || preferences.general;
   byId("frame").value = Object.hasOwn(intervals, study?.frame) ? study.frame : "1h";
@@ -336,11 +365,31 @@ function renderMarketReadout(market) {
   if (!rows.length) host.append(make("p", "إسقاطات السوق غير متاحة حاليًا.", "muted"));
 }
 
+function describeLayers(enabled, result, latest) {
+  const host = byId("layer-status");
+  const messages = [];
+  const history = key => result?.anchors?.[key] < latest
+    ? " · نافذة تاريخية منتهية " + date(new Date(result.anchors[key] + intervals[byId("frame").value])) : "";
+  for (const key of enabled) {
+    let message;
+    if (!result) message = "تعذّر الرسم: لا توجد بيانات صالحة أو مكتبة الرسم غير متاحة.";
+    else if (key === "ichimoku") message = result.cloud ? "السحابة مرسومة" :
+      result.lines ? "خطوط جزئية؛ السحابة تحتاج 52 شمعة متصلة" : "يلزم 9 شموع متصلة على الأقل";
+    else if (key === "fibonacci") message = result.fibonacci ? "المستويات مرسومة بين قمة وقاع مؤكدين" : "لا توجد نقطتا انعطاف مؤكدتان في نافذة متصلة";
+    else message = result.elliott.length ? "عدّ موجي مرسوم للتقييم" : ["1h","4h"].includes(byId("frame").value)
+      ? "لا يوجد عدّ موجي يطابق الشروط" : "متاح في إطار الساعة أو الأربع ساعات";
+    messages.push(make("span", ({ichimoku:"إيشيموكو",fibonacci:"فيبوناتشي",elliott:"إليوت"})[key] + " · " + message + history(key)));
+  }
+  host.replaceChildren(...messages);
+}
+
 function drawChart(market) {
   const host = byId("chart");
   const stepMs = intervals[byId("frame").value];
   const bars = completedCandles(market, stepMs);
   const points = bars.map(bar => ({time:bar.t / 1000, open:bar.o, high:bar.h, low:bar.l, close:bar.c}));
+  const enabled = new Set([...byId("layers").querySelectorAll("input:checked")].map(input => input.value));
+  let drawn;
   host.hidden = !points.length || !window.LightweightCharts;
   if (!host.hidden) {
     if (!chart) {
@@ -362,10 +411,9 @@ function drawChart(market) {
     if (window.StampTechnical) {
       overlays ||= new StampTechnical.Layers(chart, candles, LightweightCharts);
       const frame = byId("frame").value;
-      const enabled = new Set([...byId("layers").querySelectorAll("input:checked")].map(input => input.value));
-      overlays.render(bars, intervals[frame], frame, enabled);
+      drawn = overlays.render(bars, intervals[frame], frame, enabled);
     }
-    const key = [symbol, market.venue, byId("frame").value].join("|");
+    const key = [symbol, market.venue, byId("frame").value, ...enabled].join("|");
     if (chartMarket !== key) {
       chart.timeScale().fitContent();
       chartMarket = key;
@@ -375,6 +423,7 @@ function drawChart(market) {
     overlays?.render([], intervals[byId("frame").value], byId("frame").value, new Set());
     chartMarket = undefined;
   }
+  describeLayers(enabled, drawn, bars.at(-1)?.t);
   const gaps = points.slice(1).filter((point, index) =>
     point.time - points[index].time > intervals[byId("frame").value] / 1000).length;
   const expected = bars.length ? (bars.at(-1).t - bars[0].t) / stepMs + 1 : 0;
@@ -488,6 +537,74 @@ function renderSignal(market, research, instrument) {
     pair, make("p", "فرق آخر قياس " + (signedError > 0 ? "+" : "") + signedError.toFixed(2) + "%", "measured-error"));
 }
 
+function statusCard(name, state, label, reason) {
+  const card = make("article", null, "session-card");
+  card.dataset.state = state;
+  card.append(make("h3", name), make("strong", label), make("p", reason, "muted"));
+  return card;
+}
+
+function renderComponents(result) {
+  const market = result.market || {};
+  const project = result.project || {};
+  const marketState = market.status === "snapshot" ? "open" : market.candles?.length ? "break" : "unknown";
+  const researchState = result.research_status === "available" ? "open" : result.research ? "break" : "unknown";
+  const stages = (project.stages || []).filter(row => !["success","completed","ok"].includes(row.status));
+  const entries = [statusCard("بيانات السوق", marketState,
+    marketState === "open" ? "وصلت لقطة" : marketState === "break" ? "أرشيف" : "غير متاح",
+    [market.venue, market.candle_source, market.observed_utc && date(market.observed_utc)].filter(Boolean).join(" · ") || "لم يصل مصدر صالح."),
+  statusCard("سجل التوقعات", researchState, researchState === "open" ? "متصل" : researchState === "break" ? "من الأرشيف" : "غير متاح",
+    result.research_status === "worker_unavailable" ? "تعذّر الاتصال بعامل الأبحاث" :
+    result.research_status === "no_forecasts" ? "لا توجد توقعات مسجلة لهذا السوق" :
+    result.research ? "آخر سجل " + date(result.research.recorded_at_utc) : "لم يُحمّل سجل قياس."),
+  statusCard("دورة البحث", project.passed === true ? "open" : "unknown",
+    project.passed === true ? "مكتملة" : project.passed === false ? "متعثرة" : "غير معروفة",
+    stages.map(row => row.stage + " · " + row.status).slice(0,4).join("، ") ||
+      (project.recorded_at_utc ? date(project.recorded_at_utc) : "لا يوجد سجل مراحل متاح."))];
+  for (const [name, row] of Object.entries(result.evidence?.source_health || {})) {
+    entries.push(statusCard(name, row.status === "ok" ? "open" : "unknown",
+      row.status === "ok" ? "وصلت بيانات" : "غير متاح",
+      [row.error, row.observed_utc && date(row.observed_utc)].filter(Boolean).join(" · ") || "لم يسجل المصدر وقت الرصد."));
+  }
+  byId("component-status").replaceChildren(...entries);
+}
+
+async function refreshWorld() {
+  const button = byId("world-refresh");
+  const status = byId("world-status");
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const report = await request("/api/world-sessions?calendar=1");
+    const labels = {open:"مفتوحة",closed:"مغلقة",break:"استراحة",unknown:"غير متاح"};
+    byId("world-sessions").replaceChildren(...report.sessions.map(row => statusCard(
+      row.name, row.status, labels[row.status] || labels.unknown,
+      row.next_change_utc ? "التغيير التالي " + date(row.next_change_utc) : "لا يوجد موعد موثّق"
+    )), statusCard("الأسواق المشفّرة", "open", "جلسة مستمرة", "التداول مجدول على مدار الساعة؛ حالة المصادر في قسم التشغيل."));
+    status.textContent = "تقويم جلسات البورصات · آخر تحديث " + date(report.generated_utc);
+  } catch {
+    status.textContent = "تعذّر تحميل تقويم الجلسات؛ تحقق من قسم الحالة.";
+  } finally {
+    button.disabled = false;
+  }
+}
+async function refreshGlobalFlow() {
+  const host = byId("global-flow");
+  try {
+    const data = await request("/api/market-flow");
+    const metrics = [["القيمة السوقية للعملات المشفّرة", data.market_cap_usd, data.sources?.market, data.market_observed_at_utc],
+      ["حجم التداول العالمي خلال 24 ساعة", data.volume_24h_usd, data.sources?.market, data.market_observed_at_utc],
+      ["معروض العملات المستقرة", data.stablecoin_supply_usd, data.sources?.stablecoins, data.stablecoin_supply_observed_at_utc]];
+    const compact = new Intl.NumberFormat("en-US", {notation:"compact", maximumFractionDigits:2});
+    const shown = metrics.filter(([,amount]) => Number.isFinite(amount)).map(([label, amount, source, observed]) => card(label,
+      compact.format(amount) + " USD", [source, observed && date(observed)].filter(Boolean).join(" · ")));
+    host.replaceChildren(...(shown.length ? shown : [make("p", "لا توجد قراءة عالمية صالحة.", "muted")]));
+  } catch {
+    if (!host.childElementCount) host.append(make("p", "تعذّر تحميل ملخص العملات المشفّرة العالمي.", "muted"));
+  }
+}
+byId("world-refresh").addEventListener("click", () => { refreshWorld(); refreshGlobalFlow(); });
+
 function render(result) {
   const {instrument = {}, market = {}, research, project = {}, evidence, validation} = result;
   const currency = market.currency || instrument.price_currency || "";
@@ -506,6 +623,7 @@ function render(result) {
   drawChart(market);
   renderMarketReadout(market);
   renderSignal(market, research, instrument);
+  renderComponents(result);
   if (byId("target-price").value) renderTargetStudy();
   const researchLabels = {archived:"سجل مؤرشف",available:"سجل عامل الأبحاث",no_forecasts:"لم تصدر توقعات لهذا السوق",
     archive_unavailable:"الأرشيف غير متاح",worker_unavailable:"تعذّر الاتصال بعامل الأبحاث"};
@@ -775,7 +893,8 @@ byId("target-price").addEventListener("input", () => {
 
 byId("market-form").addEventListener("submit", event => {
   event.preventDefault();
-  const candidate = byId("symbol").value.trim().toUpperCase().replace(/[ /]/g, "");
+  const entered = byId("symbol").value.trim().toUpperCase().replace(/[ /-]/g, "");
+  const candidate = entered.endsWith("USDT") ? entered : entered + "USDT";
   if (!pairPattern.test(candidate)) {
     byId("status").textContent = "أدخل رمزًا مثل BTCUSDT أو STAMPUSDT.";
     return;
@@ -790,6 +909,7 @@ byId("market-form").addEventListener("submit", event => {
     symbol = candidate;
     applyStudy();
     renderPreferences();
+    renderAssets();
     renderVenues(symbol, "");
   }
   const nextVenue = byId("venue").value;
@@ -807,6 +927,7 @@ byId("market-form").addEventListener("submit", event => {
 });
 byId("agent").addEventListener("change", event => {
   byId("attachment").disabled = byId("include-market").disabled = event.target.value !== "qwen";
+  renderConversation();
 });
 byId("layers").addEventListener("change", () => { if (workspace?.market) drawChart(workspace.market); });
 for (const id of ["frame","venue"]) byId(id).addEventListener("change", () => byId("market-form").requestSubmit());
@@ -838,8 +959,34 @@ byId("logout").addEventListener("click", async () => {
   location.assign("/");
 });
 const conversations = new Map();
+function renderConversation(pending) {
+  const thread = byId("chat-thread");
+  const agent = byId("agent").value;
+  const messages = [...(conversations.get(agent) || []), ...(pending ? [pending] : [])];
+  thread.replaceChildren(...messages.map(message => {
+    const bubble = make("article", null, "chat-bubble");
+    bubble.dataset.role = message.role;
+    const content = make("p", message.text);
+    content.dir = "auto";
+    bubble.append(make("strong", message.role === "user" ? "أنت" : agent === "qwen" ? "Qwen" : agent), content);
+    return bubble;
+  }));
+  if (!messages.length) thread.append(make("p", "ابدأ بسؤال عن السوق أو عن حالة المشروع.", "muted"));
+  thread.scrollTop = thread.scrollHeight;
+}
+for (const [id, prompt] of [["ask-market", "اشرح حركة السوق والتوقع المتاح، واذكر ما يستند إليه."],
+  ["ask-health", "اشرح الأجزاء العاملة والمتوقفة وأسبابها من الحالة المرفقة."]]) {
+  byId(id).addEventListener("click", () => {
+    byId("agent").value = "qwen";
+    byId("agent").dispatchEvent(new Event("change"));
+    byId("include-market").checked = true;
+    byId("prompt").value = prompt;
+    byId("prompt").focus();
+  });
+}
 byId("clear-chat").addEventListener("click", () => {
   conversations.delete(byId("agent").value);
+  renderConversation();
   byId("agent-result").textContent = "";
   byId("agent-status").textContent = "مُسحت المحادثة الحالية.";
 });
@@ -873,6 +1020,8 @@ byId("agent-form").addEventListener("submit", async event => {
   const result = byId("agent-result");
   const button = event.currentTarget.querySelector("button[type=submit]");
   button.disabled = true;
+  const chatControls = ["agent","clear-chat","ask-market","ask-health"].map(byId);
+  for (const control of chatControls) control.disabled = true;
   status.textContent = "جارٍ إرسال المهمة…";
   result.textContent = "";
   byId("agent-run").hidden = true;
@@ -881,12 +1030,18 @@ byId("agent-form").addEventListener("submit", async event => {
     const message = {role:"user",text:byId("prompt").value.trim()};
     if (!message.text) throw new Error("أدخل نص المهمة.");
     const history = (conversations.get(agent) || []).slice(-8).concat(message);
+    renderConversation(message);
     const job = {agent,history};
     if (job.agent === "qwen") {
       job.context = {};
       if (byId("include-market").checked && workspace) job.context.market = JSON.stringify({
-        symbol, timeframe:byId("frame").value, venue:workspace.instrument.venue,
-        quote:workspace.market.price, observed_at_utc:workspace.market.observed_utc
+        symbol, timeframe:byId("frame").value, venue:workspace.market?.venue,
+        quote:workspace.market?.price, observed_at_utc:workspace.market?.observed_utc,
+        market_status:workspace.market?.status, research_status:workspace.research_status,
+        forecast:workspace.market?.research_forecasts?.[byId("frame").value],
+        cycle_passed:workspace.project?.passed,
+        failed_stages:workspace.project?.stages?.filter(row => row.status === "failure").slice(0,4)
+          .map(row => String(row.stage).slice(0,70))
       });
       const attachment = byId("attachment").files[0];
       if (attachment) {
@@ -919,15 +1074,19 @@ byId("agent-form").addEventListener("submit", async event => {
       status.textContent = "انتهت مدة الانتظار في الصفحة. تحقق من سجل المهمة.";
       return;
     }
-    status.textContent = "حالة المهمة · " + value(response.state);
-    if (typeof response.reply === "string" && response.reply.trim()) {
+    const failed = ["failed","cancelled","error"].includes(response.state);
+    status.textContent = failed ? "تعثرت المهمة · " + (response.reply || response.error || "") : "اكتملت المهمة.";
+    if (typeof response.reply === "string" && response.reply.trim() && !failed) {
       conversations.set(agent,history.concat({role:"assistant",text:response.reply.slice(0,6000)}));
+      byId("prompt").value = "";
+      renderConversation();
     }
     result.textContent = typeof response.reply === "string" ? response.reply : JSON.stringify(response.reply || response.error || response, null, 2);
   } catch (error) {
     status.textContent = error.message;
   } finally {
     button.disabled = false;
+    for (const control of chatControls) control.disabled = false;
   }
 });
 
@@ -975,13 +1134,23 @@ if (offline) {
   }
   refresh();
   refreshAutomation();
+  refreshWorld();
+  refreshGlobalFlow();
+  renderConversation();
+  request("/api/coding-agents/capabilities").then(data => {
+    byId("chat-service").textContent = data.agents?.qwen ? "Qwen مهيأ لاستقبال الطلبات" : "Qwen غير متاح";
+  }).catch(() => { byId("chat-service").textContent = "تعذّر التحقق من اتصال Qwen"; });
+  renderAssets();
   const links = byId("symbols");
   request("/api/assets/universe").then(data => {
     listings = data.venues || {};
+    assetList = [...new Set([...assetList, ...(data.pairs || []).filter(pair => pairPattern.test(pair))])];
+    renderAssets();
+    byId("catalog-status").textContent = assetList.length + " زوجًا في الفهرس";
     renderVenues(symbol, venue);
     if (byId("venue").value !== venue) byId("market-form").requestSubmit();
     const existing = new Set([...links.options].map(option => option.value));
     for (const pair of data.pairs || []) if (!existing.has(pair)) links.append(new Option(pair, pair));
-  }).catch(() => {});
-  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  }).catch(() => { byId("catalog-status").textContent = "الفهرس غير متاح؛ تظهر الأزواج الأساسية."; });
+  setInterval(() => { if (!document.hidden) { refresh(); refreshWorld(); } }, 60000);
 }
