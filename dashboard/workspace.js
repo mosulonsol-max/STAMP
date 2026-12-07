@@ -561,6 +561,16 @@ function renderComponents(result) {
     project.passed === true ? "مكتملة" : project.passed === false ? "متعثرة" : "غير معروفة",
     stages.map(row => row.stage + " · " + row.status).slice(0,4).join("، ") ||
       (project.recorded_at_utc ? date(project.recorded_at_utc) : "لا يوجد سجل مراحل متاح."))];
+  const forecast = project.forecast_activity;
+  if (forecast?.status) {
+    const labels = {only_pool_quote_baseline_available:"المتاح مرجع ثبات السعر فقط",
+      market_snapshot_stale:"آخر رصد للسوق قديم",forecast_not_issued_recently:"آخر إصدار توقع قديم",
+      no_forecasts:"لا توجد توقعات صادرة"};
+    const reasons = Array.isArray(forecast.reasons) ? forecast.reasons.map(reason => labels[reason] || reason) : [];
+    entries.push(statusCard("إصدار توقعات STAMP", ["healthy","ok"].includes(forecast.status) ? "open" : "break",
+      ["healthy","ok"].includes(forecast.status) ? "تعمل الدورة" : "محدود",
+      reasons.join("، ") || "آخر فحص " + date(forecast.checked_at_utc)));
+  }
   for (const [name, row] of Object.entries(result.evidence?.source_health || {})) {
     entries.push(statusCard(name, row.status === "ok" ? "open" : "unknown",
       row.status === "ok" ? "وصلت بيانات" : "غير متاح",

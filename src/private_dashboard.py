@@ -513,6 +513,8 @@ def research_workspace(pair, snapshot=None):
  if snapshot is None:snapshot=cached_research_only()
  archive=observatory_archive(snapshot) if snapshot else {}
  operations={key:archive.get(key) for key in ("run","recorded_at_utc","passed","stages","laboratory")}
+ activity=(snapshot or {}).get("forecast_activity") or {}
+ operations["forecast_activity"]={key:activity.get(key) for key in ("status","checked_at_utc","reasons")}
  engine=None
  research_status="archived" if pair==STAMP else "available"
  if pair==STAMP:
