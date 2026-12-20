@@ -1,12 +1,14 @@
 {
-  "generated_at_utc": "2026-12-20T01:52:42.955079+00:00",
+  "generated_at_utc": "2026-12-20T07:57:34.405188+00:00",
   "authority": "autonomous_lab_v1",
   "flow": {
-    "generated_at_utc": "2026-12-20T01:52:42.955079+00:00",
-    "state": "healthy",
+    "generated_at_utc": "2026-12-20T07:57:34.405188+00:00",
+    "state": "degraded",
     "previous_pipeline_passed": true,
-    "previous_pipeline_at_utc": "2026-12-19T23:02:31.945400+00:00",
-    "failed_checks": [],
+    "previous_pipeline_at_utc": "2026-12-20T01:53:03.941401+00:00",
+    "failed_checks": [
+      "fresh_pipeline"
+    ],
     "checks": {
       "pipeline_steps": {
         "passed": null,
@@ -25,7 +27,7 @@
         "details": "No missing/future clock"
       },
       "fresh_pipeline": {
-        "passed": true,
+        "passed": false,
         "details": "Scheduled Actions are best effort; 3 hours is a health threshold."
       },
       "horizon_wiring": {
@@ -69,9 +71,9 @@
         "currently_available": true
       },
       "ticker": {
-        "status": "missing",
+        "status": "used",
         "historical_points": 8,
-        "currently_available": false
+        "currently_available": true
       },
       "orderbook": {
         "status": "missing",
@@ -84,18 +86,18 @@
         "currently_available": false
       },
       "dex": {
-        "status": "missing",
+        "status": "used",
         "historical_points": 18,
-        "currently_available": false
+        "currently_available": true
       },
       "onchain": {
         "status": "used",
-        "historical_points": 63,
+        "historical_points": 64,
         "currently_available": true
       },
       "news": {
         "status": "used",
-        "historical_points": 62,
+        "historical_points": 63,
         "currently_available": true
       },
       "project": {
@@ -104,9 +106,9 @@
         "currently_available": false
       },
       "macro": {
-        "status": "missing",
+        "status": "used",
         "historical_points": 17,
-        "currently_available": false
+        "currently_available": true
       },
       "derivatives": {
         "status": "missing",
@@ -115,7 +117,7 @@
       },
       "feedback": {
         "status": "verified_prospective_journal",
-        "historical_points": 99,
+        "historical_points": 100,
         "currently_available": true
       }
     },
@@ -126,8 +128,8 @@
       "id": "34e1f4ff1b574e8f",
       "horizon": "1h",
       "candidate": "no_change",
-      "action": "revise_in_sandbox",
-      "reason": "failed_no_change_baseline",
+      "action": "quarantine",
+      "reason": "invalid_replay_or_dataflow",
       "replay_consistent": true,
       "later_samples": 120.0,
       "skill_vs_zero": 0.0,
@@ -138,11 +140,11 @@
       "id": "78e64496f69a5ab9",
       "horizon": "4h",
       "candidate": "forest_absolute",
-      "action": "revise_in_sandbox",
-      "reason": "failed_no_change_baseline",
+      "action": "quarantine",
+      "reason": "invalid_replay_or_dataflow",
       "replay_consistent": true,
       "later_samples": 120.0,
-      "skill_vs_zero": -0.02329457367592136,
+      "skill_vs_zero": -0.023499986919686133,
       "production_status": "experimental",
       "promotion_permitted_by_lab": false
     },
@@ -150,11 +152,11 @@
       "id": "826221cda064c0b3",
       "horizon": "24h",
       "candidate": "technical_absolute",
-      "action": "continue_sandbox",
-      "reason": "insufficient_independent_later_tests",
+      "action": "quarantine",
+      "reason": "invalid_replay_or_dataflow",
       "replay_consistent": true,
       "later_samples": 36.0,
-      "skill_vs_zero": -0.04851697482900619,
+      "skill_vs_zero": -0.05378177170155829,
       "production_status": "experimental",
       "promotion_permitted_by_lab": false
     },
@@ -162,8 +164,8 @@
       "id": "7440be94f8179bf6",
       "horizon": "7d",
       "candidate": "no_change",
-      "action": "continue_sandbox",
-      "reason": "insufficient_independent_later_tests",
+      "action": "quarantine",
+      "reason": "invalid_replay_or_dataflow",
       "replay_consistent": true,
       "later_samples": 5.0,
       "skill_vs_zero": 0.0,

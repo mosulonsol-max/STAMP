@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-20T01:52:41.398244+00:00",
-  "replay_asof_utc": "2026-12-20T01:48:06.409766+00:00",
-  "source_commit": "1c519c677d3b582212588cc2de471836c69ed75f",
+  "generated_at_utc": "2026-12-20T07:57:32.897854+00:00",
+  "replay_asof_utc": "2026-12-20T07:53:49.065487+00:00",
+  "source_commit": "8e334c7ccdc66e0ec5187bb979f6f6c10c40e079",
   "engine": "context_walk_forward_v3",
   "runtime": {
     "python": "3.11.18",
@@ -10,10 +10,10 @@
     "scipy": "1.17.1"
   },
   "data_quality": {
-    "valid_closed_rows": 1187,
+    "valid_closed_rows": 1188,
     "missing_hour_intervals": 208
   },
-  "candles_sha256": "c6e9f63c45daecb7968e84bb1bb4c1f3c15de9e752696501d9f3e9e82bc9eb25",
+  "candles_sha256": "8722e03065c2afc55307136b50e7a3c1b9e052505b01e40f37be91098c797452",
   "horizons": {
     "1h": {
       "engine": "context_walk_forward_v3",
@@ -23,8 +23,8 @@
         "candidates": {
           "no_change": {
             "samples": 40,
-            "mae": 0.037024124017252295,
-            "baseline_mae": 0.037024124017252295,
+            "mae": 0.03666732322445369,
+            "baseline_mae": 0.03666732322445369,
             "skill_vs_zero": 0.0,
             "direction_samples": 0,
             "direction_accuracy": null,
@@ -37,9 +37,9 @@
           },
           "hist_absolute": {
             "samples": 40,
-            "mae": 0.037387725464591466,
-            "baseline_mae": 0.037024124017252295,
-            "skill_vs_zero": -0.009820663067402702,
+            "mae": 0.037068990751655644,
+            "baseline_mae": 0.03666732322445369,
+            "skill_vs_zero": -0.010954372773360088,
             "direction_samples": 40,
             "direction_accuracy": 0.525,
             "direction_wilson_95": [
@@ -51,23 +51,23 @@
           },
           "forest_absolute": {
             "samples": 40,
-            "mae": 0.037678292753909076,
-            "baseline_mae": 0.037024124017252295,
-            "skill_vs_zero": -0.017668716114713545,
+            "mae": 0.0370972472947663,
+            "baseline_mae": 0.03666732322445369,
+            "skill_vs_zero": -0.011724991968486309,
             "direction_samples": 40,
-            "direction_accuracy": 0.425,
+            "direction_accuracy": 0.45,
             "direction_wilson_95": [
-              0.28509392559950375,
-              0.5780493145800892
+              0.3070530781090492,
+              0.6017090820106794
             ],
             "empirical_abs_log_error_p90": 0.07348166349587335,
             "eligible": false
           },
           "market_absolute": {
             "samples": 40,
-            "mae": 0.037150306059565597,
-            "baseline_mae": 0.037024124017252295,
-            "skill_vs_zero": -0.0034081033829322926,
+            "mae": 0.03687110814464077,
+            "baseline_mae": 0.03666732322445369,
+            "skill_vs_zero": -0.005557671034223999,
             "direction_samples": 40,
             "direction_accuracy": 0.6,
             "direction_wilson_95": [
@@ -79,9 +79,9 @@
           },
           "technical_absolute": {
             "samples": 40,
-            "mae": 0.03780659490876699,
-            "baseline_mae": 0.037024124017252295,
-            "skill_vs_zero": -0.021134082501184537,
+            "mae": 0.03747857944104462,
+            "baseline_mae": 0.03666732322445369,
+            "skill_vs_zero": -0.022124773374509576,
             "direction_samples": 40,
             "direction_accuracy": 0.5,
             "direction_wilson_95": [
@@ -93,14 +93,14 @@
           }
         },
         "selected_model": "no_change",
-        "selection_last_target_ms": 1796162400000,
-        "evaluation_first_feature_ms": 1796162400000,
+        "selection_last_target_ms": 1796166000000,
+        "evaluation_first_feature_ms": 1796166000000,
         "policy": "Candidate chosen before later scores are computed; no choice from later holdout"
       },
       "saved_metrics": {
         "samples": 120,
-        "mae": 0.034496206135195294,
-        "baseline_mae": 0.034496206135195294,
+        "mae": 0.034353780085173875,
+        "baseline_mae": 0.034353780085173875,
         "skill_vs_zero": 0.0,
         "direction_samples": 0,
         "direction_accuracy": null,
@@ -113,8 +113,8 @@
       },
       "reproduced_metrics": {
         "samples": 120,
-        "mae": 0.034496206135195294,
-        "baseline_mae": 0.034496206135195294,
+        "mae": 0.034353780085173875,
+        "baseline_mae": 0.034353780085173875,
         "skill_vs_zero": 0.0,
         "direction_samples": 0,
         "direction_accuracy": null,
@@ -127,7 +127,7 @@
       },
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-20T01:00:00+00:00",
+        "reference_utc": "2026-12-20T02:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -142,14 +142,14 @@
             "policy": "recompute returns/correlations using only exact closed candles at or before reference; no current correlation backfill"
           },
           "ticker": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 3,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "GeckoTerminal \u00b7 PumpSwap",
+            "observed_utc": "2026-12-20T01:48:01.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "orderbook": {
             "status": "missing",
@@ -172,24 +172,24 @@
             "available_utc": null
           },
           "dex": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 3,
             "total_features": 3,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "DexScreener exact mint, pool deduplication",
+            "observed_utc": "2026-12-20T01:48:01.317000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "pool_liquidity": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 1,
             "total_features": 1,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "GeckoTerminal \u00b7 PumpSwap",
+            "observed_utc": "2026-12-20T01:48:01.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "onchain": {
             "status": "used",
@@ -198,8 +198,8 @@
             "total_features": 4,
             "source_quality": "measured",
             "source": "Solana finalized exact mint",
-            "observed_utc": "2026-12-19T22:56:39.838000+00:00",
-            "available_utc": "2026-12-19T22:56:44.060000+00:00"
+            "observed_utc": "2026-12-20T01:48:03.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "news": {
             "status": "used",
@@ -208,8 +208,8 @@
             "total_features": 18,
             "source_quality": "partial",
             "source": "Exact-contract discovery and verified evidence registry",
-            "observed_utc": "2026-12-19T22:56:42.266000+00:00",
-            "available_utc": "2026-12-19T22:56:44.060000+00:00"
+            "observed_utc": "2026-12-20T01:48:05.080000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "project": {
             "status": "missing",
@@ -222,18 +222,18 @@
             "available_utc": null
           },
           "macro": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 4,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
+            "observed_utc": "2026-12-20T01:47:54+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "derivatives": {
             "status": "missing",
-            "reason": "stale",
+            "reason": "No derivative instrument verified against the mint",
             "available_features": 0,
             "total_features": 2,
             "source_quality": "unavailable",
@@ -257,8 +257,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-20T01:48:01.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.929000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -284,8 +284,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-20T01:48:01.317000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.808000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -293,8 +293,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-20T01:48:01.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.929000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -302,8 +302,8 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-20T01:48:03.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:43.416000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 4
         },
         "news": {
@@ -311,8 +311,8 @@
           "quality": "partial",
           "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-20T01:48:05.080000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:47.626000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -320,8 +320,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-20T01:48:01.458000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:18.145000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -329,8 +329,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-20T01:47:54+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:52:41+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -338,12 +338,12 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-20T01:48:06.409000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:49.065000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 0
         }
       },
-      "source_access_checked_at_utc": "2026-12-20T01:48:06.409766+00:00",
+      "source_access_checked_at_utc": "2026-12-20T07:53:49.065487+00:00",
       "feature_coverage": {
         "regime": {
           "evaluation_points": 120,
@@ -375,11 +375,11 @@
         },
         "onchain": {
           "evaluation_points": 120,
-          "points_with_data": 63
+          "points_with_data": 64
         },
         "news": {
           "evaluation_points": 120,
-          "points_with_data": 62
+          "points_with_data": 63
         },
         "project": {
           "evaluation_points": 120,
@@ -395,13 +395,10 @@
         },
         "feedback": {
           "evaluation_points": 120,
-          "points_with_data": 99
+          "points_with_data": 100
         }
       },
-      "learned_group_importance": {
-        "status": "not_available_for_selected_estimator",
-        "policy": "No invented fixed weights or causal explanation"
-      },
+      "learned_group_importance": null,
       "prospective": {
         "samples": 0,
         "direction_samples": 0,
@@ -423,229 +420,229 @@
         "metrics": {
           "full": {
             "samples": 120,
-            "mae": 0.035164684930202125,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.01937832793516403,
+            "mae": 0.03553693338850185,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.034440265391306735,
             "direction_samples": 120,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.4666666666666667,
             "direction_wilson_95": [
-              0.3878209113791835,
-              0.5637300469417518
+              0.37982917045799003,
+              0.555572107303257
             ],
-            "empirical_abs_log_error_p90": 0.0733797261407651,
+            "empirical_abs_log_error_p90": 0.07407702365327286,
             "eligible": false
           },
           "base_only": {
             "samples": 120,
-            "mae": 0.034573128475045026,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.0022298782523579863,
+            "mae": 0.03462273392778744,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.007828944644424629,
             "direction_samples": 120,
-            "direction_accuracy": 0.525,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.43626995305824834,
-              0.6121790886208165
+              0.41193870541108385,
+              0.5880612945889161
             ],
-            "empirical_abs_log_error_p90": 0.06443373262346556,
+            "empirical_abs_log_error_p90": 0.0648076749405128,
             "eligible": false
           },
           "regime": {
             "samples": 120,
-            "mae": 0.03508534220503554,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.017078285870954835,
+            "mae": 0.03539103661456192,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.030193373969803705,
             "direction_samples": 120,
-            "direction_accuracy": 0.49166666666666664,
+            "direction_accuracy": 0.48333333333333334,
             "direction_wilson_95": [
-              0.4038757172769723,
-              0.5799746021633394
+              0.3958364430105443,
+              0.5718641958700792
             ],
-            "empirical_abs_log_error_p90": 0.07407322571177506,
+            "empirical_abs_log_error_p90": 0.07372975942851322,
             "eligible": false
           },
           "market": {
             "samples": 120,
-            "mae": 0.03642900222570482,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.056029236459645304,
+            "mae": 0.036925887088405496,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.0748711494587948,
             "direction_samples": 120,
-            "direction_accuracy": 0.425,
+            "direction_accuracy": 0.4166666666666667,
             "direction_wilson_95": [
-              0.34023039219273576,
-              0.5144224827700699
+              0.3323835214047597,
+              0.5061196729983577
             ],
-            "empirical_abs_log_error_p90": 0.0763942368862654,
+            "empirical_abs_log_error_p90": 0.07611296961470691,
             "eligible": false
           },
           "ticker": {
             "samples": 120,
-            "mae": 0.035164684930202125,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.01937832793516403,
+            "mae": 0.03553693338850185,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.034440265391306735,
             "direction_samples": 120,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.4666666666666667,
             "direction_wilson_95": [
-              0.3878209113791835,
-              0.5637300469417518
+              0.37982917045799003,
+              0.555572107303257
             ],
-            "empirical_abs_log_error_p90": 0.0733797261407651,
+            "empirical_abs_log_error_p90": 0.07407702365327286,
             "eligible": false
           },
           "orderbook": {
             "samples": 120,
-            "mae": 0.035164684930202125,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.01937832793516403,
+            "mae": 0.03553693338850185,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.034440265391306735,
             "direction_samples": 120,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.4666666666666667,
             "direction_wilson_95": [
-              0.3878209113791835,
-              0.5637300469417518
+              0.37982917045799003,
+              0.555572107303257
             ],
-            "empirical_abs_log_error_p90": 0.0733797261407651,
+            "empirical_abs_log_error_p90": 0.07407702365327286,
             "eligible": false
           },
           "trades": {
             "samples": 120,
-            "mae": 0.035164684930202125,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.01937832793516403,
+            "mae": 0.03553693338850185,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.034440265391306735,
             "direction_samples": 120,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.4666666666666667,
             "direction_wilson_95": [
-              0.3878209113791835,
-              0.5637300469417518
+              0.37982917045799003,
+              0.555572107303257
             ],
-            "empirical_abs_log_error_p90": 0.0733797261407651,
+            "empirical_abs_log_error_p90": 0.07407702365327286,
             "eligible": false
           },
           "dex": {
             "samples": 120,
-            "mae": 0.035164684930202125,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.01937832793516403,
+            "mae": 0.03553693338850185,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.034440265391306735,
             "direction_samples": 120,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.4666666666666667,
             "direction_wilson_95": [
-              0.3878209113791835,
-              0.5637300469417518
+              0.37982917045799003,
+              0.555572107303257
             ],
-            "empirical_abs_log_error_p90": 0.0733797261407651,
+            "empirical_abs_log_error_p90": 0.07407702365327286,
             "eligible": false
           },
           "pool_liquidity": {
             "samples": 120,
-            "mae": 0.035164684930202125,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.01937832793516403,
+            "mae": 0.03553693338850185,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.034440265391306735,
             "direction_samples": 120,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.4666666666666667,
             "direction_wilson_95": [
-              0.3878209113791835,
-              0.5637300469417518
+              0.37982917045799003,
+              0.555572107303257
             ],
-            "empirical_abs_log_error_p90": 0.0733797261407651,
+            "empirical_abs_log_error_p90": 0.07407702365327286,
             "eligible": false
           },
           "onchain": {
             "samples": 120,
-            "mae": 0.035119902478977894,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.018080143113078817,
+            "mae": 0.035495097722418066,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.03322247608311235,
             "direction_samples": 120,
             "direction_accuracy": 0.475,
             "direction_wilson_95": [
               0.3878209113791835,
               0.5637300469417518
             ],
-            "empirical_abs_log_error_p90": 0.07553278472404944,
+            "empirical_abs_log_error_p90": 0.07446690975490121,
             "eligible": false
           },
           "news": {
             "samples": 120,
-            "mae": 0.035164684930202125,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.01937832793516403,
+            "mae": 0.03553693338850185,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.034440265391306735,
             "direction_samples": 120,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.4666666666666667,
             "direction_wilson_95": [
-              0.3878209113791835,
-              0.5637300469417518
+              0.37982917045799003,
+              0.555572107303257
             ],
-            "empirical_abs_log_error_p90": 0.0733797261407651,
+            "empirical_abs_log_error_p90": 0.07407702365327286,
             "eligible": false
           },
           "project": {
             "samples": 120,
-            "mae": 0.035164684930202125,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.01937832793516403,
+            "mae": 0.03553693338850185,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.034440265391306735,
             "direction_samples": 120,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.4666666666666667,
             "direction_wilson_95": [
-              0.3878209113791835,
-              0.5637300469417518
+              0.37982917045799003,
+              0.555572107303257
             ],
-            "empirical_abs_log_error_p90": 0.0733797261407651,
+            "empirical_abs_log_error_p90": 0.07407702365327286,
             "eligible": false
           },
           "macro": {
             "samples": 120,
-            "mae": 0.035164684930202125,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.01937832793516403,
+            "mae": 0.03553693338850185,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.034440265391306735,
             "direction_samples": 120,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.4666666666666667,
             "direction_wilson_95": [
-              0.3878209113791835,
-              0.5637300469417518
+              0.37982917045799003,
+              0.555572107303257
             ],
-            "empirical_abs_log_error_p90": 0.0733797261407651,
+            "empirical_abs_log_error_p90": 0.07407702365327286,
             "eligible": false
           },
           "derivatives": {
             "samples": 120,
-            "mae": 0.035164684930202125,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": -0.01937832793516403,
+            "mae": 0.03553693338850185,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.034440265391306735,
             "direction_samples": 120,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.4666666666666667,
             "direction_wilson_95": [
-              0.3878209113791835,
-              0.5637300469417518
+              0.37982917045799003,
+              0.555572107303257
             ],
-            "empirical_abs_log_error_p90": 0.0733797261407651,
+            "empirical_abs_log_error_p90": 0.07407702365327286,
             "eligible": false
           },
           "feedback": {
             "samples": 120,
-            "mae": 0.03437260223374716,
-            "baseline_mae": 0.034496206135195294,
-            "skill_vs_zero": 0.0035831158059442814,
+            "mae": 0.03439448969969288,
+            "baseline_mae": 0.034353780085173875,
+            "skill_vs_zero": -0.0011850112103550803,
             "direction_samples": 120,
-            "direction_accuracy": 0.55,
+            "direction_accuracy": 0.5333333333333333,
             "direction_wilson_95": [
-              0.46081543419687576,
-              0.6360826491612539
+              0.4444278926967431,
+              0.6201708295420101
             ],
-            "empirical_abs_log_error_p90": 0.06609979413108001,
+            "empirical_abs_log_error_p90": 0.06618330214879303,
             "eligible": false
           }
         },
         "group_deletion_relative_error": {
-          "regime": -0.0022563183865877967,
-          "market": 0.03595417669779266,
+          "regime": -0.004105497014751713,
+          "market": 0.03908479340969384,
           "ticker": 0.0,
           "orderbook": 0.0,
           "trades": 0.0,
           "dex": 0.0,
           "pool_liquidity": 0.0,
-          "onchain": -0.0012735063974871341,
+          "onchain": -0.0011772446886854082,
           "news": 0.0,
           "project": 0.0,
           "macro": 0.0,
           "derivatives": 0.0,
-          "feedback": -0.022524947913713844
+          "feedback": -0.03214806624756794
         },
         "interpretation": "Positive deletion error suggests useful group in this diagnostic window; negative suggests harm. Exploratory only, not causal evidence or candidate selection. Coverage must be checked before interpreting absent groups."
       }
@@ -734,9 +731,9 @@
       },
       "saved_metrics": {
         "samples": 120,
-        "mae": 0.05529075813925262,
-        "baseline_mae": 0.05403210332742688,
-        "skill_vs_zero": -0.02329457367592136,
+        "mae": 0.055325986656724856,
+        "baseline_mae": 0.054055678909418765,
+        "skill_vs_zero": -0.023499986919686133,
         "direction_samples": 120,
         "direction_accuracy": 0.55,
         "direction_wilson_95": [
@@ -748,9 +745,9 @@
       },
       "reproduced_metrics": {
         "samples": 120,
-        "mae": 0.05529075813925262,
-        "baseline_mae": 0.05403210332742688,
-        "skill_vs_zero": -0.02329457367592136,
+        "mae": 0.055325986656724856,
+        "baseline_mae": 0.054055678909418765,
+        "skill_vs_zero": -0.023499986919686133,
         "direction_samples": 120,
         "direction_accuracy": 0.55,
         "direction_wilson_95": [
@@ -762,7 +759,7 @@
       },
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-20T01:00:00+00:00",
+        "reference_utc": "2026-12-20T02:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -777,14 +774,14 @@
             "policy": "recompute returns/correlations using only exact closed candles at or before reference; no current correlation backfill"
           },
           "ticker": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 3,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "GeckoTerminal \u00b7 PumpSwap",
+            "observed_utc": "2026-12-20T01:48:01.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "orderbook": {
             "status": "missing",
@@ -807,24 +804,24 @@
             "available_utc": null
           },
           "dex": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 3,
             "total_features": 3,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "DexScreener exact mint, pool deduplication",
+            "observed_utc": "2026-12-20T01:48:01.317000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "pool_liquidity": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 1,
             "total_features": 1,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "GeckoTerminal \u00b7 PumpSwap",
+            "observed_utc": "2026-12-20T01:48:01.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "onchain": {
             "status": "used",
@@ -833,8 +830,8 @@
             "total_features": 4,
             "source_quality": "measured",
             "source": "Solana finalized exact mint",
-            "observed_utc": "2026-12-19T22:56:39.838000+00:00",
-            "available_utc": "2026-12-19T22:56:44.060000+00:00"
+            "observed_utc": "2026-12-20T01:48:03.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "news": {
             "status": "used",
@@ -843,8 +840,8 @@
             "total_features": 18,
             "source_quality": "partial",
             "source": "Exact-contract discovery and verified evidence registry",
-            "observed_utc": "2026-12-19T22:56:42.266000+00:00",
-            "available_utc": "2026-12-19T22:56:44.060000+00:00"
+            "observed_utc": "2026-12-20T01:48:05.080000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "project": {
             "status": "missing",
@@ -857,18 +854,18 @@
             "available_utc": null
           },
           "macro": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 4,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
+            "observed_utc": "2026-12-20T01:47:54+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "derivatives": {
             "status": "missing",
-            "reason": "stale",
+            "reason": "No derivative instrument verified against the mint",
             "available_features": 0,
             "total_features": 2,
             "source_quality": "unavailable",
@@ -892,8 +889,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-20T01:48:01.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.929000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -919,8 +916,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-20T01:48:01.317000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.808000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -928,8 +925,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-20T01:48:01.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.929000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -937,8 +934,8 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-20T01:48:03.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:43.416000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 4
         },
         "news": {
@@ -946,8 +943,8 @@
           "quality": "partial",
           "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-20T01:48:05.080000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:47.626000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -955,8 +952,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-20T01:48:01.458000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:18.145000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -964,8 +961,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-20T01:47:54+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:52:41+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -973,12 +970,12 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-20T01:48:06.409000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:49.065000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 0
         }
       },
-      "source_access_checked_at_utc": "2026-12-20T01:48:06.409766+00:00",
+      "source_access_checked_at_utc": "2026-12-20T07:53:49.065487+00:00",
       "feature_coverage": {
         "regime": {
           "evaluation_points": 120,
@@ -1033,26 +1030,7 @@
           "points_with_data": 56
         }
       },
-      "learned_group_importance": {
-        "status": "learned_split_importance",
-        "groups": {
-          "base_ohlcv": 0.3875659636560454,
-          "regime": 0.16411286128830815,
-          "market": 0.32739046730372784,
-          "ticker": 0.0,
-          "orderbook": 0.0,
-          "trades": 0.0,
-          "dex": 0.005796614983358574,
-          "pool_liquidity": 0.0,
-          "onchain": 0.06854571044883254,
-          "news": 0.0,
-          "project": 0.0,
-          "macro": 0.0,
-          "derivatives": 0.0,
-          "feedback": 0.046588382319727596
-        },
-        "warning": "Training split importance, not causal contribution or out-of-sample benefit"
-      },
+      "learned_group_importance": null,
       "prospective": {
         "samples": 0,
         "direction_samples": 0,
@@ -1074,9 +1052,9 @@
         "metrics": {
           "full": {
             "samples": 120,
-            "mae": 0.055502004177567246,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.027204213044104142,
+            "mae": 0.055595673266871974,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.028489039237372005,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1088,9 +1066,9 @@
           },
           "base_only": {
             "samples": 120,
-            "mae": 0.054111882672512344,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.0014765174807653825,
+            "mae": 0.054127872318522674,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.0013355379223871644,
             "direction_samples": 120,
             "direction_accuracy": 0.5583333333333333,
             "direction_wilson_95": [
@@ -1102,9 +1080,9 @@
           },
           "regime": {
             "samples": 120,
-            "mae": 0.05602268346049581,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.03684069304143689,
+            "mae": 0.05609165955847213,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.03766450981894187,
             "direction_samples": 120,
             "direction_accuracy": 0.5416666666666666,
             "direction_wilson_95": [
@@ -1116,9 +1094,9 @@
           },
           "market": {
             "samples": 120,
-            "mae": 0.0553977076953242,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.025273944262764525,
+            "mae": 0.055453999511715306,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.02586815355033667,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1130,9 +1108,9 @@
           },
           "ticker": {
             "samples": 120,
-            "mae": 0.055502004177567246,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.027204213044104142,
+            "mae": 0.055595673266871974,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.028489039237372005,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1144,9 +1122,9 @@
           },
           "orderbook": {
             "samples": 120,
-            "mae": 0.055502004177567246,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.027204213044104142,
+            "mae": 0.055595673266871974,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.028489039237372005,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1158,9 +1136,9 @@
           },
           "trades": {
             "samples": 120,
-            "mae": 0.055502004177567246,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.027204213044104142,
+            "mae": 0.055595673266871974,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.028489039237372005,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1172,9 +1150,9 @@
           },
           "dex": {
             "samples": 120,
-            "mae": 0.05547127564643219,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.026635504272046084,
+            "mae": 0.05556494473573692,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.027920578499203375,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1186,9 +1164,9 @@
           },
           "pool_liquidity": {
             "samples": 120,
-            "mae": 0.055502004177567246,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.027204213044104142,
+            "mae": 0.055595673266871974,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.028489039237372005,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1200,9 +1178,9 @@
           },
           "onchain": {
             "samples": 120,
-            "mae": 0.05483747204969002,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.0149053742620886,
+            "mae": 0.05489564984330767,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.015538995177480697,
             "direction_samples": 120,
             "direction_accuracy": 0.5416666666666666,
             "direction_wilson_95": [
@@ -1214,9 +1192,9 @@
           },
           "news": {
             "samples": 120,
-            "mae": 0.0555436382735148,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.027974756728018413,
+            "mae": 0.05563730736281953,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.029259246860095844,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1228,9 +1206,9 @@
           },
           "project": {
             "samples": 120,
-            "mae": 0.055502004177567246,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.027204213044104142,
+            "mae": 0.055595673266871974,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.028489039237372005,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1242,9 +1220,9 @@
           },
           "macro": {
             "samples": 120,
-            "mae": 0.055655416487594124,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.030043493778692865,
+            "mae": 0.055749085576898845,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.03132708166181253,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1256,9 +1234,9 @@
           },
           "derivatives": {
             "samples": 120,
-            "mae": 0.055502004177567246,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.027204213044104142,
+            "mae": 0.055595673266871974,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.028489039237372005,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1270,9 +1248,9 @@
           },
           "feedback": {
             "samples": 120,
-            "mae": 0.055502004177567246,
-            "baseline_mae": 0.05403210332742688,
-            "skill_vs_zero": -0.027204213044104142,
+            "mae": 0.055595673266871974,
+            "baseline_mae": 0.054055678909418765,
+            "skill_vs_zero": -0.028489039237372005,
             "direction_samples": 120,
             "direction_accuracy": 0.5166666666666667,
             "direction_wilson_95": [
@@ -1284,17 +1262,17 @@
           }
         },
         "group_deletion_relative_error": {
-          "regime": 0.009381269931492131,
-          "market": -0.0018791480377784442,
+          "regime": 0.008921311002374477,
+          "market": -0.0025482874265521094,
           "ticker": 0.0,
           "orderbook": 0.0,
           "trades": 0.0,
-          "dex": -0.0005536472347330568,
+          "dex": -0.0005527144349444235,
           "pool_liquidity": 0.0,
-          "onchain": -0.01197311948864388,
-          "news": 0.0007501368025262245,
+          "onchain": -0.012591329188586853,
+          "news": 0.0007488729518159154,
           "project": 0.0,
-          "macro": 0.0027640859514923566,
+          "macro": 0.002759428944955067,
           "derivatives": 0.0,
           "feedback": 0.0
         },
@@ -1385,35 +1363,35 @@
       },
       "saved_metrics": {
         "samples": 36,
-        "mae": 0.1422563751551839,
-        "baseline_mae": 0.13567388852086376,
-        "skill_vs_zero": -0.04851697482900619,
+        "mae": 0.14301983700322457,
+        "baseline_mae": 0.135720545604322,
+        "skill_vs_zero": -0.05378177170155829,
         "direction_samples": 36,
-        "direction_accuracy": 0.4722222222222222,
+        "direction_accuracy": 0.4444444444444444,
         "direction_wilson_95": [
-          0.31986041515179053,
-          0.629940619770124
+          0.2954126874008022,
+          0.6041893824430271
         ],
         "empirical_abs_log_error_p90": 0.2561942882933752,
         "eligible": false
       },
       "reproduced_metrics": {
         "samples": 36,
-        "mae": 0.1422563751551839,
-        "baseline_mae": 0.13567388852086376,
-        "skill_vs_zero": -0.04851697482900619,
+        "mae": 0.14301983700322457,
+        "baseline_mae": 0.135720545604322,
+        "skill_vs_zero": -0.05378177170155829,
         "direction_samples": 36,
-        "direction_accuracy": 0.4722222222222222,
+        "direction_accuracy": 0.4444444444444444,
         "direction_wilson_95": [
-          0.31986041515179053,
-          0.629940619770124
+          0.2954126874008022,
+          0.6041893824430271
         ],
         "empirical_abs_log_error_p90": 0.2561942882933752,
         "eligible": false
       },
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-20T01:00:00+00:00",
+        "reference_utc": "2026-12-20T02:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -1428,14 +1406,14 @@
             "policy": "recompute returns/correlations using only exact closed candles at or before reference; no current correlation backfill"
           },
           "ticker": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 3,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "GeckoTerminal \u00b7 PumpSwap",
+            "observed_utc": "2026-12-20T01:48:01.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "orderbook": {
             "status": "missing",
@@ -1458,24 +1436,24 @@
             "available_utc": null
           },
           "dex": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 3,
             "total_features": 3,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "DexScreener exact mint, pool deduplication",
+            "observed_utc": "2026-12-20T01:48:01.317000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "pool_liquidity": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 1,
             "total_features": 1,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "GeckoTerminal \u00b7 PumpSwap",
+            "observed_utc": "2026-12-20T01:48:01.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "onchain": {
             "status": "used",
@@ -1484,8 +1462,8 @@
             "total_features": 4,
             "source_quality": "measured",
             "source": "Solana finalized exact mint",
-            "observed_utc": "2026-12-19T22:56:39.838000+00:00",
-            "available_utc": "2026-12-19T22:56:44.060000+00:00"
+            "observed_utc": "2026-12-20T01:48:03.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "news": {
             "status": "used",
@@ -1494,8 +1472,8 @@
             "total_features": 18,
             "source_quality": "partial",
             "source": "Exact-contract discovery and verified evidence registry",
-            "observed_utc": "2026-12-19T22:56:42.266000+00:00",
-            "available_utc": "2026-12-19T22:56:44.060000+00:00"
+            "observed_utc": "2026-12-20T01:48:05.080000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "project": {
             "status": "missing",
@@ -1508,18 +1486,18 @@
             "available_utc": null
           },
           "macro": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 4,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
+            "observed_utc": "2026-12-20T01:47:54+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "derivatives": {
             "status": "missing",
-            "reason": "stale",
+            "reason": "No derivative instrument verified against the mint",
             "available_features": 0,
             "total_features": 2,
             "source_quality": "unavailable",
@@ -1543,8 +1521,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-20T01:48:01.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.929000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -1570,8 +1548,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-20T01:48:01.317000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.808000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -1579,8 +1557,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-20T01:48:01.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.929000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -1588,8 +1566,8 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-20T01:48:03.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:43.416000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 4
         },
         "news": {
@@ -1597,8 +1575,8 @@
           "quality": "partial",
           "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-20T01:48:05.080000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:47.626000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -1606,8 +1584,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-20T01:48:01.458000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:18.145000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -1615,8 +1593,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-20T01:47:54+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:52:41+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -1624,12 +1602,12 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-20T01:48:06.409000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:49.065000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 0
         }
       },
-      "source_access_checked_at_utc": "2026-12-20T01:48:06.409766+00:00",
+      "source_access_checked_at_utc": "2026-12-20T07:53:49.065487+00:00",
       "feature_coverage": {
         "regime": {
           "evaluation_points": 36,
@@ -1684,10 +1662,7 @@
           "points_with_data": 13
         }
       },
-      "learned_group_importance": {
-        "status": "not_available_for_selected_estimator",
-        "policy": "No invented fixed weights or causal explanation"
-      },
+      "learned_group_importance": null,
       "prospective": {
         "samples": 0,
         "direction_samples": 0,
@@ -1709,217 +1684,217 @@
         "metrics": {
           "full": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "base_only": {
             "samples": 36,
-            "mae": 0.14332032648511348,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.056358950477592096,
+            "mae": 0.14352140797800436,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.05747738736937369,
             "direction_samples": 36,
-            "direction_accuracy": 0.4166666666666667,
+            "direction_accuracy": 0.3888888888888889,
             "direction_wilson_95": [
-              0.2714056205144606,
-              0.5779974842512834
+              0.24784873065371,
+              0.5513554090339485
             ],
             "empirical_abs_log_error_p90": 0.23659245708552482,
             "eligible": false
           },
           "regime": {
             "samples": 36,
-            "mae": 0.14332032648511348,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.056358950477592096,
+            "mae": 0.14352140797800436,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.05747738736937369,
             "direction_samples": 36,
-            "direction_accuracy": 0.4166666666666667,
+            "direction_accuracy": 0.3888888888888889,
             "direction_wilson_95": [
-              0.2714056205144606,
-              0.5779974842512834
+              0.24784873065371,
+              0.5513554090339485
             ],
             "empirical_abs_log_error_p90": 0.23659245708552482,
             "eligible": false
           },
           "market": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "ticker": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "orderbook": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "trades": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "dex": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "pool_liquidity": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "onchain": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "news": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "project": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "macro": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "derivatives": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           },
           "feedback": {
             "samples": 36,
-            "mae": 0.1584570812249474,
-            "baseline_mae": 0.13567388852086376,
-            "skill_vs_zero": -0.16792614225529512,
+            "mae": 0.15924957389567582,
+            "baseline_mae": 0.135720545604322,
+            "skill_vs_zero": -0.17336379091747878,
             "direction_samples": 36,
-            "direction_accuracy": 0.5277777777777778,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.37005938022987594,
-              0.6801395848482095
+              0.34474325409626827,
+              0.6552567459037317
             ],
             "empirical_abs_log_error_p90": 0.2671911323956525,
             "eligible": false
           }
         },
         "group_deletion_relative_error": {
-          "regime": -0.0955258964939889,
+          "regime": -0.09876425746655348,
           "market": 0.0,
           "ticker": 0.0,
           "orderbook": 0.0,
@@ -2048,7 +2023,7 @@
       },
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-20T01:00:00+00:00",
+        "reference_utc": "2026-12-20T02:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -2063,14 +2038,14 @@
             "policy": "recompute returns/correlations using only exact closed candles at or before reference; no current correlation backfill"
           },
           "ticker": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 3,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "GeckoTerminal \u00b7 PumpSwap",
+            "observed_utc": "2026-12-20T01:48:01.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "orderbook": {
             "status": "missing",
@@ -2093,24 +2068,24 @@
             "available_utc": null
           },
           "dex": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 3,
             "total_features": 3,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "DexScreener exact mint, pool deduplication",
+            "observed_utc": "2026-12-20T01:48:01.317000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "pool_liquidity": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 1,
             "total_features": 1,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "GeckoTerminal \u00b7 PumpSwap",
+            "observed_utc": "2026-12-20T01:48:01.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "onchain": {
             "status": "used",
@@ -2119,8 +2094,8 @@
             "total_features": 4,
             "source_quality": "measured",
             "source": "Solana finalized exact mint",
-            "observed_utc": "2026-12-19T22:56:39.838000+00:00",
-            "available_utc": "2026-12-19T22:56:44.060000+00:00"
+            "observed_utc": "2026-12-20T01:48:03.410000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "news": {
             "status": "used",
@@ -2129,8 +2104,8 @@
             "total_features": 18,
             "source_quality": "partial",
             "source": "Exact-contract discovery and verified evidence registry",
-            "observed_utc": "2026-12-19T22:56:42.266000+00:00",
-            "available_utc": "2026-12-19T22:56:44.060000+00:00"
+            "observed_utc": "2026-12-20T01:48:05.080000+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "project": {
             "status": "missing",
@@ -2143,18 +2118,18 @@
             "available_utc": null
           },
           "macro": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": null,
+            "available_features": 4,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
+            "observed_utc": "2026-12-20T01:47:54+00:00",
+            "available_utc": "2026-12-20T01:48:06.409000+00:00"
           },
           "derivatives": {
             "status": "missing",
-            "reason": "stale",
+            "reason": "No derivative instrument verified against the mint",
             "available_features": 0,
             "total_features": 2,
             "source_quality": "unavailable",
@@ -2178,8 +2153,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-20T01:48:01.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.929000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -2205,8 +2180,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-20T01:48:01.317000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.808000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -2214,8 +2189,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-20T01:48:01.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:17.929000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -2223,8 +2198,8 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-20T01:48:03.410000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:43.416000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 4
         },
         "news": {
@@ -2232,8 +2207,8 @@
           "quality": "partial",
           "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-20T01:48:05.080000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:47.626000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -2241,8 +2216,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-20T01:48:01.458000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:18.145000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -2250,8 +2225,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-20T01:47:54+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:52:41+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -2259,12 +2234,12 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-20T01:48:06.409000+00:00",
-          "available_utc": "2026-12-20T01:48:06.409000+00:00",
+          "observed_utc": "2026-12-20T07:53:49.065000+00:00",
+          "available_utc": "2026-12-20T07:53:49.065000+00:00",
           "nonmissing_features": 0
         }
       },
-      "source_access_checked_at_utc": "2026-12-20T01:48:06.409766+00:00",
+      "source_access_checked_at_utc": "2026-12-20T07:53:49.065487+00:00",
       "feature_coverage": {
         "regime": {
           "evaluation_points": 5,
@@ -2319,10 +2294,7 @@
           "points_with_data": 2
         }
       },
-      "learned_group_importance": {
-        "status": "not_available_for_selected_estimator",
-        "policy": "No invented fixed weights or causal explanation"
-      },
+      "learned_group_importance": null,
       "prospective": {
         "samples": 0,
         "direction_samples": 0,
