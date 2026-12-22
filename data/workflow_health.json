@@ -1,7 +1,7 @@
 {
-  "timestamp_utc": "2026-12-21T18:52:06.693838+00:00",
+  "timestamp_utc": "2026-12-22T01:24:27.627512+00:00",
   "event_name": "schedule",
-  "run_id": "50873295835",
+  "run_id": "50943011815",
   "run_attempt": "1",
   "steps": {
     "tests": "success",
@@ -11,27 +11,27 @@
     "audit": "success",
     "forecast_lab": "success",
     "archive": "success",
-    "forecast_health": "failure",
+    "forecast_health": "success",
     "research": "success",
     "governance": "success",
     "evidence": "success",
     "diagnosis": "success",
     "dashboard": "success"
   },
-  "pipeline_passed": false,
-  "production_smoke_passed": false,
-  "production_smoke_outcome": "skipped",
+  "pipeline_passed": true,
+  "production_smoke_passed": true,
+  "production_smoke_outcome": "success",
   "trace": [
     {
       "stage": "monitor",
-      "started_utc": "2026-12-21T18:50:12.605080+00:00",
-      "finished_utc": "2026-12-21T18:50:37.394203+00:00",
+      "started_utc": "2026-12-22T01:17:45.565707+00:00",
+      "finished_utc": "2026-12-22T01:17:46.487318+00:00",
       "status": "success",
       "outputs": [
         {
           "artifact": "data/latest.json",
-          "sha256": "37df5fd477e5447327711fbcd2e2e38ffd6d942f77b10662987fd2584530a9a6",
-          "bytes": 180930
+          "sha256": "bbbd3ebe3a7f8bd4257fc6f672421939897be71149965d89b4a3eb080a70a1a9",
+          "bytes": 528096
         }
       ],
       "handoffs": [],
@@ -40,28 +40,38 @@
     },
     {
       "stage": "archive",
-      "started_utc": "2026-12-21T18:50:37.497063+00:00",
-      "finished_utc": "2026-12-21T18:50:38.188573+00:00",
+      "started_utc": "2026-12-22T01:17:46.616841+00:00",
+      "finished_utc": "2026-12-22T01:17:47.348865+00:00",
       "status": "success",
       "outputs": [
         {
           "artifact": "data/candle_quality.json",
-          "sha256": "04cdc9eedd233acba0174110cf88c3eb6cb995389c66187be0cacc6a72c6fa7b",
+          "sha256": "db29f3c8ce01fec494e9cbfad30d7d2840a3508c076db7f671fb07b9d8a69763",
           "bytes": 337
         },
         {
+          "artifact": "data/candles/15m.json",
+          "sha256": "d2f49bd619cdef5e8d58464982b50f84a42e5c5ac5278a001e98802bad93aa58",
+          "bytes": 288059
+        },
+        {
           "artifact": "data/candles/1d.json",
-          "sha256": "8b919df4fb297e096e2b574d9f2f3f6f4314861ed5c134827cef43fd1bff5c7e",
-          "bytes": 27992
+          "sha256": "e15b68d90b0b0df4f187ba380178e1a225285ed7973e6b008eaf956d53b06958",
+          "bytes": 28291
+        },
+        {
+          "artifact": "data/candles/1h.json",
+          "sha256": "b389222151bae5563c25f33c262b0d7a8f3cdd1c0390e017e2dba631e446d20b",
+          "bytes": 367520
         },
         {
           "artifact": "data/candles/4h.json",
-          "sha256": "bab149aa4e4126d09ce99f8b4710af4731a23cf4be2b5b216f3d9863144e7bf6",
-          "bytes": 162798
+          "sha256": "5b83dd1d84475c5e0e9d0cf26c96d3814d68a61ab68f667c66018d06086533dd",
+          "bytes": 163404
         },
         {
           "artifact": "data/forecast_scorecard.json",
-          "sha256": "67d917e0c41e81540d0f2d92ab055d9b8eea01d7f5c66f198728757512adf113",
+          "sha256": "11933ddb4947afee3a7255ca5bcc07107764390ec7cfd40855741b66ce394b99",
           "bytes": 37845
         }
       ],
@@ -70,9 +80,9 @@
           "from": "monitor",
           "to": "archive",
           "artifact": "data/latest.json",
-          "observed_utc": "2026-12-21T18:50:37.865040+00:00",
-          "sha256": "37df5fd477e5447327711fbcd2e2e38ffd6d942f77b10662987fd2584530a9a6",
-          "bytes": 180930,
+          "observed_utc": "2026-12-22T01:17:46.968546+00:00",
+          "sha256": "bbbd3ebe3a7f8bd4257fc6f672421939897be71149965d89b4a3eb080a70a1a9",
+          "bytes": 528096,
           "telemetry_sent": false
         }
       ],
@@ -81,19 +91,19 @@
     },
     {
       "stage": "evidence",
-      "started_utc": "2026-12-21T18:50:38.294200+00:00",
-      "finished_utc": "2026-12-21T18:50:45.921115+00:00",
+      "started_utc": "2026-12-22T01:17:47.477466+00:00",
+      "finished_utc": "2026-12-22T01:18:08.865640+00:00",
       "status": "success",
       "outputs": [
         {
           "artifact": "data/evidence_sources.json",
-          "sha256": "175a54e5bd64d8a66cf3df402075d784dbb7b426ac2598d986daf5fc0f5d583d",
-          "bytes": 12172
+          "sha256": "abac7593b083172c093322f443d0bccd8c1cbc813982d4a62c367686fe050fe1",
+          "bytes": 17852
         },
         {
           "artifact": "data/latest.json",
-          "sha256": "30e6061410fe713bcea7fa48388285a23cd292f107155f14ee7550708c147506",
-          "bytes": 193717
+          "sha256": "a9c72746d1f3b63fcc690c87f332af59c96fdb4d512db13a1eb7cebeee0f9fcf",
+          "bytes": 546625
         }
       ],
       "handoffs": [
@@ -101,25 +111,34 @@
           "from": "monitor",
           "to": "evidence",
           "artifact": "data/latest.json",
-          "observed_utc": "2026-12-21T18:50:38.661374+00:00",
-          "sha256": "37df5fd477e5447327711fbcd2e2e38ffd6d942f77b10662987fd2584530a9a6",
-          "bytes": 180930,
+          "observed_utc": "2026-12-22T01:17:47.851076+00:00",
+          "sha256": "bbbd3ebe3a7f8bd4257fc6f672421939897be71149965d89b4a3eb080a70a1a9",
+          "bytes": 528096,
+          "telemetry_sent": false
+        },
+        {
+          "from": "archive",
+          "to": "evidence",
+          "artifact": "data/candles/1h.json",
+          "observed_utc": "2026-12-22T01:17:48.083866+00:00",
+          "sha256": "b389222151bae5563c25f33c262b0d7a8f3cdd1c0390e017e2dba631e446d20b",
+          "bytes": 367520,
           "telemetry_sent": false
         }
       ],
       "telemetry_sent": 0,
-      "telemetry_failed": 1
+      "telemetry_failed": 2
     },
     {
       "stage": "settle",
-      "started_utc": "2026-12-21T18:50:46.023656+00:00",
-      "finished_utc": "2026-12-21T18:50:46.853159+00:00",
+      "started_utc": "2026-12-22T01:18:08.992847+00:00",
+      "finished_utc": "2026-12-22T01:18:10.619051+00:00",
       "status": "success",
       "outputs": [
         {
           "artifact": "data/forecast_journal.jsonl",
-          "sha256": "e96861530cc73b701e7da2529a775efb1c7b274f3ad8ec69136171e41d07c5ab",
-          "bytes": 2124740
+          "sha256": "3a43f144917a02964ab6965b8b56ac919d0c82cd9098a03b5d29e846eb5ce1aa",
+          "bytes": 2129796
         }
       ],
       "handoffs": [
@@ -127,54 +146,18 @@
           "from": "evidence",
           "to": "settle",
           "artifact": "data/latest.json",
-          "observed_utc": "2026-12-21T18:50:46.392702+00:00",
-          "sha256": "30e6061410fe713bcea7fa48388285a23cd292f107155f14ee7550708c147506",
-          "bytes": 193717,
-          "telemetry_sent": false
-        }
-      ],
-      "telemetry_sent": 0,
-      "telemetry_failed": 1
-    },
-    {
-      "stage": "research",
-      "started_utc": "2026-12-21T18:50:46.956050+00:00",
-      "finished_utc": "2026-12-21T18:50:48.098582+00:00",
-      "status": "success",
-      "outputs": [
-        {
-          "artifact": "data/latest.json",
-          "sha256": "33f54faf32021450e70d35b4c6216af623e4a8cbff9108427a2ba6345834a58f",
-          "bytes": 2196452
-        },
-        {
-          "artifact": "data/learning_controller.json",
-          "sha256": "e38b1217ea64fc5d8c3bb0d6f275be4f2bd2d15a49aa2a10b6dcda522708a650",
-          "bytes": 925886
-        },
-        {
-          "artifact": "data/model_registry.json",
-          "sha256": "47f1e8bb9dd5dfe1fab80712245ca44a94420f99262ad2b1227e17d52de28b5f",
-          "bytes": 6873
-        }
-      ],
-      "handoffs": [
-        {
-          "from": "evidence",
-          "to": "research",
-          "artifact": "data/latest.json",
-          "observed_utc": "2026-12-21T18:50:47.383360+00:00",
-          "sha256": "30e6061410fe713bcea7fa48388285a23cd292f107155f14ee7550708c147506",
-          "bytes": 193717,
+          "observed_utc": "2026-12-22T01:18:09.348351+00:00",
+          "sha256": "a9c72746d1f3b63fcc690c87f332af59c96fdb4d512db13a1eb7cebeee0f9fcf",
+          "bytes": 546625,
           "telemetry_sent": false
         },
         {
-          "from": "settle",
-          "to": "research",
-          "artifact": "data/forecast_journal.jsonl",
-          "observed_utc": "2026-12-21T18:50:47.659665+00:00",
-          "sha256": "e96861530cc73b701e7da2529a775efb1c7b274f3ad8ec69136171e41d07c5ab",
-          "bytes": 2124740,
+          "from": "archive",
+          "to": "settle",
+          "artifact": "data/candles/15m.json",
+          "observed_utc": "2026-12-22T01:18:09.729470+00:00",
+          "sha256": "d2f49bd619cdef5e8d58464982b50f84a42e5c5ac5278a001e98802bad93aa58",
+          "bytes": 288059,
           "telemetry_sent": false
         }
       ],
@@ -182,15 +165,69 @@
       "telemetry_failed": 2
     },
     {
+      "stage": "research",
+      "started_utc": "2026-12-22T01:18:10.748451+00:00",
+      "finished_utc": "2026-12-22T01:22:31.594733+00:00",
+      "status": "success",
+      "outputs": [
+        {
+          "artifact": "data/latest.json",
+          "sha256": "8c9bb1a348f9cd374411a643fb23a819382d543722c558d4d62b8d3002c9956b",
+          "bytes": 2561839
+        },
+        {
+          "artifact": "data/learning_controller.json",
+          "sha256": "81f59d2afcd67e86d651ff0194a11c2f636634d3c73229c0209ea48d70a8e535",
+          "bytes": 931644
+        },
+        {
+          "artifact": "data/model_registry.json",
+          "sha256": "55b10ea52fd2253ee54d8295fc5c10efa301865c6cf8dc5350a94fccbf5a64ed",
+          "bytes": 7048
+        }
+      ],
+      "handoffs": [
+        {
+          "from": "archive",
+          "to": "research",
+          "artifact": "data/candles/1h.json",
+          "observed_utc": "2026-12-22T01:18:11.161718+00:00",
+          "sha256": "b389222151bae5563c25f33c262b0d7a8f3cdd1c0390e017e2dba631e446d20b",
+          "bytes": 367520,
+          "telemetry_sent": false
+        },
+        {
+          "from": "evidence",
+          "to": "research",
+          "artifact": "data/latest.json",
+          "observed_utc": "2026-12-22T01:18:11.484279+00:00",
+          "sha256": "a9c72746d1f3b63fcc690c87f332af59c96fdb4d512db13a1eb7cebeee0f9fcf",
+          "bytes": 546625,
+          "telemetry_sent": false
+        },
+        {
+          "from": "settle",
+          "to": "research",
+          "artifact": "data/forecast_journal.jsonl",
+          "observed_utc": "2026-12-22T01:18:11.780622+00:00",
+          "sha256": "3a43f144917a02964ab6965b8b56ac919d0c82cd9098a03b5d29e846eb5ce1aa",
+          "bytes": 2129796,
+          "telemetry_sent": false
+        }
+      ],
+      "telemetry_sent": 0,
+      "telemetry_failed": 3
+    },
+    {
       "stage": "audit",
-      "started_utc": "2026-12-21T18:50:48.206616+00:00",
-      "finished_utc": "2026-12-21T18:50:49.309260+00:00",
+      "started_utc": "2026-12-22T01:22:31.732685+00:00",
+      "finished_utc": "2026-12-22T01:22:33.209586+00:00",
       "status": "success",
       "outputs": [
         {
           "artifact": "data/forecast_journal.jsonl",
-          "sha256": "2a35bfcaf2dbd12dc4f0a34b6a77e29f6c8d9ad4c30ecd752a6eeda07a48d4bb",
-          "bytes": 2128337
+          "sha256": "27771e6a5dabca30867cdeffa9ad357102e3b8c1d06bc254c2fe1a5c53c09747",
+          "bytes": 2134252
         }
       ],
       "handoffs": [
@@ -198,39 +235,48 @@
           "from": "research",
           "to": "audit",
           "artifact": "data/latest.json",
-          "observed_utc": "2026-12-21T18:50:48.555886+00:00",
-          "sha256": "33f54faf32021450e70d35b4c6216af623e4a8cbff9108427a2ba6345834a58f",
-          "bytes": 2196452,
+          "observed_utc": "2026-12-22T01:22:32.049518+00:00",
+          "sha256": "8c9bb1a348f9cd374411a643fb23a819382d543722c558d4d62b8d3002c9956b",
+          "bytes": 2561839,
           "telemetry_sent": false
         },
         {
           "from": "settle",
           "to": "audit",
           "artifact": "data/forecast_journal.jsonl",
-          "observed_utc": "2026-12-21T18:50:48.783693+00:00",
-          "sha256": "e96861530cc73b701e7da2529a775efb1c7b274f3ad8ec69136171e41d07c5ab",
-          "bytes": 2124740,
+          "observed_utc": "2026-12-22T01:22:32.346431+00:00",
+          "sha256": "3a43f144917a02964ab6965b8b56ac919d0c82cd9098a03b5d29e846eb5ce1aa",
+          "bytes": 2129796,
+          "telemetry_sent": false
+        },
+        {
+          "from": "archive",
+          "to": "audit",
+          "artifact": "data/candles/15m.json",
+          "observed_utc": "2026-12-22T01:22:32.686594+00:00",
+          "sha256": "d2f49bd619cdef5e8d58464982b50f84a42e5c5ac5278a001e98802bad93aa58",
+          "bytes": 288059,
           "telemetry_sent": false
         }
       ],
       "telemetry_sent": 0,
-      "telemetry_failed": 2
+      "telemetry_failed": 3
     },
     {
       "stage": "governance",
-      "started_utc": "2026-12-21T18:51:23.702449+00:00",
-      "finished_utc": "2026-12-21T18:51:24.748910+00:00",
+      "started_utc": "2026-12-22T01:23:16.680398+00:00",
+      "finished_utc": "2026-12-22T01:23:18.202266+00:00",
       "status": "success",
       "outputs": [
         {
           "artifact": "data/latest.json",
-          "sha256": "ee36319e70725b47d5d5726c42123efaa4bbb487bd12b31ebe92ce59f84ab747",
-          "bytes": 2196452
+          "sha256": "96497455497f96aa87e9b85eb64862efed06cbfdb1fef30130113fd05990d588",
+          "bytes": 2561839
         },
         {
           "artifact": "data/model_registry.json",
-          "sha256": "59633c599df6972a79887caae944becbdb0a813414f4cfb7d1246e3ef8dda7cc",
-          "bytes": 6873
+          "sha256": "818449dbe7121a8f3906d7f224063f3c8d38e0e7a4be494194f3e2f726484918",
+          "bytes": 7048
         }
       ],
       "handoffs": [
@@ -238,27 +284,27 @@
           "from": "research",
           "to": "governance",
           "artifact": "data/latest.json",
-          "observed_utc": "2026-12-21T18:51:24.046520+00:00",
-          "sha256": "33f54faf32021450e70d35b4c6216af623e4a8cbff9108427a2ba6345834a58f",
-          "bytes": 2196452,
+          "observed_utc": "2026-12-22T01:23:16.980275+00:00",
+          "sha256": "8c9bb1a348f9cd374411a643fb23a819382d543722c558d4d62b8d3002c9956b",
+          "bytes": 2561839,
           "telemetry_sent": false
         },
         {
           "from": "audit",
           "to": "governance",
           "artifact": "data/forecast_journal.jsonl",
-          "observed_utc": "2026-12-21T18:51:24.263144+00:00",
-          "sha256": "2a35bfcaf2dbd12dc4f0a34b6a77e29f6c8d9ad4c30ecd752a6eeda07a48d4bb",
-          "bytes": 2128337,
+          "observed_utc": "2026-12-22T01:23:17.230596+00:00",
+          "sha256": "27771e6a5dabca30867cdeffa9ad357102e3b8c1d06bc254c2fe1a5c53c09747",
+          "bytes": 2134252,
           "telemetry_sent": false
         },
         {
           "from": "research",
           "to": "governance",
           "artifact": "data/model_registry.json",
-          "observed_utc": "2026-12-21T18:51:24.476184+00:00",
-          "sha256": "47f1e8bb9dd5dfe1fab80712245ca44a94420f99262ad2b1227e17d52de28b5f",
-          "bytes": 6873,
+          "observed_utc": "2026-12-22T01:23:17.463727+00:00",
+          "sha256": "55b10ea52fd2253ee54d8295fc5c10efa301865c6cf8dc5350a94fccbf5a64ed",
+          "bytes": 7048,
           "telemetry_sent": false
         }
       ],
@@ -267,101 +313,110 @@
     },
     {
       "stage": "diagnosis",
-      "started_utc": "2026-12-21T18:51:24.854220+00:00",
-      "finished_utc": "2026-12-21T18:52:03.503607+00:00",
+      "started_utc": "2026-12-22T01:23:18.334464+00:00",
+      "finished_utc": "2026-12-22T01:24:06.641174+00:00",
       "status": "success",
       "outputs": [
         {
           "artifact": "data/autonomous_lab.json",
-          "sha256": "038f2be63b18d37967fe363c8b913962f85c29421b1602ada9268f04ac56a47a",
-          "bytes": 5057
+          "sha256": "3c9160aace7204ecb1d93a9da07a5f297258237840b827558fe2e4e1aadc3681",
+          "bytes": 5044
         },
         {
           "artifact": "data/lab_decisions.json",
-          "sha256": "8baa41f3b5e14c32005e02bba5e0477701e9fe0b81c0a4b9ba5a0062217dd909",
+          "sha256": "8259965d5ba8ae9358e731348e15b8ed96e7991758573eb8a30680247b9995f7",
           "bytes": 354
         },
         {
           "artifact": "data/lab_evaluations.json",
-          "sha256": "886489772083497bd39660fec862dce670d02e7c0fc7cd8c69a51669d82971c2",
+          "sha256": "f438987073386f42f885904bae1d893e0f1582ee9d88c72b79ca64906a13eb9f",
           "bytes": 210
         },
         {
           "artifact": "data/lab_experiments.json",
-          "sha256": "5c352df0ca137756ad87b31ac24e2f3d51b23115caa366856f9d41c39bf9413e",
+          "sha256": "256961622d81eac43e863ca56908bf38ca535e8350d90bafccb9d5692d50d28d",
           "bytes": 325
         },
         {
           "artifact": "data/model_diagnosis.json",
-          "sha256": "5b5f75e0068f1ff4d9b3780c7223df0821c32db3e12854e04f85138d7674a69f",
-          "bytes": 82589
+          "sha256": "a80eacb6765e53c7736b6207227bf20fc46fc7580608d63e9020db8044a6123e",
+          "bytes": 81873
         }
       ],
       "handoffs": [
         {
+          "from": "archive",
+          "to": "diagnosis",
+          "artifact": "data/candles/1h.json",
+          "observed_utc": "2026-12-22T01:23:18.721690+00:00",
+          "sha256": "b389222151bae5563c25f33c262b0d7a8f3cdd1c0390e017e2dba631e446d20b",
+          "bytes": 367520,
+          "telemetry_sent": false
+        },
+        {
           "from": "research",
           "to": "diagnosis",
           "artifact": "data/learning_controller.json",
-          "observed_utc": "2026-12-21T18:51:25.285339+00:00",
-          "sha256": "e38b1217ea64fc5d8c3bb0d6f275be4f2bd2d15a49aa2a10b6dcda522708a650",
-          "bytes": 925886,
+          "observed_utc": "2026-12-22T01:23:18.967762+00:00",
+          "sha256": "81f59d2afcd67e86d651ff0194a11c2f636634d3c73229c0209ea48d70a8e535",
+          "bytes": 931644,
           "telemetry_sent": false
         },
         {
           "from": "audit",
           "to": "diagnosis",
           "artifact": "data/forecast_journal.jsonl",
-          "observed_utc": "2026-12-21T18:51:25.505196+00:00",
-          "sha256": "2a35bfcaf2dbd12dc4f0a34b6a77e29f6c8d9ad4c30ecd752a6eeda07a48d4bb",
-          "bytes": 2128337,
+          "observed_utc": "2026-12-22T01:23:19.719832+00:00",
+          "sha256": "27771e6a5dabca30867cdeffa9ad357102e3b8c1d06bc254c2fe1a5c53c09747",
+          "bytes": 2134252,
           "telemetry_sent": false
         },
         {
           "from": "governance",
           "to": "diagnosis",
           "artifact": "data/model_registry.json",
-          "observed_utc": "2026-12-21T18:52:02.930358+00:00",
-          "sha256": "59633c599df6972a79887caae944becbdb0a813414f4cfb7d1246e3ef8dda7cc",
-          "bytes": 6873,
+          "observed_utc": "2026-12-22T01:24:05.990260+00:00",
+          "sha256": "818449dbe7121a8f3906d7f224063f3c8d38e0e7a4be494194f3e2f726484918",
+          "bytes": 7048,
           "telemetry_sent": false
         },
         {
           "from": "governance",
           "to": "diagnosis",
           "artifact": "data/latest.json",
-          "observed_utc": "2026-12-21T18:52:03.154833+00:00",
-          "sha256": "ee36319e70725b47d5d5726c42123efaa4bbb487bd12b31ebe92ce59f84ab747",
-          "bytes": 2196452,
+          "observed_utc": "2026-12-22T01:24:06.248324+00:00",
+          "sha256": "96497455497f96aa87e9b85eb64862efed06cbfdb1fef30130113fd05990d588",
+          "bytes": 2561839,
           "telemetry_sent": false
         }
       ],
       "telemetry_sent": 0,
-      "telemetry_failed": 4
+      "telemetry_failed": 5
     },
     {
       "stage": "lab",
-      "started_utc": "2026-12-21T18:52:03.608986+00:00",
-      "finished_utc": "2026-12-21T18:52:04.953235+00:00",
+      "started_utc": "2026-12-22T01:24:06.774058+00:00",
+      "finished_utc": "2026-12-22T01:24:08.281191+00:00",
       "status": "success",
       "outputs": [
         {
           "artifact": "data/autonomous_lab.json",
-          "sha256": "3d8f1db4aceb417fe1a1d9e9c53bc0f4e2c2d9a2f0eba3d302e4abb3fff65fed",
-          "bytes": 5057
+          "sha256": "7befb42c65067a78cc46db66bab4da88334e1ac8a7c2eb09b34ac29cc4f53cb4",
+          "bytes": 5044
         },
         {
           "artifact": "data/lab_decisions.json",
-          "sha256": "e687f52683ff2fd47f18321a7cfe4c80773d4c2c7e13b1dd122dd9ba0023f7ae",
+          "sha256": "b788a5f51d75e7b4ae7b7bcdee82d99adc0ae996d4a9ff06da2789f0b900fd63",
           "bytes": 354
         },
         {
           "artifact": "data/lab_evaluations.json",
-          "sha256": "335ed71cc5d939828b92a46dca75b2a26bfda50f1d2e64a4e35f3a0bf5a92024",
+          "sha256": "9be8de5562be7213db74c9856e12de87ccb137e178fa2f8556304793c1fde7a9",
           "bytes": 210
         },
         {
           "artifact": "data/lab_experiments.json",
-          "sha256": "57d2fb06080a3b1d8df6c85d5c1d026dde50912705938104b130bffac594bae1",
+          "sha256": "6c64e35b72eb9d0713957f58996fc67747401f4f3d70803b256dc09ff8ad1c1c",
           "bytes": 325
         }
       ],
@@ -370,65 +425,80 @@
           "from": "governance",
           "to": "lab",
           "artifact": "data/model_registry.json",
-          "observed_utc": "2026-12-21T18:52:04.021141+00:00",
-          "sha256": "59633c599df6972a79887caae944becbdb0a813414f4cfb7d1246e3ef8dda7cc",
-          "bytes": 6873,
+          "observed_utc": "2026-12-22T01:24:07.161945+00:00",
+          "sha256": "818449dbe7121a8f3906d7f224063f3c8d38e0e7a4be494194f3e2f726484918",
+          "bytes": 7048,
           "telemetry_sent": false
         },
         {
           "from": "diagnosis",
           "to": "lab",
           "artifact": "data/model_diagnosis.json",
-          "observed_utc": "2026-12-21T18:52:04.244075+00:00",
-          "sha256": "5b5f75e0068f1ff4d9b3780c7223df0821c32db3e12854e04f85138d7674a69f",
-          "bytes": 82589,
+          "observed_utc": "2026-12-22T01:24:07.401955+00:00",
+          "sha256": "a80eacb6765e53c7736b6207227bf20fc46fc7580608d63e9020db8044a6123e",
+          "bytes": 81873,
           "telemetry_sent": false
         },
         {
           "from": "research",
           "to": "lab",
           "artifact": "data/learning_controller.json",
-          "observed_utc": "2026-12-21T18:52:04.443001+00:00",
-          "sha256": "e38b1217ea64fc5d8c3bb0d6f275be4f2bd2d15a49aa2a10b6dcda522708a650",
-          "bytes": 925886,
+          "observed_utc": "2026-12-22T01:24:07.600138+00:00",
+          "sha256": "81f59d2afcd67e86d651ff0194a11c2f636634d3c73229c0209ea48d70a8e535",
+          "bytes": 931644,
+          "telemetry_sent": false
+        },
+        {
+          "from": "archive",
+          "to": "lab",
+          "artifact": "data/candles/1h.json",
+          "observed_utc": "2026-12-22T01:24:07.812955+00:00",
+          "sha256": "b389222151bae5563c25f33c262b0d7a8f3cdd1c0390e017e2dba631e446d20b",
+          "bytes": 367520,
           "telemetry_sent": false
         },
         {
           "from": "governance",
           "to": "lab",
           "artifact": "data/latest.json",
-          "observed_utc": "2026-12-21T18:52:04.725426+00:00",
-          "sha256": "ee36319e70725b47d5d5726c42123efaa4bbb487bd12b31ebe92ce59f84ab747",
-          "bytes": 2196452,
+          "observed_utc": "2026-12-22T01:24:08.041807+00:00",
+          "sha256": "96497455497f96aa87e9b85eb64862efed06cbfdb1fef30130113fd05990d588",
+          "bytes": 2561839,
           "telemetry_sent": false
         }
       ],
       "telemetry_sent": 0,
-      "telemetry_failed": 4
+      "telemetry_failed": 5
     },
     {
       "stage": "forecast_health",
-      "started_utc": "2026-12-21T18:52:05.062040+00:00",
-      "finished_utc": "2026-12-21T18:52:05.859575+00:00",
-      "status": "failure",
-      "outputs": [],
+      "started_utc": "2026-12-22T01:24:08.413525+00:00",
+      "finished_utc": "2026-12-22T01:24:09.168289+00:00",
+      "status": "success",
+      "outputs": [
+        {
+          "artifact": "data/forecast_activity.json",
+          "sha256": "15f891e9b1f9f82c6c02c2f9d1de277cd781ae8cc4b26c16ed3e361b8e515027",
+          "bytes": 486
+        }
+      ],
       "handoffs": [
         {
           "from": "audit",
           "to": "forecast_health",
           "artifact": "data/forecast_journal.jsonl",
-          "observed_utc": "2026-12-21T18:52:05.421141+00:00",
-          "sha256": "2a35bfcaf2dbd12dc4f0a34b6a77e29f6c8d9ad4c30ecd752a6eeda07a48d4bb",
-          "bytes": 2128337,
+          "observed_utc": "2026-12-22T01:24:08.737596+00:00",
+          "sha256": "27771e6a5dabca30867cdeffa9ad357102e3b8c1d06bc254c2fe1a5c53c09747",
+          "bytes": 2134252,
           "telemetry_sent": false
         },
         {
           "from": "governance",
           "to": "forecast_health",
           "artifact": "data/latest.json",
-          "observed_utc": "2026-12-21T18:52:05.630828+00:00",
-          "sha256": "ee36319e70725b47d5d5726c42123efaa4bbb487bd12b31ebe92ce59f84ab747",
-          "bytes": 2196452,
+          "observed_utc": "2026-12-22T01:24:08.954055+00:00",
+          "sha256": "96497455497f96aa87e9b85eb64862efed06cbfdb1fef30130113fd05990d588",
+          "bytes": 2561839,
           "telemetry_sent": false
         }
       ],
@@ -436,9 +506,19 @@
       "telemetry_failed": 2
     },
     {
+      "stage": "production_smoke",
+      "started_utc": "2026-12-22T01:24:09.299789+00:00",
+      "finished_utc": "2026-12-22T01:24:26.760981+00:00",
+      "status": "success",
+      "outputs": [],
+      "handoffs": [],
+      "telemetry_sent": 0,
+      "telemetry_failed": 0
+    },
+    {
       "stage": "dashboard",
-      "started_utc": "2026-12-21T18:52:05.941235+00:00",
-      "finished_utc": "2026-12-21T18:52:06.625736+00:00",
+      "started_utc": "2026-12-22T01:24:26.893250+00:00",
+      "finished_utc": "2026-12-22T01:24:27.546210+00:00",
       "status": "success",
       "outputs": [],
       "handoffs": [
@@ -446,9 +526,9 @@
           "from": "governance",
           "to": "dashboard",
           "artifact": "data/latest.json",
-          "observed_utc": "2026-12-21T18:52:06.372295+00:00",
-          "sha256": "ee36319e70725b47d5d5726c42123efaa4bbb487bd12b31ebe92ce59f84ab747",
-          "bytes": 2196452,
+          "observed_utc": "2026-12-22T01:24:27.281160+00:00",
+          "sha256": "96497455497f96aa87e9b85eb64862efed06cbfdb1fef30130113fd05990d588",
+          "bytes": 2561839,
           "telemetry_sent": false
         }
       ],
