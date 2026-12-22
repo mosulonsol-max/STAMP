@@ -1,7 +1,7 @@
 {
-  "generated_at_utc": "2026-12-22T01:24:05.976027+00:00",
-  "replay_asof_utc": "2026-12-22T01:18:11.160941+00:00",
-  "source_commit": "879f83422ec1c996b872acf182d0822c33ce5e91",
+  "generated_at_utc": "2026-12-22T07:58:12.960248+00:00",
+  "replay_asof_utc": "2026-12-22T07:54:37.925868+00:00",
+  "source_commit": "d080af47ba2f1ac5f8b17fd12e1161ab12e0b692",
   "engine": "context_walk_forward_v3",
   "runtime": {
     "python": "3.11.18",
@@ -10,10 +10,10 @@
     "scipy": "1.17.1"
   },
   "data_quality": {
-    "valid_closed_rows": 1206,
-    "missing_hour_intervals": 218
+    "valid_closed_rows": 1207,
+    "missing_hour_intervals": 219
   },
-  "candles_sha256": "b389222151bae5563c25f33c262b0d7a8f3cdd1c0390e017e2dba631e446d20b",
+  "candles_sha256": "fd301417ec58a8aaf20727dc1c590d0c896f22e3fabb98cb6d4cf9511834fb01",
   "horizons": {
     "1h": {
       "engine": "context_walk_forward_v3",
@@ -37,14 +37,14 @@
           },
           "hist_absolute": {
             "samples": 40,
-            "mae": 0.03633374648435324,
+            "mae": 0.03623897158652819,
             "baseline_mae": 0.03577365474693105,
-            "skill_vs_zero": -0.01565654226229829,
+            "skill_vs_zero": -0.013007249130368992,
             "direction_samples": 40,
-            "direction_accuracy": 0.45,
+            "direction_accuracy": 0.5,
             "direction_wilson_95": [
-              0.3070530781090492,
-              0.6017090820106794
+              0.35199526933465386,
+              0.6480047306653461
             ],
             "empirical_abs_log_error_p90": 0.06473765523972079,
             "eligible": false
@@ -65,23 +65,23 @@
           },
           "market_absolute": {
             "samples": 40,
-            "mae": 0.03645876972860072,
+            "mae": 0.03650911091876898,
             "baseline_mae": 0.03577365474693105,
-            "skill_vs_zero": -0.019151383511589737,
+            "skill_vs_zero": -0.020558597578041127,
             "direction_samples": 40,
-            "direction_accuracy": 0.45,
+            "direction_accuracy": 0.425,
             "direction_wilson_95": [
-              0.3070530781090492,
-              0.6017090820106794
+              0.28509392559950375,
+              0.5780493145800892
             ],
             "empirical_abs_log_error_p90": 0.0652700838179508,
             "eligible": false
           },
           "technical_absolute": {
             "samples": 40,
-            "mae": 0.03662898536414526,
+            "mae": 0.03658476012036419,
             "baseline_mae": 0.03577365474693105,
-            "skill_vs_zero": -0.023909511713716913,
+            "skill_vs_zero": -0.02267325994984426,
             "direction_samples": 40,
             "direction_accuracy": 0.5,
             "direction_wilson_95": [
@@ -127,7 +127,7 @@
       },
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-22T01:00:00+00:00",
+        "reference_utc": "2026-12-22T07:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -192,24 +192,24 @@
             "available_utc": null
           },
           "onchain": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": "Recent verified burns only; no full burn history is inferred",
+            "available_features": 4,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "Solana finalized exact mint",
+            "observed_utc": "2026-12-22T01:17:48.068000+00:00",
+            "available_utc": "2026-12-22T01:18:11.160000+00:00"
           },
           "news": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
+            "available_features": 10,
             "total_features": 18,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "partial",
+            "source": "Exact-contract discovery and verified evidence registry",
+            "observed_utc": "2026-12-22T01:18:08.823000+00:00",
+            "available_utc": "2026-12-22T01:18:11.160000+00:00"
           },
           "project": {
             "status": "missing",
@@ -257,8 +257,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T01:17:46.244000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.233000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -275,8 +275,8 @@
           "quality": "unavailable",
           "reason": "stale",
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T00:48:42+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T06:24:41+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         },
         "dex": {
@@ -284,8 +284,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-22T01:17:46.151000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.048000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -293,8 +293,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T01:17:46.244000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.233000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -302,8 +302,8 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-22T01:17:48.068000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:32.643000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 4
         },
         "news": {
@@ -311,8 +311,8 @@
           "quality": "partial",
           "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-22T01:18:08.823000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:35.982000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -320,8 +320,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-22T01:17:46.356000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.205000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -329,8 +329,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-22T01:16:45+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:53:56+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -338,12 +338,12 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-22T01:18:11.160000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:37.925000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         }
       },
-      "source_access_checked_at_utc": "2026-12-22T01:18:11.160941+00:00",
+      "source_access_checked_at_utc": "2026-12-22T07:54:37.925868+00:00",
       "feature_coverage": {
         "regime": {
           "evaluation_points": 120,
@@ -672,16 +672,16 @@
           },
           "hist_absolute": {
             "samples": 40,
-            "mae": 0.03850388549888315,
+            "mae": 0.038612309351614096,
             "baseline_mae": 0.04151805897132761,
-            "skill_vs_zero": 0.07259909415625743,
+            "skill_vs_zero": 0.0699876076027598,
             "direction_samples": 40,
             "direction_accuracy": 0.625,
             "direction_wilson_95": [
               0.47032439137301096,
               0.7577702083276673
             ],
-            "empirical_abs_log_error_p90": 0.0761219086088039,
+            "empirical_abs_log_error_p90": 0.07832483721929517,
             "eligible": false
           },
           "forest_absolute": {
@@ -700,9 +700,9 @@
           },
           "market_absolute": {
             "samples": 40,
-            "mae": 0.03935752863610189,
+            "mae": 0.039059290346964405,
             "baseline_mae": 0.04151805897132761,
-            "skill_vs_zero": 0.05203832714621337,
+            "skill_vs_zero": 0.05922166607213586,
             "direction_samples": 40,
             "direction_accuracy": 0.625,
             "direction_wilson_95": [
@@ -714,16 +714,16 @@
           },
           "technical_absolute": {
             "samples": 40,
-            "mae": 0.039398199438277534,
+            "mae": 0.03921282216398484,
             "baseline_mae": 0.04151805897132761,
-            "skill_vs_zero": 0.05105873409241157,
+            "skill_vs_zero": 0.055523713402275576,
             "direction_samples": 40,
             "direction_accuracy": 0.575,
             "direction_wilson_95": [
               0.42195068541991065,
               0.7149060744004962
             ],
-            "empirical_abs_log_error_p90": 0.07324744347777054,
+            "empirical_abs_log_error_p90": 0.07340019957551883,
             "eligible": false
           }
         },
@@ -762,7 +762,7 @@
       },
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-22T01:00:00+00:00",
+        "reference_utc": "2026-12-22T07:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -827,24 +827,24 @@
             "available_utc": null
           },
           "onchain": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": "Recent verified burns only; no full burn history is inferred",
+            "available_features": 4,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "Solana finalized exact mint",
+            "observed_utc": "2026-12-22T01:17:48.068000+00:00",
+            "available_utc": "2026-12-22T01:18:11.160000+00:00"
           },
           "news": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
+            "available_features": 10,
             "total_features": 18,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "partial",
+            "source": "Exact-contract discovery and verified evidence registry",
+            "observed_utc": "2026-12-22T01:18:08.823000+00:00",
+            "available_utc": "2026-12-22T01:18:11.160000+00:00"
           },
           "project": {
             "status": "missing",
@@ -892,8 +892,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T01:17:46.244000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.233000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -910,8 +910,8 @@
           "quality": "unavailable",
           "reason": "stale",
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T00:48:42+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T06:24:41+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         },
         "dex": {
@@ -919,8 +919,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-22T01:17:46.151000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.048000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -928,8 +928,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T01:17:46.244000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.233000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -937,8 +937,8 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-22T01:17:48.068000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:32.643000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 4
         },
         "news": {
@@ -946,8 +946,8 @@
           "quality": "partial",
           "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-22T01:18:08.823000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:35.982000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -955,8 +955,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-22T01:17:46.356000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.205000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -964,8 +964,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-22T01:16:45+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:53:56+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -973,12 +973,12 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-22T01:18:11.160000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:37.925000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         }
       },
-      "source_access_checked_at_utc": "2026-12-22T01:18:11.160941+00:00",
+      "source_access_checked_at_utc": "2026-12-22T07:54:37.925868+00:00",
       "feature_coverage": {
         "regime": {
           "evaluation_points": 120,
@@ -1323,9 +1323,9 @@
           },
           "hist_absolute": {
             "samples": 18,
-            "mae": 0.12391602774115282,
+            "mae": 0.12377238725242573,
             "baseline_mae": 0.12110561495427058,
-            "skill_vs_zero": -0.023206296321961917,
+            "skill_vs_zero": -0.02202022011252014,
             "direction_samples": 18,
             "direction_accuracy": 0.5555555555555556,
             "direction_wilson_95": [
@@ -1351,9 +1351,9 @@
           },
           "market_absolute": {
             "samples": 18,
-            "mae": 0.1265837702630227,
+            "mae": 0.1257332963970945,
             "baseline_mae": 0.12110561495427058,
-            "skill_vs_zero": -0.04523452781954562,
+            "skill_vs_zero": -0.03821194784875437,
             "direction_samples": 18,
             "direction_accuracy": 0.6666666666666666,
             "direction_wilson_95": [
@@ -1365,16 +1365,16 @@
           },
           "technical_absolute": {
             "samples": 18,
-            "mae": 0.10557244812193756,
+            "mae": 0.10581971153509041,
             "baseline_mae": 0.12110561495427058,
-            "skill_vs_zero": 0.12826132659661027,
+            "skill_vs_zero": 0.1262196094289444,
             "direction_samples": 18,
             "direction_accuracy": 0.6111111111111112,
             "direction_wilson_95": [
               0.3861904160223791,
               0.7969475342783638
             ],
-            "empirical_abs_log_error_p90": 0.3070335170062208,
+            "empirical_abs_log_error_p90": 0.31014903601194665,
             "eligible": false
           }
         },
@@ -1385,9 +1385,9 @@
       },
       "saved_metrics": {
         "samples": 38,
-        "mae": 0.14019770607473575,
+        "mae": 0.14017960612614078,
         "baseline_mae": 0.13197099398286868,
-        "skill_vs_zero": -0.062337274605471116,
+        "skill_vs_zero": -0.0622001236448797,
         "direction_samples": 38,
         "direction_accuracy": 0.4473684210526316,
         "direction_wilson_95": [
@@ -1399,9 +1399,9 @@
       },
       "reproduced_metrics": {
         "samples": 38,
-        "mae": 0.14019770607473575,
+        "mae": 0.14017960612614078,
         "baseline_mae": 0.13197099398286868,
-        "skill_vs_zero": -0.062337274605471116,
+        "skill_vs_zero": -0.0622001236448797,
         "direction_samples": 38,
         "direction_accuracy": 0.4473684210526316,
         "direction_wilson_95": [
@@ -1413,7 +1413,7 @@
       },
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-22T01:00:00+00:00",
+        "reference_utc": "2026-12-22T07:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -1478,24 +1478,24 @@
             "available_utc": null
           },
           "onchain": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": "Recent verified burns only; no full burn history is inferred",
+            "available_features": 4,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "Solana finalized exact mint",
+            "observed_utc": "2026-12-22T01:17:48.068000+00:00",
+            "available_utc": "2026-12-22T01:18:11.160000+00:00"
           },
           "news": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
+            "available_features": 10,
             "total_features": 18,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "partial",
+            "source": "Exact-contract discovery and verified evidence registry",
+            "observed_utc": "2026-12-22T01:18:08.823000+00:00",
+            "available_utc": "2026-12-22T01:18:11.160000+00:00"
           },
           "project": {
             "status": "missing",
@@ -1543,8 +1543,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T01:17:46.244000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.233000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -1561,8 +1561,8 @@
           "quality": "unavailable",
           "reason": "stale",
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T00:48:42+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T06:24:41+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         },
         "dex": {
@@ -1570,8 +1570,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-22T01:17:46.151000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.048000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -1579,8 +1579,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T01:17:46.244000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.233000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -1588,8 +1588,8 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-22T01:17:48.068000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:32.643000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 4
         },
         "news": {
@@ -1597,8 +1597,8 @@
           "quality": "partial",
           "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-22T01:18:08.823000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:35.982000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -1606,8 +1606,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-22T01:17:46.356000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.205000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -1615,8 +1615,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-22T01:16:45+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:53:56+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -1624,12 +1624,12 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-22T01:18:11.160000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:37.925000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         }
       },
-      "source_access_checked_at_utc": "2026-12-22T01:18:11.160941+00:00",
+      "source_access_checked_at_utc": "2026-12-22T07:54:37.925868+00:00",
       "feature_coverage": {
         "regime": {
           "evaluation_points": 38,
@@ -1723,30 +1723,30 @@
           },
           "base_only": {
             "samples": 38,
-            "mae": 0.14500921888104182,
+            "mae": 0.144973912237338,
             "baseline_mae": 0.13197099398286868,
-            "skill_vs_zero": -0.09879614076306531,
+            "skill_vs_zero": -0.09852860740108715,
             "direction_samples": 38,
             "direction_accuracy": 0.39473684210526316,
             "direction_wilson_95": [
               0.25598075748160104,
               0.5528213200395746
             ],
-            "empirical_abs_log_error_p90": 0.23159864115427073,
+            "empirical_abs_log_error_p90": 0.23159860402150764,
             "eligible": false
           },
           "regime": {
             "samples": 38,
-            "mae": 0.14500921888104182,
+            "mae": 0.144973912237338,
             "baseline_mae": 0.13197099398286868,
-            "skill_vs_zero": -0.09879614076306531,
+            "skill_vs_zero": -0.09852860740108715,
             "direction_samples": 38,
             "direction_accuracy": 0.39473684210526316,
             "direction_wilson_95": [
               0.25598075748160104,
               0.5528213200395746
             ],
-            "empirical_abs_log_error_p90": 0.23159864115427073,
+            "empirical_abs_log_error_p90": 0.23159860402150764,
             "eligible": false
           },
           "market": {
@@ -1919,7 +1919,7 @@
           }
         },
         "group_deletion_relative_error": {
-          "regime": -0.049981020196939285,
+          "regime": -0.05021232950189658,
           "market": 0.0,
           "ticker": 0.0,
           "orderbook": 0.0,
@@ -2020,8 +2020,8 @@
       },
       "saved_metrics": {
         "samples": 5,
-        "mae": 0.25647157412537197,
-        "baseline_mae": 0.25647157412537197,
+        "mae": 0.28118044764869954,
+        "baseline_mae": 0.28118044764869954,
         "skill_vs_zero": 0.0,
         "direction_samples": 0,
         "direction_accuracy": null,
@@ -2029,13 +2029,13 @@
           null,
           null
         ],
-        "empirical_abs_log_error_p90": 0.35057230423636637,
+        "empirical_abs_log_error_p90": 0.3608276701560648,
         "eligible": false
       },
       "reproduced_metrics": {
         "samples": 5,
-        "mae": 0.25647157412537197,
-        "baseline_mae": 0.25647157412537197,
+        "mae": 0.28118044764869954,
+        "baseline_mae": 0.28118044764869954,
         "skill_vs_zero": 0.0,
         "direction_samples": 0,
         "direction_accuracy": null,
@@ -2043,12 +2043,12 @@
           null,
           null
         ],
-        "empirical_abs_log_error_p90": 0.35057230423636637,
+        "empirical_abs_log_error_p90": 0.3608276701560648,
         "eligible": false
       },
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-22T01:00:00+00:00",
+        "reference_utc": "2026-12-22T07:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -2113,24 +2113,24 @@
             "available_utc": null
           },
           "onchain": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": "Recent verified burns only; no full burn history is inferred",
+            "available_features": 4,
             "total_features": 4,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "measured",
+            "source": "Solana finalized exact mint",
+            "observed_utc": "2026-12-22T01:17:48.068000+00:00",
+            "available_utc": "2026-12-22T01:18:11.160000+00:00"
           },
           "news": {
-            "status": "missing",
-            "reason": "stale",
-            "available_features": 0,
+            "status": "used",
+            "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
+            "available_features": 10,
             "total_features": 18,
-            "source_quality": "unavailable",
-            "source": null,
-            "observed_utc": null,
-            "available_utc": null
+            "source_quality": "partial",
+            "source": "Exact-contract discovery and verified evidence registry",
+            "observed_utc": "2026-12-22T01:18:08.823000+00:00",
+            "available_utc": "2026-12-22T01:18:11.160000+00:00"
           },
           "project": {
             "status": "missing",
@@ -2178,8 +2178,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T01:17:46.244000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.233000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -2196,8 +2196,8 @@
           "quality": "unavailable",
           "reason": "stale",
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T00:48:42+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T06:24:41+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         },
         "dex": {
@@ -2205,8 +2205,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-22T01:17:46.151000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.048000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -2214,8 +2214,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal \u00b7 PumpSwap",
-          "observed_utc": "2026-12-22T01:17:46.244000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.233000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -2223,8 +2223,8 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-22T01:17:48.068000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:32.643000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 4
         },
         "news": {
@@ -2232,8 +2232,8 @@
           "quality": "partial",
           "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-22T01:18:08.823000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:35.982000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -2241,8 +2241,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-22T01:17:46.356000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:06.205000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -2250,8 +2250,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-22T01:16:45+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:53:56+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -2259,12 +2259,12 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-22T01:18:11.160000+00:00",
-          "available_utc": "2026-12-22T01:18:11.160000+00:00",
+          "observed_utc": "2026-12-22T07:54:37.925000+00:00",
+          "available_utc": "2026-12-22T07:54:37.925000+00:00",
           "nonmissing_features": 0
         }
       },
-      "source_access_checked_at_utc": "2026-12-22T01:18:11.160941+00:00",
+      "source_access_checked_at_utc": "2026-12-22T07:54:37.925868+00:00",
       "feature_coverage": {
         "regime": {
           "evaluation_points": 5,
@@ -2296,11 +2296,11 @@
         },
         "onchain": {
           "evaluation_points": 5,
-          "points_with_data": 1
+          "points_with_data": 3
         },
         "news": {
           "evaluation_points": 5,
-          "points_with_data": 0
+          "points_with_data": 1
         },
         "project": {
           "evaluation_points": 5,
