@@ -27,17 +27,17 @@ def market_flow_snapshot():
   chart=chart_future.result()
  cap=global_data.get("total_market_cap",{}).get("usd")
  volume=global_data.get("total_volume",{}).get("usd")
- if not isinstance(cap,(int,float)) or not isinstance(volume,(int,float)) or not math.isfinite(cap) or not math.isfinite(volume) or cap<=0 or volume<0:raise ValueError("invalid global market values")
+ if not type(cap) in (int,float) or not type(volume) in (int,float) or not math.isfinite(cap) or not math.isfinite(volume) or cap<=0 or volume<0:raise ValueError("invalid global market values")
  provider_time=global_data.get("updated_at")
  market_observed=None
- if isinstance(provider_time,(int,float)) and 0<provider_time<=now+300:
+ if type(provider_time) in (int,float) and 0<provider_time<=now+300:
   market_observed=dt.datetime.fromtimestamp(provider_time,dt.timezone.utc).isoformat()
  points=[]
  for row in chart:
   try:
    ts=int(row["date"])
    totals=row["totalCirculatingUSD"]
-   supply=sum(x for x in totals.values() if isinstance(x,(int,float)) and math.isfinite(x) and x>0)
+   supply=sum(x for x in totals.values() if type(x) in (int,float) and math.isfinite(x) and x>0)
    if 0<ts<=now and math.isfinite(supply) and supply>0:points.append({"t":ts,"v":round(supply,2)})
   except (KeyError,ValueError,TypeError,AttributeError):continue
  points=sorted({p["t"]:p for p in points}.values(),key=lambda x:x["t"])
