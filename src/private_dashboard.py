@@ -173,7 +173,7 @@ def build(*, include_quote=True):
  journal=items["forecast_journal.jsonl"]
  forecast_ids={e.get("id") for e in journal if e.get("event")=="forecast" and e.get("market_id")==market.get("id")}
  active_journal=[e for e in journal if e.get("id") in forecast_ids or e.get("forecast_id") in forecast_ids] if market else journal
- health=items["workflow_health.json"];learning=items["learning_controller.json"];score=items["forecast_scorecard.json"];activity=items["forecast_activity.json"]
+ health=items["workflow_health.json"];learning=items["learning_controller.json"];score=items["forecast_scorecard.json"];activity=refresh_forecast_activity(items["forecast_activity.json"])
  frames={}
  for tf in ("15m","1h","4h","1d"):
   frames[tf]=[]
@@ -319,13 +319,20 @@ def public_market_refresh(payload):
   payload["public_refresh_error"]=type(exc).__name__
   return payload
 
+def refresh_forecast_activity(activity):
+ try:
+  from src.forecast_health import refresh_report
+ except ImportError:
+  from forecast_health import refresh_report
+ return refresh_report(activity)
+
 def with_assurance(payload):
  if not isinstance(payload,dict):return payload
  try:
   from src.output_assurance import assess
  except ImportError:
   from output_assurance import assess
- result=dict(payload);result["output_assurance"]=assess(payload);return result
+ result=dict(payload);result["forecast_activity"]=refresh_forecast_activity(result.get("forecast_activity"));result["output_assurance"]=assess(result);return result
 
 def cached():
  with LOCK:
@@ -513,8 +520,8 @@ def research_workspace(pair, snapshot=None):
  if snapshot is None:snapshot=cached_research_only()
  archive=observatory_archive(snapshot) if snapshot else {}
  operations={key:archive.get(key) for key in ("run","recorded_at_utc","passed","stages","laboratory")}
- activity=(snapshot or {}).get("forecast_activity") or {}
- operations["forecast_activity"]={key:activity.get(key) for key in ("status","checked_at_utc","reasons")}
+ activity=refresh_forecast_activity((snapshot or {}).get("forecast_activity"))
+ operations["forecast_activity"]={key:activity.get(key) for key in ("status","checked_at_utc","evaluated_at_utc","reasons")}
  engine=None
  research_status="archived" if pair==STAMP else "available"
  if pair==STAMP:
