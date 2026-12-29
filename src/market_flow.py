@@ -35,6 +35,7 @@ def market_flow_snapshot():
  points=[]
  for row in chart:
   try:
+   if type(row["date"]) not in (int,str):raise ValueError("invalid integer input")
    ts=int(row["date"])
    totals=row["totalCirculatingUSD"]
    supply=sum(x for x in totals.values() if type(x) in (int,float) and math.isfinite(x) and x>0)
