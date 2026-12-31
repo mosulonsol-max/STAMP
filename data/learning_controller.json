@@ -1,5 +1,5 @@
 {
-  "at_utc": "2026-12-30T22:45:51.648292+00:00",
+  "at_utc": "2026-12-31T03:35:13.716960+00:00",
   "horizon": "1h",
   "engine": "context_walk_forward_v3",
   "feature_schema": "asof_multi_source_v1",
@@ -10,24 +10,24 @@
     "scikit-learn": "1.9.1",
     "scipy": "1.17.1"
   },
-  "samples": 1047,
-  "skipped_gap_windows": 257,
+  "samples": 1050,
+  "skipped_gap_windows": 258,
   "data_quality": "gaps_present",
   "status": "no_validated_champion",
   "selected_model": "market_absolute",
   "champion": null,
   "forecast": {
-    "created_at_utc": "2026-12-30T22:45:51.648292+00:00",
-    "reference_at_utc": "2026-12-30T22:00:00+00:00",
-    "due_at_utc": "2026-12-30T23:00:00+00:00",
+    "created_at_utc": "2026-12-31T03:35:13.716960+00:00",
+    "reference_at_utc": "2026-12-31T03:00:00+00:00",
+    "due_at_utc": "2026-12-31T04:00:00+00:00",
     "horizon": "1h",
-    "source_candle": "1798664400000",
-    "reference_price": 3.609185091070145e-05,
-    "predicted_log_return": 0.002141874352151062,
-    "predicted_price": 3.616923796757966e-05,
+    "source_candle": "1798682400000",
+    "reference_price": 3.3924555450939986e-05,
+    "predicted_log_return": -0.0037163536176369914,
+    "predicted_price": 3.379871378746004e-05,
     "empirical_error_range": [
-      3.3599651212739727e-05,
-      3.893533795551368e-05
+      3.1397537203183356e-05,
+      3.638352416924024e-05
     ],
     "range_label": "Empirical later-test error band, not calibrated coverage",
     "model_version": "context_walk_forward_v3_835d1cfaa034_market_absolute_1h",
@@ -35,7 +35,7 @@
     "approval_passed": false,
     "validation_samples": 120,
     "feature_signature": "835d1cfaa034",
-    "input_reference_utc": "2026-12-30T22:00:00+00:00",
+    "input_reference_utc": "2026-12-31T03:00:00+00:00",
     "market_id": "pumpswap:Bgf45Fjqeobgd5viMX8P8AfhiydRewEFKPd7nmcFNQRb",
     "price_currency": "USD",
     "price_source": "GeckoTerminal PumpSwap USD candle"
@@ -43,8 +43,8 @@
   "challengers": {
     "no_change": {
       "samples": 120,
-      "mae": 0.034057093072929895,
-      "baseline_mae": 0.034057093072929895,
+      "mae": 0.03271388406042187,
+      "baseline_mae": 0.03271388406042187,
       "skill_vs_zero": 0.0,
       "direction_samples": 0,
       "direction_accuracy": null,
@@ -57,9 +57,9 @@
     },
     "hist_absolute": {
       "samples": 120,
-      "mae": 0.033774725238323026,
-      "baseline_mae": 0.034057093072929895,
-      "skill_vs_zero": 0.00829101397474541,
+      "mae": 0.032458310065844515,
+      "baseline_mae": 0.03271388406042187,
+      "skill_vs_zero": 0.007812401428864635,
       "direction_samples": 120,
       "direction_accuracy": 0.575,
       "direction_wilson_95": [
@@ -71,9 +71,9 @@
     },
     "forest_absolute": {
       "samples": 120,
-      "mae": 0.03436889967884308,
-      "baseline_mae": 0.034057093072929895,
-      "skill_vs_zero": -0.00915540869109055,
+      "mae": 0.0329520889975912,
+      "baseline_mae": 0.03271388406042187,
+      "skill_vs_zero": -0.007281463024365165,
       "direction_samples": 120,
       "direction_accuracy": 0.5416666666666666,
       "direction_wilson_95": [
@@ -85,9 +85,9 @@
     },
     "market_absolute": {
       "samples": 120,
-      "mae": 0.03366239704471834,
-      "baseline_mae": 0.034057093072929895,
-      "skill_vs_zero": 0.011589245957262295,
+      "mae": 0.03233078718272,
+      "baseline_mae": 0.03271388406042187,
+      "skill_vs_zero": 0.01171052868544431,
       "direction_samples": 120,
       "direction_accuracy": 0.5166666666666667,
       "direction_wilson_95": [
@@ -99,41 +99,20 @@
     },
     "technical_absolute": {
       "samples": 120,
-      "mae": 0.033685887107883936,
-      "baseline_mae": 0.034057093072929895,
-      "skill_vs_zero": 0.01089951993997429,
+      "mae": 0.03232662707489981,
+      "baseline_mae": 0.03271388406042187,
+      "skill_vs_zero": 0.011837695114612523,
       "direction_samples": 120,
-      "direction_accuracy": 0.575,
+      "direction_accuracy": 0.5666666666666667,
       "direction_wilson_95": [
-        0.4855775172299302,
-        0.6597696078072643
+        0.47729920885539046,
+        0.6518982356221157
       ],
       "empirical_abs_log_error_p90": 0.07525934921713559,
       "eligible": false
     }
   },
   "folds": [
-    {
-      "train_samples": 887,
-      "test_samples": 1,
-      "train_last_target_ms": 1796778000000,
-      "test_first_feature_ms": 1796806800000,
-      "test_last_target_ms": 1796810400000
-    },
-    {
-      "train_samples": 888,
-      "test_samples": 1,
-      "train_last_target_ms": 1796810400000,
-      "test_first_feature_ms": 1796828400000,
-      "test_last_target_ms": 1796832000000
-    },
-    {
-      "train_samples": 889,
-      "test_samples": 1,
-      "train_last_target_ms": 1796832000000,
-      "test_first_feature_ms": 1796850000000,
-      "test_last_target_ms": 1796853600000
-    },
     {
       "train_samples": 890,
       "test_samples": 1,
@@ -1232,6 +1211,27 @@
       "train_last_target_ms": 1798664400000,
       "test_first_feature_ms": 1798664400000,
       "test_last_target_ms": 1798668000000
+    },
+    {
+      "train_samples": 1047,
+      "test_samples": 1,
+      "train_last_target_ms": 1798668000000,
+      "test_first_feature_ms": 1798675200000,
+      "test_last_target_ms": 1798678800000
+    },
+    {
+      "train_samples": 1048,
+      "test_samples": 1,
+      "train_last_target_ms": 1798678800000,
+      "test_first_feature_ms": 1798678800000,
+      "test_last_target_ms": 1798682400000
+    },
+    {
+      "train_samples": 1049,
+      "test_samples": 1,
+      "train_last_target_ms": 1798682400000,
+      "test_first_feature_ms": 1798682400000,
+      "test_last_target_ms": 1798686000000
     }
   ],
   "validation_samples": 120,
@@ -1246,8 +1246,8 @@
       "quality": "measured",
       "reason": null,
       "source": "GeckoTerminal · PumpSwap",
-      "observed_utc": "2026-12-30T22:45:04.201000+00:00",
-      "available_utc": "2026-12-30T22:45:51.648000+00:00",
+      "observed_utc": "2026-12-31T03:35:03.445000+00:00",
+      "available_utc": "2026-12-31T03:35:13.716000+00:00",
       "nonmissing_features": 3
     },
     "orderbook": {
@@ -1264,8 +1264,8 @@
       "quality": "unavailable",
       "reason": "stale",
       "source": "GeckoTerminal · PumpSwap",
-      "observed_utc": "2026-12-30T21:42:51+00:00",
-      "available_utc": "2026-12-30T22:45:51.648000+00:00",
+      "observed_utc": "2026-12-31T02:54:24+00:00",
+      "available_utc": "2026-12-31T03:35:13.716000+00:00",
       "nonmissing_features": 0
     },
     "dex": {
@@ -1273,8 +1273,8 @@
       "quality": "measured",
       "reason": null,
       "source": "DexScreener exact mint, pool deduplication",
-      "observed_utc": "2026-12-30T22:45:04.154000+00:00",
-      "available_utc": "2026-12-30T22:45:51.648000+00:00",
+      "observed_utc": "2026-12-31T03:34:59.484000+00:00",
+      "available_utc": "2026-12-31T03:35:13.716000+00:00",
       "nonmissing_features": 3
     },
     "pool_liquidity": {
@@ -1282,8 +1282,8 @@
       "quality": "measured",
       "reason": null,
       "source": "GeckoTerminal · PumpSwap",
-      "observed_utc": "2026-12-30T22:45:04.201000+00:00",
-      "available_utc": "2026-12-30T22:45:51.648000+00:00",
+      "observed_utc": "2026-12-31T03:35:03.445000+00:00",
+      "available_utc": "2026-12-31T03:35:13.716000+00:00",
       "nonmissing_features": 1
     },
     "onchain": {
@@ -1291,17 +1291,17 @@
       "quality": "measured",
       "reason": "Recent verified burns only; no full burn history is inferred",
       "source": "Solana finalized exact mint",
-      "observed_utc": "2026-12-30T22:45:09.189000+00:00",
-      "available_utc": "2026-12-30T22:45:51.648000+00:00",
+      "observed_utc": "2026-12-31T03:35:05.367000+00:00",
+      "available_utc": "2026-12-31T03:35:13.716000+00:00",
       "nonmissing_features": 4
     },
     "news": {
       "status": "available",
       "quality": "partial",
-      "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
+      "reason": "using_prior_valid_observation_within_source_TTL",
       "source": "Exact-contract discovery and verified evidence registry",
-      "observed_utc": "2026-12-30T22:45:49.755000+00:00",
-      "available_utc": "2026-12-30T22:45:51.648000+00:00",
+      "observed_utc": "2026-12-31T03:35:11.392000+00:00",
+      "available_utc": "2026-12-31T03:35:13.716000+00:00",
       "nonmissing_features": 10
     },
     "project": {
@@ -1309,8 +1309,8 @@
       "quality": "unavailable",
       "reason": "Repository identity not verified against the mint",
       "source": "Verified project repository only",
-      "observed_utc": "2026-12-30T22:45:04.430000+00:00",
-      "available_utc": "2026-12-30T22:45:51.648000+00:00",
+      "observed_utc": "2026-12-31T03:34:59.669000+00:00",
+      "available_utc": "2026-12-31T03:35:13.716000+00:00",
       "nonmissing_features": 0
     },
     "macro": {
@@ -1318,8 +1318,8 @@
       "quality": "measured",
       "reason": null,
       "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-      "observed_utc": "2026-12-30T22:44:46+00:00",
-      "available_utc": "2026-12-30T22:45:51.648000+00:00",
+      "observed_utc": "2026-12-31T03:33:47+00:00",
+      "available_utc": "2026-12-31T03:35:13.716000+00:00",
       "nonmissing_features": 4
     },
     "derivatives": {
@@ -1327,15 +1327,15 @@
       "quality": "unavailable",
       "reason": "No derivative instrument verified against the mint",
       "source": "Verified derivative instrument only",
-      "observed_utc": "2026-12-30T22:45:51.648000+00:00",
-      "available_utc": "2026-12-30T22:45:51.648000+00:00",
+      "observed_utc": "2026-12-31T03:35:13.716000+00:00",
+      "available_utc": "2026-12-31T03:35:13.716000+00:00",
       "nonmissing_features": 0
     }
   },
   "policy": "Robust absolute-error loss; earlier model selection, later forward scoring; refit at every test point; availability masks; independent prospective approval still required",
   "input_manifest": {
     "schema": "asof_multi_source_v1",
-    "reference_utc": "2026-12-30T22:00:00+00:00",
+    "reference_utc": "2026-12-31T03:00:00+00:00",
     "features": 148,
     "groups": {
       "regime": {
@@ -1406,8 +1406,8 @@
         "total_features": 4,
         "source_quality": "measured",
         "source": "Solana finalized exact mint",
-        "observed_utc": "2026-12-30T16:56:46.896000+00:00",
-        "available_utc": "2026-12-30T16:57:07.779000+00:00"
+        "observed_utc": "2026-12-30T22:45:09.189000+00:00",
+        "available_utc": "2026-12-30T22:45:51.648000+00:00"
       },
       "news": {
         "status": "used",
@@ -1416,8 +1416,8 @@
         "total_features": 18,
         "source_quality": "partial",
         "source": "Exact-contract discovery and verified evidence registry",
-        "observed_utc": "2026-12-30T16:57:06.149000+00:00",
-        "available_utc": "2026-12-30T16:57:07.779000+00:00"
+        "observed_utc": "2026-12-30T22:45:49.755000+00:00",
+        "available_utc": "2026-12-30T22:45:51.648000+00:00"
       },
       "project": {
         "status": "missing",
@@ -1464,8 +1464,8 @@
     "candidates": {
       "no_change": {
         "samples": 40,
-        "mae": 0.03190125339425228,
-        "baseline_mae": 0.03190125339425228,
+        "mae": 0.0376459120360781,
+        "baseline_mae": 0.0376459120360781,
         "skill_vs_zero": 0.0,
         "direction_samples": 0,
         "direction_accuracy": null,
@@ -1473,198 +1473,78 @@
           null,
           null
         ],
-        "empirical_abs_log_error_p90": 0.05828675370989789,
+        "empirical_abs_log_error_p90": 0.05926959738391091,
         "eligible": false
       },
       "hist_absolute": {
         "samples": 40,
-        "mae": 0.031392925889229296,
-        "baseline_mae": 0.03190125339425228,
-        "skill_vs_zero": 0.015934405421028752,
+        "mae": 0.037055857148969015,
+        "baseline_mae": 0.0376459120360781,
+        "skill_vs_zero": 0.015673810387263454,
         "direction_samples": 40,
         "direction_accuracy": 0.6,
         "direction_wilson_95": [
           0.44595893660346186,
           0.7365167431570808
         ],
-        "empirical_abs_log_error_p90": 0.05582295260379526,
+        "empirical_abs_log_error_p90": 0.059665654585426595,
         "eligible": false
       },
       "forest_absolute": {
         "samples": 40,
-        "mae": 0.03262361091379308,
-        "baseline_mae": 0.03190125339425228,
-        "skill_vs_zero": -0.022643546653591695,
+        "mae": 0.03833941932643431,
+        "baseline_mae": 0.0376459120360781,
+        "skill_vs_zero": -0.018421848557994336,
         "direction_samples": 40,
         "direction_accuracy": 0.45,
         "direction_wilson_95": [
           0.3070530781090492,
           0.6017090820106794
         ],
-        "empirical_abs_log_error_p90": 0.056885637586040066,
+        "empirical_abs_log_error_p90": 0.06626006467404083,
         "eligible": false
       },
       "market_absolute": {
         "samples": 40,
-        "mae": 0.031176500821630915,
-        "baseline_mae": 0.03190125339425228,
-        "skill_vs_zero": 0.02271862373758471,
+        "mae": 0.03665276066318253,
+        "baseline_mae": 0.0376459120360781,
+        "skill_vs_zero": 0.026381386960257047,
         "direction_samples": 40,
-        "direction_accuracy": 0.6,
+        "direction_accuracy": 0.625,
         "direction_wilson_95": [
-          0.44595893660346186,
-          0.7365167431570808
+          0.47032439137301096,
+          0.7577702083276673
         ],
-        "empirical_abs_log_error_p90": 0.05824212154971173,
+        "empirical_abs_log_error_p90": 0.05887465243446014,
         "eligible": false
       },
       "technical_absolute": {
         "samples": 40,
-        "mae": 0.03218902975810717,
-        "baseline_mae": 0.03190125339425228,
-        "skill_vs_zero": -0.009020848187323516,
+        "mae": 0.037780857839377555,
+        "baseline_mae": 0.0376459120360781,
+        "skill_vs_zero": -0.003584607092800063,
         "direction_samples": 40,
-        "direction_accuracy": 0.45,
+        "direction_accuracy": 0.475,
         "direction_wilson_95": [
-          0.3070530781090492,
-          0.6017090820106794
+          0.329354701126789,
+          0.6250263789330753
         ],
-        "empirical_abs_log_error_p90": 0.05868565446862888,
+        "empirical_abs_log_error_p90": 0.05924368996629247,
         "eligible": false
       }
     },
     "selected_model": "market_absolute",
-    "selection_last_target_ms": 1797364800000,
-    "evaluation_first_feature_ms": 1797364800000,
+    "selection_last_target_ms": 1797426000000,
+    "evaluation_first_feature_ms": 1797426000000,
     "policy": "Candidate chosen before later scores are computed; no choice from later holdout"
   },
   "selected_feature_groups": [
     "regime",
     "market"
   ],
-  "baseline_mae": 0.034057093072929895,
+  "baseline_mae": 0.03271388406042187,
   "reason": "Later forward tests and independent prospective outcomes determine approval; no change is selected automatically when earlier candidates add error",
   "validation_trace": [
-    {
-      "model": "no_change",
-      "feature_ms": 1796806800000,
-      "target_ms": 1796810400000,
-      "actual_log_return": 0.0042776165429374,
-      "predicted_log_return": 0.0,
-      "phase": "selection"
-    },
-    {
-      "model": "hist_absolute",
-      "feature_ms": 1796806800000,
-      "target_ms": 1796810400000,
-      "actual_log_return": 0.0042776165429374,
-      "predicted_log_return": 0.00036455740792841213,
-      "phase": "selection"
-    },
-    {
-      "model": "forest_absolute",
-      "feature_ms": 1796806800000,
-      "target_ms": 1796810400000,
-      "actual_log_return": 0.0042776165429374,
-      "predicted_log_return": -0.0031812012431904077,
-      "phase": "selection"
-    },
-    {
-      "model": "market_absolute",
-      "feature_ms": 1796806800000,
-      "target_ms": 1796810400000,
-      "actual_log_return": 0.0042776165429374,
-      "predicted_log_return": 8.695326237295286e-06,
-      "phase": "selection"
-    },
-    {
-      "model": "technical_absolute",
-      "feature_ms": 1796806800000,
-      "target_ms": 1796810400000,
-      "actual_log_return": 0.0042776165429374,
-      "predicted_log_return": 0.0010826134108527484,
-      "phase": "selection"
-    },
-    {
-      "model": "no_change",
-      "feature_ms": 1796828400000,
-      "target_ms": 1796832000000,
-      "actual_log_return": -0.05209793369554537,
-      "predicted_log_return": 0.0,
-      "phase": "selection"
-    },
-    {
-      "model": "hist_absolute",
-      "feature_ms": 1796828400000,
-      "target_ms": 1796832000000,
-      "actual_log_return": -0.05209793369554537,
-      "predicted_log_return": 0.00034223805040934773,
-      "phase": "selection"
-    },
-    {
-      "model": "forest_absolute",
-      "feature_ms": 1796828400000,
-      "target_ms": 1796832000000,
-      "actual_log_return": -0.05209793369554537,
-      "predicted_log_return": -0.0029493090585154917,
-      "phase": "selection"
-    },
-    {
-      "model": "market_absolute",
-      "feature_ms": 1796828400000,
-      "target_ms": 1796832000000,
-      "actual_log_return": -0.05209793369554537,
-      "predicted_log_return": 0.0009000013570235753,
-      "phase": "selection"
-    },
-    {
-      "model": "technical_absolute",
-      "feature_ms": 1796828400000,
-      "target_ms": 1796832000000,
-      "actual_log_return": -0.05209793369554537,
-      "predicted_log_return": 0.0015350298053493812,
-      "phase": "selection"
-    },
-    {
-      "model": "no_change",
-      "feature_ms": 1796850000000,
-      "target_ms": 1796853600000,
-      "actual_log_return": 0.02992013240783366,
-      "predicted_log_return": 0.0,
-      "phase": "selection"
-    },
-    {
-      "model": "hist_absolute",
-      "feature_ms": 1796850000000,
-      "target_ms": 1796853600000,
-      "actual_log_return": 0.02992013240783366,
-      "predicted_log_return": 0.0013128980595216492,
-      "phase": "selection"
-    },
-    {
-      "model": "forest_absolute",
-      "feature_ms": 1796850000000,
-      "target_ms": 1796853600000,
-      "actual_log_return": 0.02992013240783366,
-      "predicted_log_return": -0.006022543203317594,
-      "phase": "selection"
-    },
-    {
-      "model": "market_absolute",
-      "feature_ms": 1796850000000,
-      "target_ms": 1796853600000,
-      "actual_log_return": 0.02992013240783366,
-      "predicted_log_return": -0.0005150604610215585,
-      "phase": "selection"
-    },
-    {
-      "model": "technical_absolute",
-      "feature_ms": 1796850000000,
-      "target_ms": 1796853600000,
-      "actual_log_return": 0.02992013240783366,
-      "predicted_log_return": -0.0006976372322286408,
-      "phase": "selection"
-    },
     {
       "model": "no_change",
       "feature_ms": 1796882400000,
@@ -3151,7 +3031,7 @@
       "target_ms": 1797368400000,
       "actual_log_return": 0.006040830166345012,
       "predicted_log_return": 0.0,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "hist_absolute",
@@ -3159,7 +3039,7 @@
       "target_ms": 1797368400000,
       "actual_log_return": 0.006040830166345012,
       "predicted_log_return": -0.0018999236366333625,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "forest_absolute",
@@ -3167,7 +3047,7 @@
       "target_ms": 1797368400000,
       "actual_log_return": 0.006040830166345012,
       "predicted_log_return": -0.0030489873285158703,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "market_absolute",
@@ -3175,7 +3055,7 @@
       "target_ms": 1797368400000,
       "actual_log_return": 0.006040830166345012,
       "predicted_log_return": -0.00013535320276001424,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "technical_absolute",
@@ -3183,7 +3063,7 @@
       "target_ms": 1797368400000,
       "actual_log_return": 0.006040830166345012,
       "predicted_log_return": 0.0008538307897415025,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "no_change",
@@ -3191,7 +3071,7 @@
       "target_ms": 1797408000000,
       "actual_log_return": -0.2856279052798736,
       "predicted_log_return": 0.0,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "hist_absolute",
@@ -3199,7 +3079,7 @@
       "target_ms": 1797408000000,
       "actual_log_return": -0.2856279052798736,
       "predicted_log_return": -0.0024909532281535353,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "forest_absolute",
@@ -3207,7 +3087,7 @@
       "target_ms": 1797408000000,
       "actual_log_return": -0.2856279052798736,
       "predicted_log_return": 0.013612832030497568,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "market_absolute",
@@ -3215,7 +3095,7 @@
       "target_ms": 1797408000000,
       "actual_log_return": -0.2856279052798736,
       "predicted_log_return": -0.005730588663726175,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "technical_absolute",
@@ -3223,7 +3103,7 @@
       "target_ms": 1797408000000,
       "actual_log_return": -0.2856279052798736,
       "predicted_log_return": 0.0006154460422968721,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "no_change",
@@ -3231,7 +3111,7 @@
       "target_ms": 1797426000000,
       "actual_log_return": 0.024413292873130377,
       "predicted_log_return": 0.0,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "hist_absolute",
@@ -3239,7 +3119,7 @@
       "target_ms": 1797426000000,
       "actual_log_return": 0.024413292873130377,
       "predicted_log_return": 0.004013283108964485,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "forest_absolute",
@@ -3247,7 +3127,7 @@
       "target_ms": 1797426000000,
       "actual_log_return": 0.024413292873130377,
       "predicted_log_return": 0.011561393138404454,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "market_absolute",
@@ -3255,7 +3135,7 @@
       "target_ms": 1797426000000,
       "actual_log_return": 0.024413292873130377,
       "predicted_log_return": 0.003734350058193953,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "technical_absolute",
@@ -3263,7 +3143,7 @@
       "target_ms": 1797426000000,
       "actual_log_return": 0.024413292873130377,
       "predicted_log_return": 0.0047247840480473275,
-      "phase": "evaluation"
+      "phase": "selection"
     },
     {
       "model": "no_change",
@@ -7944,6 +7824,126 @@
       "actual_log_return": -0.005469160343632868,
       "predicted_log_return": 0.0034684402425671198,
       "phase": "evaluation"
+    },
+    {
+      "model": "no_change",
+      "feature_ms": 1798675200000,
+      "target_ms": 1798678800000,
+      "actual_log_return": 0.015417532289850547,
+      "predicted_log_return": 0.0,
+      "phase": "evaluation"
+    },
+    {
+      "model": "hist_absolute",
+      "feature_ms": 1798675200000,
+      "target_ms": 1798678800000,
+      "actual_log_return": 0.015417532289850547,
+      "predicted_log_return": -0.0055338155547310875,
+      "phase": "evaluation"
+    },
+    {
+      "model": "forest_absolute",
+      "feature_ms": 1798675200000,
+      "target_ms": 1798678800000,
+      "actual_log_return": 0.015417532289850547,
+      "predicted_log_return": -0.0012757351980440096,
+      "phase": "evaluation"
+    },
+    {
+      "model": "market_absolute",
+      "feature_ms": 1798675200000,
+      "target_ms": 1798678800000,
+      "actual_log_return": 0.015417532289850547,
+      "predicted_log_return": 0.0006033922636880672,
+      "phase": "evaluation"
+    },
+    {
+      "model": "technical_absolute",
+      "feature_ms": 1798675200000,
+      "target_ms": 1798678800000,
+      "actual_log_return": 0.015417532289850547,
+      "predicted_log_return": -0.0002433350250096982,
+      "phase": "evaluation"
+    },
+    {
+      "model": "no_change",
+      "feature_ms": 1798678800000,
+      "target_ms": 1798682400000,
+      "actual_log_return": 0.02980236054936185,
+      "predicted_log_return": 0.0,
+      "phase": "evaluation"
+    },
+    {
+      "model": "hist_absolute",
+      "feature_ms": 1798678800000,
+      "target_ms": 1798682400000,
+      "actual_log_return": 0.02980236054936185,
+      "predicted_log_return": 0.0013163827019382728,
+      "phase": "evaluation"
+    },
+    {
+      "model": "forest_absolute",
+      "feature_ms": 1798678800000,
+      "target_ms": 1798682400000,
+      "actual_log_return": 0.02980236054936185,
+      "predicted_log_return": -0.004779978099497554,
+      "phase": "evaluation"
+    },
+    {
+      "model": "market_absolute",
+      "feature_ms": 1798678800000,
+      "target_ms": 1798682400000,
+      "actual_log_return": 0.02980236054936185,
+      "predicted_log_return": -0.0002213908543667183,
+      "phase": "evaluation"
+    },
+    {
+      "model": "technical_absolute",
+      "feature_ms": 1798678800000,
+      "target_ms": 1798682400000,
+      "actual_log_return": 0.02980236054936185,
+      "predicted_log_return": -0.0013671818696673415,
+      "phase": "evaluation"
+    },
+    {
+      "model": "no_change",
+      "feature_ms": 1798682400000,
+      "target_ms": 1798686000000,
+      "actual_log_return": -0.10967705397917266,
+      "predicted_log_return": 0.0,
+      "phase": "evaluation"
+    },
+    {
+      "model": "hist_absolute",
+      "feature_ms": 1798682400000,
+      "target_ms": 1798686000000,
+      "actual_log_return": -0.10967705397917266,
+      "predicted_log_return": -0.005606484749734402,
+      "phase": "evaluation"
+    },
+    {
+      "model": "forest_absolute",
+      "feature_ms": 1798682400000,
+      "target_ms": 1798686000000,
+      "actual_log_return": -0.10967705397917266,
+      "predicted_log_return": -0.00978748732619359,
+      "phase": "evaluation"
+    },
+    {
+      "model": "market_absolute",
+      "feature_ms": 1798682400000,
+      "target_ms": 1798686000000,
+      "actual_log_return": -0.10967705397917266,
+      "predicted_log_return": -0.007555686048675495,
+      "phase": "evaluation"
+    },
+    {
+      "model": "technical_absolute",
+      "feature_ms": 1798682400000,
+      "target_ms": 1798686000000,
+      "actual_log_return": -0.10967705397917266,
+      "predicted_log_return": -0.008499808147299398,
+      "phase": "evaluation"
     }
   ],
   "feature_coverage": {
@@ -7969,7 +7969,7 @@
     },
     "dex": {
       "evaluation_points": 120,
-      "points_with_data": 18
+      "points_with_data": 17
     },
     "pool_liquidity": {
       "evaluation_points": 120,
@@ -7977,11 +7977,11 @@
     },
     "onchain": {
       "evaluation_points": 120,
-      "points_with_data": 103
+      "points_with_data": 105
     },
     "news": {
       "evaluation_points": 120,
-      "points_with_data": 102
+      "points_with_data": 104
     },
     "project": {
       "evaluation_points": 120,
@@ -7989,7 +7989,7 @@
     },
     "macro": {
       "evaluation_points": 120,
-      "points_with_data": 17
+      "points_with_data": 16
     },
     "derivatives": {
       "evaluation_points": 120,
@@ -8000,16 +8000,16 @@
       "points_with_data": 120
     }
   },
-  "asof_candle_close_ms": 1798668000000,
+  "asof_candle_close_ms": 1798686000000,
   "model_group_importance": {
     "status": "not_available_for_selected_estimator",
     "policy": "No invented fixed weights or causal explanation"
   },
   "reused_unchanged_training_inputs": false,
-  "last_reassessment_at_utc": "2026-12-30T22:45:51.648292+00:00",
+  "last_reassessment_at_utc": "2026-12-31T03:35:13.716960+00:00",
   "learning_update": {
-    "previous_at_utc": "2026-12-30T16:57:07.779607+00:00",
-    "new_matured_labels": 2,
+    "previous_at_utc": "2026-12-30T22:45:51.648292+00:00",
+    "new_matured_labels": 3,
     "previous_selected_model": "market_absolute",
     "selected_model": "market_absolute",
     "method": "Refit on matured labels with point-in-time multi-source features, robust absolute-error loss and earlier selection/later evaluation. Feature masks preserve missingness; prospective outcomes decide approval."
@@ -8022,7 +8022,7 @@
     "horizon": "1h",
     "model_version": "context_walk_forward_v3_835d1cfaa034_market_absolute_1h",
     "selected_model": "market_absolute",
-    "decided_at_utc": "2026-12-30T22:45:51.648292+00:00",
+    "decided_at_utc": "2026-12-31T03:35:13.716960+00:00",
     "reason_codes": [
       "forward_error_not_better_than_baseline",
       "forward_direction_uncertain",
@@ -8030,9 +8030,9 @@
     ],
     "forward_validation": {
       "samples": 120,
-      "mae": 0.03366239704471834,
-      "baseline_mae": 0.034057093072929895,
-      "skill_vs_zero": 0.011589245957262295,
+      "mae": 0.03233078718272,
+      "baseline_mae": 0.03271388406042187,
+      "skill_vs_zero": 0.01171052868544431,
       "direction_samples": 120,
       "direction_accuracy": 0.5166666666666667,
       "direction_wilson_95": [
@@ -8066,7 +8066,7 @@
   },
   "horizons": {
     "1h": {
-      "at_utc": "2026-12-30T22:45:51.648292+00:00",
+      "at_utc": "2026-12-31T03:35:13.716960+00:00",
       "horizon": "1h",
       "engine": "context_walk_forward_v3",
       "feature_schema": "asof_multi_source_v1",
@@ -8077,24 +8077,24 @@
         "scikit-learn": "1.9.1",
         "scipy": "1.17.1"
       },
-      "samples": 1047,
-      "skipped_gap_windows": 257,
+      "samples": 1050,
+      "skipped_gap_windows": 258,
       "data_quality": "gaps_present",
       "status": "no_validated_champion",
       "selected_model": "market_absolute",
       "champion": null,
       "forecast": {
-        "created_at_utc": "2026-12-30T22:45:51.648292+00:00",
-        "reference_at_utc": "2026-12-30T22:00:00+00:00",
-        "due_at_utc": "2026-12-30T23:00:00+00:00",
+        "created_at_utc": "2026-12-31T03:35:13.716960+00:00",
+        "reference_at_utc": "2026-12-31T03:00:00+00:00",
+        "due_at_utc": "2026-12-31T04:00:00+00:00",
         "horizon": "1h",
-        "source_candle": "1798664400000",
-        "reference_price": 3.609185091070145e-05,
-        "predicted_log_return": 0.002141874352151062,
-        "predicted_price": 3.616923796757966e-05,
+        "source_candle": "1798682400000",
+        "reference_price": 3.3924555450939986e-05,
+        "predicted_log_return": -0.0037163536176369914,
+        "predicted_price": 3.379871378746004e-05,
         "empirical_error_range": [
-          3.3599651212739727e-05,
-          3.893533795551368e-05
+          3.1397537203183356e-05,
+          3.638352416924024e-05
         ],
         "range_label": "Empirical later-test error band, not calibrated coverage",
         "model_version": "context_walk_forward_v3_835d1cfaa034_market_absolute_1h",
@@ -8102,7 +8102,7 @@
         "approval_passed": false,
         "validation_samples": 120,
         "feature_signature": "835d1cfaa034",
-        "input_reference_utc": "2026-12-30T22:00:00+00:00",
+        "input_reference_utc": "2026-12-31T03:00:00+00:00",
         "market_id": "pumpswap:Bgf45Fjqeobgd5viMX8P8AfhiydRewEFKPd7nmcFNQRb",
         "price_currency": "USD",
         "price_source": "GeckoTerminal PumpSwap USD candle"
@@ -8110,8 +8110,8 @@
       "challengers": {
         "no_change": {
           "samples": 120,
-          "mae": 0.034057093072929895,
-          "baseline_mae": 0.034057093072929895,
+          "mae": 0.03271388406042187,
+          "baseline_mae": 0.03271388406042187,
           "skill_vs_zero": 0.0,
           "direction_samples": 0,
           "direction_accuracy": null,
@@ -8124,9 +8124,9 @@
         },
         "hist_absolute": {
           "samples": 120,
-          "mae": 0.033774725238323026,
-          "baseline_mae": 0.034057093072929895,
-          "skill_vs_zero": 0.00829101397474541,
+          "mae": 0.032458310065844515,
+          "baseline_mae": 0.03271388406042187,
+          "skill_vs_zero": 0.007812401428864635,
           "direction_samples": 120,
           "direction_accuracy": 0.575,
           "direction_wilson_95": [
@@ -8138,9 +8138,9 @@
         },
         "forest_absolute": {
           "samples": 120,
-          "mae": 0.03436889967884308,
-          "baseline_mae": 0.034057093072929895,
-          "skill_vs_zero": -0.00915540869109055,
+          "mae": 0.0329520889975912,
+          "baseline_mae": 0.03271388406042187,
+          "skill_vs_zero": -0.007281463024365165,
           "direction_samples": 120,
           "direction_accuracy": 0.5416666666666666,
           "direction_wilson_95": [
@@ -8152,9 +8152,9 @@
         },
         "market_absolute": {
           "samples": 120,
-          "mae": 0.03366239704471834,
-          "baseline_mae": 0.034057093072929895,
-          "skill_vs_zero": 0.011589245957262295,
+          "mae": 0.03233078718272,
+          "baseline_mae": 0.03271388406042187,
+          "skill_vs_zero": 0.01171052868544431,
           "direction_samples": 120,
           "direction_accuracy": 0.5166666666666667,
           "direction_wilson_95": [
@@ -8166,41 +8166,20 @@
         },
         "technical_absolute": {
           "samples": 120,
-          "mae": 0.033685887107883936,
-          "baseline_mae": 0.034057093072929895,
-          "skill_vs_zero": 0.01089951993997429,
+          "mae": 0.03232662707489981,
+          "baseline_mae": 0.03271388406042187,
+          "skill_vs_zero": 0.011837695114612523,
           "direction_samples": 120,
-          "direction_accuracy": 0.575,
+          "direction_accuracy": 0.5666666666666667,
           "direction_wilson_95": [
-            0.4855775172299302,
-            0.6597696078072643
+            0.47729920885539046,
+            0.6518982356221157
           ],
           "empirical_abs_log_error_p90": 0.07525934921713559,
           "eligible": false
         }
       },
       "folds": [
-        {
-          "train_samples": 887,
-          "test_samples": 1,
-          "train_last_target_ms": 1796778000000,
-          "test_first_feature_ms": 1796806800000,
-          "test_last_target_ms": 1796810400000
-        },
-        {
-          "train_samples": 888,
-          "test_samples": 1,
-          "train_last_target_ms": 1796810400000,
-          "test_first_feature_ms": 1796828400000,
-          "test_last_target_ms": 1796832000000
-        },
-        {
-          "train_samples": 889,
-          "test_samples": 1,
-          "train_last_target_ms": 1796832000000,
-          "test_first_feature_ms": 1796850000000,
-          "test_last_target_ms": 1796853600000
-        },
         {
           "train_samples": 890,
           "test_samples": 1,
@@ -9299,6 +9278,27 @@
           "train_last_target_ms": 1798664400000,
           "test_first_feature_ms": 1798664400000,
           "test_last_target_ms": 1798668000000
+        },
+        {
+          "train_samples": 1047,
+          "test_samples": 1,
+          "train_last_target_ms": 1798668000000,
+          "test_first_feature_ms": 1798675200000,
+          "test_last_target_ms": 1798678800000
+        },
+        {
+          "train_samples": 1048,
+          "test_samples": 1,
+          "train_last_target_ms": 1798678800000,
+          "test_first_feature_ms": 1798678800000,
+          "test_last_target_ms": 1798682400000
+        },
+        {
+          "train_samples": 1049,
+          "test_samples": 1,
+          "train_last_target_ms": 1798682400000,
+          "test_first_feature_ms": 1798682400000,
+          "test_last_target_ms": 1798686000000
         }
       ],
       "validation_samples": 120,
@@ -9313,8 +9313,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T22:45:04.201000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:03.445000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -9331,8 +9331,8 @@
           "quality": "unavailable",
           "reason": "stale",
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T21:42:51+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T02:54:24+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         },
         "dex": {
@@ -9340,8 +9340,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-30T22:45:04.154000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:34:59.484000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -9349,8 +9349,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T22:45:04.201000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:03.445000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -9358,17 +9358,17 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-30T22:45:09.189000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:05.367000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 4
         },
         "news": {
           "status": "available",
           "quality": "partial",
-          "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
+          "reason": "using_prior_valid_observation_within_source_TTL",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-30T22:45:49.755000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:11.392000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -9376,8 +9376,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-30T22:45:04.430000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:34:59.669000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -9385,8 +9385,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-30T22:44:46+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:33:47+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -9394,15 +9394,15 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-30T22:45:51.648000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:13.716000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         }
       },
       "policy": "Robust absolute-error loss; earlier model selection, later forward scoring; refit at every test point; availability masks; independent prospective approval still required",
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-30T22:00:00+00:00",
+        "reference_utc": "2026-12-31T03:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -9473,8 +9473,8 @@
             "total_features": 4,
             "source_quality": "measured",
             "source": "Solana finalized exact mint",
-            "observed_utc": "2026-12-30T16:56:46.896000+00:00",
-            "available_utc": "2026-12-30T16:57:07.779000+00:00"
+            "observed_utc": "2026-12-30T22:45:09.189000+00:00",
+            "available_utc": "2026-12-30T22:45:51.648000+00:00"
           },
           "news": {
             "status": "used",
@@ -9483,8 +9483,8 @@
             "total_features": 18,
             "source_quality": "partial",
             "source": "Exact-contract discovery and verified evidence registry",
-            "observed_utc": "2026-12-30T16:57:06.149000+00:00",
-            "available_utc": "2026-12-30T16:57:07.779000+00:00"
+            "observed_utc": "2026-12-30T22:45:49.755000+00:00",
+            "available_utc": "2026-12-30T22:45:51.648000+00:00"
           },
           "project": {
             "status": "missing",
@@ -9531,8 +9531,8 @@
         "candidates": {
           "no_change": {
             "samples": 40,
-            "mae": 0.03190125339425228,
-            "baseline_mae": 0.03190125339425228,
+            "mae": 0.0376459120360781,
+            "baseline_mae": 0.0376459120360781,
             "skill_vs_zero": 0.0,
             "direction_samples": 0,
             "direction_accuracy": null,
@@ -9540,198 +9540,78 @@
               null,
               null
             ],
-            "empirical_abs_log_error_p90": 0.05828675370989789,
+            "empirical_abs_log_error_p90": 0.05926959738391091,
             "eligible": false
           },
           "hist_absolute": {
             "samples": 40,
-            "mae": 0.031392925889229296,
-            "baseline_mae": 0.03190125339425228,
-            "skill_vs_zero": 0.015934405421028752,
+            "mae": 0.037055857148969015,
+            "baseline_mae": 0.0376459120360781,
+            "skill_vs_zero": 0.015673810387263454,
             "direction_samples": 40,
             "direction_accuracy": 0.6,
             "direction_wilson_95": [
               0.44595893660346186,
               0.7365167431570808
             ],
-            "empirical_abs_log_error_p90": 0.05582295260379526,
+            "empirical_abs_log_error_p90": 0.059665654585426595,
             "eligible": false
           },
           "forest_absolute": {
             "samples": 40,
-            "mae": 0.03262361091379308,
-            "baseline_mae": 0.03190125339425228,
-            "skill_vs_zero": -0.022643546653591695,
+            "mae": 0.03833941932643431,
+            "baseline_mae": 0.0376459120360781,
+            "skill_vs_zero": -0.018421848557994336,
             "direction_samples": 40,
             "direction_accuracy": 0.45,
             "direction_wilson_95": [
               0.3070530781090492,
               0.6017090820106794
             ],
-            "empirical_abs_log_error_p90": 0.056885637586040066,
+            "empirical_abs_log_error_p90": 0.06626006467404083,
             "eligible": false
           },
           "market_absolute": {
             "samples": 40,
-            "mae": 0.031176500821630915,
-            "baseline_mae": 0.03190125339425228,
-            "skill_vs_zero": 0.02271862373758471,
+            "mae": 0.03665276066318253,
+            "baseline_mae": 0.0376459120360781,
+            "skill_vs_zero": 0.026381386960257047,
             "direction_samples": 40,
-            "direction_accuracy": 0.6,
+            "direction_accuracy": 0.625,
             "direction_wilson_95": [
-              0.44595893660346186,
-              0.7365167431570808
+              0.47032439137301096,
+              0.7577702083276673
             ],
-            "empirical_abs_log_error_p90": 0.05824212154971173,
+            "empirical_abs_log_error_p90": 0.05887465243446014,
             "eligible": false
           },
           "technical_absolute": {
             "samples": 40,
-            "mae": 0.03218902975810717,
-            "baseline_mae": 0.03190125339425228,
-            "skill_vs_zero": -0.009020848187323516,
+            "mae": 0.037780857839377555,
+            "baseline_mae": 0.0376459120360781,
+            "skill_vs_zero": -0.003584607092800063,
             "direction_samples": 40,
-            "direction_accuracy": 0.45,
+            "direction_accuracy": 0.475,
             "direction_wilson_95": [
-              0.3070530781090492,
-              0.6017090820106794
+              0.329354701126789,
+              0.6250263789330753
             ],
-            "empirical_abs_log_error_p90": 0.05868565446862888,
+            "empirical_abs_log_error_p90": 0.05924368996629247,
             "eligible": false
           }
         },
         "selected_model": "market_absolute",
-        "selection_last_target_ms": 1797364800000,
-        "evaluation_first_feature_ms": 1797364800000,
+        "selection_last_target_ms": 1797426000000,
+        "evaluation_first_feature_ms": 1797426000000,
         "policy": "Candidate chosen before later scores are computed; no choice from later holdout"
       },
       "selected_feature_groups": [
         "regime",
         "market"
       ],
-      "baseline_mae": 0.034057093072929895,
+      "baseline_mae": 0.03271388406042187,
       "reason": "Later forward tests and independent prospective outcomes determine approval; no change is selected automatically when earlier candidates add error",
       "validation_trace": [
-        {
-          "model": "no_change",
-          "feature_ms": 1796806800000,
-          "target_ms": 1796810400000,
-          "actual_log_return": 0.0042776165429374,
-          "predicted_log_return": 0.0,
-          "phase": "selection"
-        },
-        {
-          "model": "hist_absolute",
-          "feature_ms": 1796806800000,
-          "target_ms": 1796810400000,
-          "actual_log_return": 0.0042776165429374,
-          "predicted_log_return": 0.00036455740792841213,
-          "phase": "selection"
-        },
-        {
-          "model": "forest_absolute",
-          "feature_ms": 1796806800000,
-          "target_ms": 1796810400000,
-          "actual_log_return": 0.0042776165429374,
-          "predicted_log_return": -0.0031812012431904077,
-          "phase": "selection"
-        },
-        {
-          "model": "market_absolute",
-          "feature_ms": 1796806800000,
-          "target_ms": 1796810400000,
-          "actual_log_return": 0.0042776165429374,
-          "predicted_log_return": 8.695326237295286e-06,
-          "phase": "selection"
-        },
-        {
-          "model": "technical_absolute",
-          "feature_ms": 1796806800000,
-          "target_ms": 1796810400000,
-          "actual_log_return": 0.0042776165429374,
-          "predicted_log_return": 0.0010826134108527484,
-          "phase": "selection"
-        },
-        {
-          "model": "no_change",
-          "feature_ms": 1796828400000,
-          "target_ms": 1796832000000,
-          "actual_log_return": -0.05209793369554537,
-          "predicted_log_return": 0.0,
-          "phase": "selection"
-        },
-        {
-          "model": "hist_absolute",
-          "feature_ms": 1796828400000,
-          "target_ms": 1796832000000,
-          "actual_log_return": -0.05209793369554537,
-          "predicted_log_return": 0.00034223805040934773,
-          "phase": "selection"
-        },
-        {
-          "model": "forest_absolute",
-          "feature_ms": 1796828400000,
-          "target_ms": 1796832000000,
-          "actual_log_return": -0.05209793369554537,
-          "predicted_log_return": -0.0029493090585154917,
-          "phase": "selection"
-        },
-        {
-          "model": "market_absolute",
-          "feature_ms": 1796828400000,
-          "target_ms": 1796832000000,
-          "actual_log_return": -0.05209793369554537,
-          "predicted_log_return": 0.0009000013570235753,
-          "phase": "selection"
-        },
-        {
-          "model": "technical_absolute",
-          "feature_ms": 1796828400000,
-          "target_ms": 1796832000000,
-          "actual_log_return": -0.05209793369554537,
-          "predicted_log_return": 0.0015350298053493812,
-          "phase": "selection"
-        },
-        {
-          "model": "no_change",
-          "feature_ms": 1796850000000,
-          "target_ms": 1796853600000,
-          "actual_log_return": 0.02992013240783366,
-          "predicted_log_return": 0.0,
-          "phase": "selection"
-        },
-        {
-          "model": "hist_absolute",
-          "feature_ms": 1796850000000,
-          "target_ms": 1796853600000,
-          "actual_log_return": 0.02992013240783366,
-          "predicted_log_return": 0.0013128980595216492,
-          "phase": "selection"
-        },
-        {
-          "model": "forest_absolute",
-          "feature_ms": 1796850000000,
-          "target_ms": 1796853600000,
-          "actual_log_return": 0.02992013240783366,
-          "predicted_log_return": -0.006022543203317594,
-          "phase": "selection"
-        },
-        {
-          "model": "market_absolute",
-          "feature_ms": 1796850000000,
-          "target_ms": 1796853600000,
-          "actual_log_return": 0.02992013240783366,
-          "predicted_log_return": -0.0005150604610215585,
-          "phase": "selection"
-        },
-        {
-          "model": "technical_absolute",
-          "feature_ms": 1796850000000,
-          "target_ms": 1796853600000,
-          "actual_log_return": 0.02992013240783366,
-          "predicted_log_return": -0.0006976372322286408,
-          "phase": "selection"
-        },
         {
           "model": "no_change",
           "feature_ms": 1796882400000,
@@ -11218,7 +11098,7 @@
           "target_ms": 1797368400000,
           "actual_log_return": 0.006040830166345012,
           "predicted_log_return": 0.0,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "hist_absolute",
@@ -11226,7 +11106,7 @@
           "target_ms": 1797368400000,
           "actual_log_return": 0.006040830166345012,
           "predicted_log_return": -0.0018999236366333625,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "forest_absolute",
@@ -11234,7 +11114,7 @@
           "target_ms": 1797368400000,
           "actual_log_return": 0.006040830166345012,
           "predicted_log_return": -0.0030489873285158703,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "market_absolute",
@@ -11242,7 +11122,7 @@
           "target_ms": 1797368400000,
           "actual_log_return": 0.006040830166345012,
           "predicted_log_return": -0.00013535320276001424,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "technical_absolute",
@@ -11250,7 +11130,7 @@
           "target_ms": 1797368400000,
           "actual_log_return": 0.006040830166345012,
           "predicted_log_return": 0.0008538307897415025,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "no_change",
@@ -11258,7 +11138,7 @@
           "target_ms": 1797408000000,
           "actual_log_return": -0.2856279052798736,
           "predicted_log_return": 0.0,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "hist_absolute",
@@ -11266,7 +11146,7 @@
           "target_ms": 1797408000000,
           "actual_log_return": -0.2856279052798736,
           "predicted_log_return": -0.0024909532281535353,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "forest_absolute",
@@ -11274,7 +11154,7 @@
           "target_ms": 1797408000000,
           "actual_log_return": -0.2856279052798736,
           "predicted_log_return": 0.013612832030497568,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "market_absolute",
@@ -11282,7 +11162,7 @@
           "target_ms": 1797408000000,
           "actual_log_return": -0.2856279052798736,
           "predicted_log_return": -0.005730588663726175,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "technical_absolute",
@@ -11290,7 +11170,7 @@
           "target_ms": 1797408000000,
           "actual_log_return": -0.2856279052798736,
           "predicted_log_return": 0.0006154460422968721,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "no_change",
@@ -11298,7 +11178,7 @@
           "target_ms": 1797426000000,
           "actual_log_return": 0.024413292873130377,
           "predicted_log_return": 0.0,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "hist_absolute",
@@ -11306,7 +11186,7 @@
           "target_ms": 1797426000000,
           "actual_log_return": 0.024413292873130377,
           "predicted_log_return": 0.004013283108964485,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "forest_absolute",
@@ -11314,7 +11194,7 @@
           "target_ms": 1797426000000,
           "actual_log_return": 0.024413292873130377,
           "predicted_log_return": 0.011561393138404454,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "market_absolute",
@@ -11322,7 +11202,7 @@
           "target_ms": 1797426000000,
           "actual_log_return": 0.024413292873130377,
           "predicted_log_return": 0.003734350058193953,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "technical_absolute",
@@ -11330,7 +11210,7 @@
           "target_ms": 1797426000000,
           "actual_log_return": 0.024413292873130377,
           "predicted_log_return": 0.0047247840480473275,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "no_change",
@@ -16011,6 +15891,126 @@
           "actual_log_return": -0.005469160343632868,
           "predicted_log_return": 0.0034684402425671198,
           "phase": "evaluation"
+        },
+        {
+          "model": "no_change",
+          "feature_ms": 1798675200000,
+          "target_ms": 1798678800000,
+          "actual_log_return": 0.015417532289850547,
+          "predicted_log_return": 0.0,
+          "phase": "evaluation"
+        },
+        {
+          "model": "hist_absolute",
+          "feature_ms": 1798675200000,
+          "target_ms": 1798678800000,
+          "actual_log_return": 0.015417532289850547,
+          "predicted_log_return": -0.0055338155547310875,
+          "phase": "evaluation"
+        },
+        {
+          "model": "forest_absolute",
+          "feature_ms": 1798675200000,
+          "target_ms": 1798678800000,
+          "actual_log_return": 0.015417532289850547,
+          "predicted_log_return": -0.0012757351980440096,
+          "phase": "evaluation"
+        },
+        {
+          "model": "market_absolute",
+          "feature_ms": 1798675200000,
+          "target_ms": 1798678800000,
+          "actual_log_return": 0.015417532289850547,
+          "predicted_log_return": 0.0006033922636880672,
+          "phase": "evaluation"
+        },
+        {
+          "model": "technical_absolute",
+          "feature_ms": 1798675200000,
+          "target_ms": 1798678800000,
+          "actual_log_return": 0.015417532289850547,
+          "predicted_log_return": -0.0002433350250096982,
+          "phase": "evaluation"
+        },
+        {
+          "model": "no_change",
+          "feature_ms": 1798678800000,
+          "target_ms": 1798682400000,
+          "actual_log_return": 0.02980236054936185,
+          "predicted_log_return": 0.0,
+          "phase": "evaluation"
+        },
+        {
+          "model": "hist_absolute",
+          "feature_ms": 1798678800000,
+          "target_ms": 1798682400000,
+          "actual_log_return": 0.02980236054936185,
+          "predicted_log_return": 0.0013163827019382728,
+          "phase": "evaluation"
+        },
+        {
+          "model": "forest_absolute",
+          "feature_ms": 1798678800000,
+          "target_ms": 1798682400000,
+          "actual_log_return": 0.02980236054936185,
+          "predicted_log_return": -0.004779978099497554,
+          "phase": "evaluation"
+        },
+        {
+          "model": "market_absolute",
+          "feature_ms": 1798678800000,
+          "target_ms": 1798682400000,
+          "actual_log_return": 0.02980236054936185,
+          "predicted_log_return": -0.0002213908543667183,
+          "phase": "evaluation"
+        },
+        {
+          "model": "technical_absolute",
+          "feature_ms": 1798678800000,
+          "target_ms": 1798682400000,
+          "actual_log_return": 0.02980236054936185,
+          "predicted_log_return": -0.0013671818696673415,
+          "phase": "evaluation"
+        },
+        {
+          "model": "no_change",
+          "feature_ms": 1798682400000,
+          "target_ms": 1798686000000,
+          "actual_log_return": -0.10967705397917266,
+          "predicted_log_return": 0.0,
+          "phase": "evaluation"
+        },
+        {
+          "model": "hist_absolute",
+          "feature_ms": 1798682400000,
+          "target_ms": 1798686000000,
+          "actual_log_return": -0.10967705397917266,
+          "predicted_log_return": -0.005606484749734402,
+          "phase": "evaluation"
+        },
+        {
+          "model": "forest_absolute",
+          "feature_ms": 1798682400000,
+          "target_ms": 1798686000000,
+          "actual_log_return": -0.10967705397917266,
+          "predicted_log_return": -0.00978748732619359,
+          "phase": "evaluation"
+        },
+        {
+          "model": "market_absolute",
+          "feature_ms": 1798682400000,
+          "target_ms": 1798686000000,
+          "actual_log_return": -0.10967705397917266,
+          "predicted_log_return": -0.007555686048675495,
+          "phase": "evaluation"
+        },
+        {
+          "model": "technical_absolute",
+          "feature_ms": 1798682400000,
+          "target_ms": 1798686000000,
+          "actual_log_return": -0.10967705397917266,
+          "predicted_log_return": -0.008499808147299398,
+          "phase": "evaluation"
         }
       ],
       "feature_coverage": {
@@ -16036,7 +16036,7 @@
         },
         "dex": {
           "evaluation_points": 120,
-          "points_with_data": 18
+          "points_with_data": 17
         },
         "pool_liquidity": {
           "evaluation_points": 120,
@@ -16044,11 +16044,11 @@
         },
         "onchain": {
           "evaluation_points": 120,
-          "points_with_data": 103
+          "points_with_data": 105
         },
         "news": {
           "evaluation_points": 120,
-          "points_with_data": 102
+          "points_with_data": 104
         },
         "project": {
           "evaluation_points": 120,
@@ -16056,7 +16056,7 @@
         },
         "macro": {
           "evaluation_points": 120,
-          "points_with_data": 17
+          "points_with_data": 16
         },
         "derivatives": {
           "evaluation_points": 120,
@@ -16067,16 +16067,16 @@
           "points_with_data": 120
         }
       },
-      "asof_candle_close_ms": 1798668000000,
+      "asof_candle_close_ms": 1798686000000,
       "model_group_importance": {
         "status": "not_available_for_selected_estimator",
         "policy": "No invented fixed weights or causal explanation"
       },
       "reused_unchanged_training_inputs": false,
-      "last_reassessment_at_utc": "2026-12-30T22:45:51.648292+00:00",
+      "last_reassessment_at_utc": "2026-12-31T03:35:13.716960+00:00",
       "learning_update": {
-        "previous_at_utc": "2026-12-30T16:57:07.779607+00:00",
-        "new_matured_labels": 2,
+        "previous_at_utc": "2026-12-30T22:45:51.648292+00:00",
+        "new_matured_labels": 3,
         "previous_selected_model": "market_absolute",
         "selected_model": "market_absolute",
         "method": "Refit on matured labels with point-in-time multi-source features, robust absolute-error loss and earlier selection/later evaluation. Feature masks preserve missingness; prospective outcomes decide approval."
@@ -16089,7 +16089,7 @@
         "horizon": "1h",
         "model_version": "context_walk_forward_v3_835d1cfaa034_market_absolute_1h",
         "selected_model": "market_absolute",
-        "decided_at_utc": "2026-12-30T22:45:51.648292+00:00",
+        "decided_at_utc": "2026-12-31T03:35:13.716960+00:00",
         "reason_codes": [
           "forward_error_not_better_than_baseline",
           "forward_direction_uncertain",
@@ -16097,9 +16097,9 @@
         ],
         "forward_validation": {
           "samples": 120,
-          "mae": 0.03366239704471834,
-          "baseline_mae": 0.034057093072929895,
-          "skill_vs_zero": 0.011589245957262295,
+          "mae": 0.03233078718272,
+          "baseline_mae": 0.03271388406042187,
+          "skill_vs_zero": 0.01171052868544431,
           "direction_samples": 120,
           "direction_accuracy": 0.5166666666666667,
           "direction_wilson_95": [
@@ -16133,7 +16133,7 @@
       }
     },
     "4h": {
-      "at_utc": "2026-12-30T22:45:51.648292+00:00",
+      "at_utc": "2026-12-31T03:35:13.716960+00:00",
       "horizon": "4h",
       "engine": "context_walk_forward_v3",
       "feature_schema": "asof_multi_source_v1",
@@ -16144,24 +16144,24 @@
         "scikit-learn": "1.9.1",
         "scipy": "1.17.1"
       },
-      "samples": 1036,
-      "skipped_gap_windows": 268,
+      "samples": 1039,
+      "skipped_gap_windows": 269,
       "data_quality": "gaps_present",
       "status": "no_validated_champion",
       "selected_model": "no_change",
       "champion": null,
       "forecast": {
-        "created_at_utc": "2026-12-30T22:45:51.648292+00:00",
-        "reference_at_utc": "2026-12-30T22:00:00+00:00",
-        "due_at_utc": "2026-12-31T02:00:00+00:00",
+        "created_at_utc": "2026-12-31T03:35:13.716960+00:00",
+        "reference_at_utc": "2026-12-31T03:00:00+00:00",
+        "due_at_utc": "2026-12-31T07:00:00+00:00",
         "horizon": "4h",
-        "source_candle": "1798664400000",
-        "reference_price": 3.609185091070145e-05,
+        "source_candle": "1798682400000",
+        "reference_price": 3.3924555450939986e-05,
         "predicted_log_return": 0.0,
-        "predicted_price": 3.609185091070145e-05,
+        "predicted_price": 3.3924555450939986e-05,
         "empirical_error_range": [
-          3.1691673605679386e-05,
-          4.1102963458732e-05
+          2.9788606331912453e-05,
+          3.863475349335065e-05
         ],
         "range_label": "Empirical later-test error band, not calibrated coverage",
         "model_version": "context_walk_forward_v3_835d1cfaa034_no_change_4h",
@@ -16169,7 +16169,7 @@
         "approval_passed": false,
         "validation_samples": 120,
         "feature_signature": "835d1cfaa034",
-        "input_reference_utc": "2026-12-30T22:00:00+00:00",
+        "input_reference_utc": "2026-12-31T03:00:00+00:00",
         "market_id": "pumpswap:Bgf45Fjqeobgd5viMX8P8AfhiydRewEFKPd7nmcFNQRb",
         "price_currency": "USD",
         "price_source": "GeckoTerminal PumpSwap USD candle"
@@ -16177,8 +16177,8 @@
       "challengers": {
         "no_change": {
           "samples": 120,
-          "mae": 0.058143229292576835,
-          "baseline_mae": 0.058143229292576835,
+          "mae": 0.05823794880761371,
+          "baseline_mae": 0.05823794880761371,
           "skill_vs_zero": 0.0,
           "direction_samples": 0,
           "direction_accuracy": null,
@@ -16191,23 +16191,23 @@
         },
         "hist_absolute": {
           "samples": 120,
-          "mae": 0.05900511089645287,
-          "baseline_mae": 0.058143229292576835,
-          "skill_vs_zero": -0.014823421649648116,
+          "mae": 0.05916496642170439,
+          "baseline_mae": 0.05823794880761371,
+          "skill_vs_zero": -0.015917758662020276,
           "direction_samples": 120,
-          "direction_accuracy": 0.4666666666666667,
+          "direction_accuracy": 0.4583333333333333,
           "direction_wilson_95": [
-            0.37982917045799003,
-            0.555572107303257
+            0.3718612878252585,
+            0.5473903093763002
           ],
           "empirical_abs_log_error_p90": 0.13942180212689892,
           "eligible": false
         },
         "forest_absolute": {
           "samples": 120,
-          "mae": 0.05856887691649488,
-          "baseline_mae": 0.058143229292576835,
-          "skill_vs_zero": -0.007320673947712519,
+          "mae": 0.05867425791447994,
+          "baseline_mae": 0.05823794880761371,
+          "skill_vs_zero": -0.007491835062865215,
           "direction_samples": 120,
           "direction_accuracy": 0.5583333333333333,
           "direction_wilson_95": [
@@ -16219,9 +16219,9 @@
         },
         "market_absolute": {
           "samples": 120,
-          "mae": 0.05839459051847194,
-          "baseline_mae": 0.058143229292576835,
-          "skill_vs_zero": -0.004323138376615798,
+          "mae": 0.05850348384272209,
+          "baseline_mae": 0.05823794880761371,
+          "skill_vs_zero": -0.004559484675285441,
           "direction_samples": 120,
           "direction_accuracy": 0.5333333333333333,
           "direction_wilson_95": [
@@ -16233,9 +16233,9 @@
         },
         "technical_absolute": {
           "samples": 120,
-          "mae": 0.05864734327679442,
-          "baseline_mae": 0.058143229292576835,
-          "skill_vs_zero": -0.008670209590198041,
+          "mae": 0.05879939663457822,
+          "baseline_mae": 0.05823794880761371,
+          "skill_vs_zero": -0.009640583819653825,
           "direction_samples": 120,
           "direction_accuracy": 0.49166666666666664,
           "direction_wilson_95": [
@@ -16247,13 +16247,6 @@
         }
       },
       "folds": [
-        {
-          "train_samples": 694,
-          "test_samples": 1,
-          "train_last_target_ms": 1795240800000,
-          "test_first_feature_ms": 1795244400000,
-          "test_last_target_ms": 1795258800000
-        },
         {
           "train_samples": 695,
           "test_samples": 1,
@@ -17366,6 +17359,13 @@
           "train_last_target_ms": 1798653600000,
           "test_first_feature_ms": 1798653600000,
           "test_last_target_ms": 1798668000000
+        },
+        {
+          "train_samples": 1036,
+          "test_samples": 1,
+          "train_last_target_ms": 1798668000000,
+          "test_first_feature_ms": 1798668000000,
+          "test_last_target_ms": 1798682400000
         }
       ],
       "validation_samples": 120,
@@ -17380,8 +17380,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T22:45:04.201000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:03.445000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -17398,8 +17398,8 @@
           "quality": "unavailable",
           "reason": "stale",
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T21:42:51+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T02:54:24+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         },
         "dex": {
@@ -17407,8 +17407,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-30T22:45:04.154000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:34:59.484000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -17416,8 +17416,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T22:45:04.201000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:03.445000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -17425,17 +17425,17 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-30T22:45:09.189000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:05.367000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 4
         },
         "news": {
           "status": "available",
           "quality": "partial",
-          "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
+          "reason": "using_prior_valid_observation_within_source_TTL",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-30T22:45:49.755000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:11.392000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -17443,8 +17443,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-30T22:45:04.430000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:34:59.669000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -17452,8 +17452,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-30T22:44:46+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:33:47+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -17461,15 +17461,15 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-30T22:45:51.648000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:13.716000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         }
       },
       "policy": "Robust absolute-error loss; earlier model selection, later forward scoring; refit at every test point; availability masks; independent prospective approval still required",
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-30T22:00:00+00:00",
+        "reference_utc": "2026-12-31T03:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -17540,8 +17540,8 @@
             "total_features": 4,
             "source_quality": "measured",
             "source": "Solana finalized exact mint",
-            "observed_utc": "2026-12-30T16:56:46.896000+00:00",
-            "available_utc": "2026-12-30T16:57:07.779000+00:00"
+            "observed_utc": "2026-12-30T22:45:09.189000+00:00",
+            "available_utc": "2026-12-30T22:45:51.648000+00:00"
           },
           "news": {
             "status": "used",
@@ -17550,8 +17550,8 @@
             "total_features": 18,
             "source_quality": "partial",
             "source": "Exact-contract discovery and verified evidence registry",
-            "observed_utc": "2026-12-30T16:57:06.149000+00:00",
-            "available_utc": "2026-12-30T16:57:07.779000+00:00"
+            "observed_utc": "2026-12-30T22:45:49.755000+00:00",
+            "available_utc": "2026-12-30T22:45:51.648000+00:00"
           },
           "project": {
             "status": "missing",
@@ -17598,8 +17598,8 @@
         "candidates": {
           "no_change": {
             "samples": 40,
-            "mae": 0.045358738223856464,
-            "baseline_mae": 0.045358738223856464,
+            "mae": 0.045584284368835326,
+            "baseline_mae": 0.045584284368835326,
             "skill_vs_zero": 0.0,
             "direction_samples": 0,
             "direction_accuracy": null,
@@ -17612,9 +17612,9 @@
           },
           "hist_absolute": {
             "samples": 40,
-            "mae": 0.04570378407385586,
-            "baseline_mae": 0.045358738223856464,
-            "skill_vs_zero": -0.00760704251287847,
+            "mae": 0.04604149883685184,
+            "baseline_mae": 0.045584284368835326,
+            "skill_vs_zero": -0.010030089851078117,
             "direction_samples": 40,
             "direction_accuracy": 0.525,
             "direction_wilson_95": [
@@ -17626,9 +17626,9 @@
           },
           "forest_absolute": {
             "samples": 40,
-            "mae": 0.047071915393906975,
-            "baseline_mae": 0.045358738223856464,
-            "skill_vs_zero": -0.0377695067617525,
+            "mae": 0.047860574578825574,
+            "baseline_mae": 0.045584284368835326,
+            "skill_vs_zero": -0.04993585490060881,
             "direction_samples": 40,
             "direction_accuracy": 0.475,
             "direction_wilson_95": [
@@ -17640,9 +17640,9 @@
           },
           "market_absolute": {
             "samples": 40,
-            "mae": 0.04729058483191343,
-            "baseline_mae": 0.045358738223856464,
-            "skill_vs_zero": -0.04259039567024181,
+            "mae": 0.04754048051990615,
+            "baseline_mae": 0.045584284368835326,
+            "skill_vs_zero": -0.04291382826683621,
             "direction_samples": 40,
             "direction_accuracy": 0.5,
             "direction_wilson_95": [
@@ -17654,68 +17654,28 @@
           },
           "technical_absolute": {
             "samples": 40,
-            "mae": 0.046832811831093404,
-            "baseline_mae": 0.045358738223856464,
-            "skill_vs_zero": -0.032498117561428286,
+            "mae": 0.04760622199360183,
+            "baseline_mae": 0.045584284368835326,
+            "skill_vs_zero": -0.04435602429132013,
             "direction_samples": 40,
-            "direction_accuracy": 0.475,
+            "direction_accuracy": 0.45,
             "direction_wilson_95": [
-              0.329354701126789,
-              0.6250263789330753
+              0.3070530781090492,
+              0.6017090820106794
             ],
             "empirical_abs_log_error_p90": 0.0738566370743681,
             "eligible": false
           }
         },
         "selected_model": "no_change",
-        "selection_last_target_ms": 1795914000000,
-        "evaluation_first_feature_ms": 1795914000000,
+        "selection_last_target_ms": 1795928400000,
+        "evaluation_first_feature_ms": 1795935600000,
         "policy": "Candidate chosen before later scores are computed; no choice from later holdout"
       },
       "selected_feature_groups": [],
-      "baseline_mae": 0.058143229292576835,
+      "baseline_mae": 0.05823794880761371,
       "reason": "Later forward tests and independent prospective outcomes determine approval; no change is selected automatically when earlier candidates add error",
       "validation_trace": [
-        {
-          "model": "no_change",
-          "feature_ms": 1795244400000,
-          "target_ms": 1795258800000,
-          "actual_log_return": -0.027360864821863527,
-          "predicted_log_return": 0.0,
-          "phase": "selection"
-        },
-        {
-          "model": "hist_absolute",
-          "feature_ms": 1795244400000,
-          "target_ms": 1795258800000,
-          "actual_log_return": -0.027360864821863527,
-          "predicted_log_return": -0.010595466322434816,
-          "phase": "selection"
-        },
-        {
-          "model": "forest_absolute",
-          "feature_ms": 1795244400000,
-          "target_ms": 1795258800000,
-          "actual_log_return": -0.027360864821863527,
-          "predicted_log_return": -0.028098817900932934,
-          "phase": "selection"
-        },
-        {
-          "model": "market_absolute",
-          "feature_ms": 1795244400000,
-          "target_ms": 1795258800000,
-          "actual_log_return": -0.027360864821863527,
-          "predicted_log_return": -0.006434910092981255,
-          "phase": "selection"
-        },
-        {
-          "model": "technical_absolute",
-          "feature_ms": 1795244400000,
-          "target_ms": 1795258800000,
-          "actual_log_return": -0.027360864821863527,
-          "predicted_log_return": -0.02008072209451325,
-          "phase": "selection"
-        },
         {
           "model": "no_change",
           "feature_ms": 1795258800000,
@@ -19282,7 +19242,7 @@
           "target_ms": 1795928400000,
           "actual_log_return": -0.036382710621017736,
           "predicted_log_return": 0.0,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "hist_absolute",
@@ -19290,7 +19250,7 @@
           "target_ms": 1795928400000,
           "actual_log_return": -0.036382710621017736,
           "predicted_log_return": -0.006108721601750016,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "forest_absolute",
@@ -19298,7 +19258,7 @@
           "target_ms": 1795928400000,
           "actual_log_return": -0.036382710621017736,
           "predicted_log_return": -0.004098390145204695,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "market_absolute",
@@ -19306,7 +19266,7 @@
           "target_ms": 1795928400000,
           "actual_log_return": -0.036382710621017736,
           "predicted_log_return": -0.00546092837242666,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "technical_absolute",
@@ -19314,7 +19274,7 @@
           "target_ms": 1795928400000,
           "actual_log_return": -0.036382710621017736,
           "predicted_log_return": 0.0018338386066695583,
-          "phase": "evaluation"
+          "phase": "selection"
         },
         {
           "model": "no_change",
@@ -24075,6 +24035,46 @@
           "actual_log_return": -0.026023930048721004,
           "predicted_log_return": -0.006529071906762592,
           "phase": "evaluation"
+        },
+        {
+          "model": "no_change",
+          "feature_ms": 1798668000000,
+          "target_ms": 1798682400000,
+          "actual_log_return": 0.04774905242544238,
+          "predicted_log_return": 0.0,
+          "phase": "evaluation"
+        },
+        {
+          "model": "hist_absolute",
+          "feature_ms": 1798668000000,
+          "target_ms": 1798682400000,
+          "actual_log_return": 0.04774905242544238,
+          "predicted_log_return": -0.0017075996240084872,
+          "phase": "evaluation"
+        },
+        {
+          "model": "forest_absolute",
+          "feature_ms": 1798668000000,
+          "target_ms": 1798682400000,
+          "actual_log_return": 0.04774905242544238,
+          "predicted_log_return": 0.0028190121914215046,
+          "phase": "evaluation"
+        },
+        {
+          "model": "market_absolute",
+          "feature_ms": 1798668000000,
+          "target_ms": 1798682400000,
+          "actual_log_return": 0.04774905242544238,
+          "predicted_log_return": 0.003760071266833585,
+          "phase": "evaluation"
+        },
+        {
+          "model": "technical_absolute",
+          "feature_ms": 1798668000000,
+          "target_ms": 1798682400000,
+          "actual_log_return": 0.04774905242544238,
+          "predicted_log_return": -0.008713899736300821,
+          "phase": "evaluation"
         }
       ],
       "feature_coverage": {
@@ -24108,11 +24108,11 @@
         },
         "onchain": {
           "evaluation_points": 120,
-          "points_with_data": 70
+          "points_with_data": 71
         },
         "news": {
           "evaluation_points": 120,
-          "points_with_data": 69
+          "points_with_data": 70
         },
         "project": {
           "evaluation_points": 120,
@@ -24128,18 +24128,18 @@
         },
         "feedback": {
           "evaluation_points": 120,
-          "points_with_data": 95
+          "points_with_data": 96
         }
       },
-      "asof_candle_close_ms": 1798668000000,
+      "asof_candle_close_ms": 1798686000000,
       "model_group_importance": {
         "status": "not_available_for_selected_estimator",
         "policy": "No invented fixed weights or causal explanation"
       },
       "reused_unchanged_training_inputs": false,
-      "last_reassessment_at_utc": "2026-12-30T22:45:51.648292+00:00",
+      "last_reassessment_at_utc": "2026-12-31T03:35:13.716960+00:00",
       "learning_update": {
-        "previous_at_utc": "2026-12-30T16:57:07.779607+00:00",
+        "previous_at_utc": "2026-12-30T22:45:51.648292+00:00",
         "new_matured_labels": 3,
         "previous_selected_model": "no_change",
         "selected_model": "no_change",
@@ -24153,7 +24153,7 @@
         "horizon": "4h",
         "model_version": "context_walk_forward_v3_835d1cfaa034_no_change_4h",
         "selected_model": "no_change",
-        "decided_at_utc": "2026-12-30T22:45:51.648292+00:00",
+        "decided_at_utc": "2026-12-31T03:35:13.716960+00:00",
         "reason_codes": [
           "forward_error_not_better_than_baseline",
           "forward_direction_uncertain",
@@ -24161,8 +24161,8 @@
         ],
         "forward_validation": {
           "samples": 120,
-          "mae": 0.058143229292576835,
-          "baseline_mae": 0.058143229292576835,
+          "mae": 0.05823794880761371,
+          "baseline_mae": 0.05823794880761371,
           "skill_vs_zero": 0.0,
           "direction_samples": 0,
           "direction_accuracy": null,
@@ -24197,7 +24197,7 @@
       }
     },
     "24h": {
-      "at_utc": "2026-12-30T22:45:51.648292+00:00",
+      "at_utc": "2026-12-31T03:35:13.716960+00:00",
       "horizon": "24h",
       "engine": "context_walk_forward_v3",
       "feature_schema": "asof_multi_source_v1",
@@ -24209,23 +24209,23 @@
         "scipy": "1.17.1"
       },
       "samples": 996,
-      "skipped_gap_windows": 308,
+      "skipped_gap_windows": 312,
       "data_quality": "gaps_present",
       "status": "no_validated_champion",
       "selected_model": "technical_absolute",
       "champion": null,
       "forecast": {
-        "created_at_utc": "2026-12-30T22:45:51.648292+00:00",
-        "reference_at_utc": "2026-12-30T22:00:00+00:00",
-        "due_at_utc": "2026-12-31T22:00:00+00:00",
+        "created_at_utc": "2026-12-31T03:35:13.716960+00:00",
+        "reference_at_utc": "2026-12-31T03:00:00+00:00",
+        "due_at_utc": "2027-01-01T03:00:00+00:00",
         "horizon": "24h",
-        "source_candle": "1798664400000",
-        "reference_price": 3.609185091070145e-05,
-        "predicted_log_return": 0.03225182463382673,
-        "predicted_price": 3.727485340866706e-05,
+        "source_candle": "1798682400000",
+        "reference_price": 3.3924555450939986e-05,
+        "predicted_log_return": 0.006491569911319216,
+        "predicted_price": 3.4145495422118923e-05,
         "empirical_error_range": [
-          2.869876034588068e-05,
-          4.8413753064321804e-05
+          2.628939621216338e-05,
+          4.434924439544593e-05
         ],
         "range_label": "Empirical later-test error band, not calibrated coverage",
         "model_version": "context_walk_forward_v3_835d1cfaa034_technical_absolute_24h",
@@ -24233,7 +24233,7 @@
         "approval_passed": false,
         "validation_samples": 44,
         "feature_signature": "835d1cfaa034",
-        "input_reference_utc": "2026-12-30T22:00:00+00:00",
+        "input_reference_utc": "2026-12-31T03:00:00+00:00",
         "market_id": "pumpswap:Bgf45Fjqeobgd5viMX8P8AfhiydRewEFKPd7nmcFNQRb",
         "price_currency": "USD",
         "price_source": "GeckoTerminal PumpSwap USD candle"
@@ -24779,8 +24779,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T22:45:04.201000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:03.445000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -24797,8 +24797,8 @@
           "quality": "unavailable",
           "reason": "stale",
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T21:42:51+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T02:54:24+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         },
         "dex": {
@@ -24806,8 +24806,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-30T22:45:04.154000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:34:59.484000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -24815,8 +24815,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T22:45:04.201000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:03.445000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -24824,17 +24824,17 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-30T22:45:09.189000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:05.367000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 4
         },
         "news": {
           "status": "available",
           "quality": "partial",
-          "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
+          "reason": "using_prior_valid_observation_within_source_TTL",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-30T22:45:49.755000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:11.392000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -24842,8 +24842,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-30T22:45:04.430000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:34:59.669000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -24851,8 +24851,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-30T22:44:46+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:33:47+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -24860,15 +24860,15 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-30T22:45:51.648000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:13.716000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         }
       },
       "policy": "Robust absolute-error loss; earlier model selection, later forward scoring; refit at every test point; availability masks; independent prospective approval still required",
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-30T22:00:00+00:00",
+        "reference_utc": "2026-12-31T03:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -24939,8 +24939,8 @@
             "total_features": 4,
             "source_quality": "measured",
             "source": "Solana finalized exact mint",
-            "observed_utc": "2026-12-30T16:56:46.896000+00:00",
-            "available_utc": "2026-12-30T16:57:07.779000+00:00"
+            "observed_utc": "2026-12-30T22:45:09.189000+00:00",
+            "available_utc": "2026-12-30T22:45:51.648000+00:00"
           },
           "news": {
             "status": "used",
@@ -24949,8 +24949,8 @@
             "total_features": 18,
             "source_quality": "partial",
             "source": "Exact-contract discovery and verified evidence registry",
-            "observed_utc": "2026-12-30T16:57:06.149000+00:00",
-            "available_utc": "2026-12-30T16:57:07.779000+00:00"
+            "observed_utc": "2026-12-30T22:45:49.755000+00:00",
+            "available_utc": "2026-12-30T22:45:51.648000+00:00"
           },
           "project": {
             "status": "missing",
@@ -27732,16 +27732,16 @@
           "points_with_data": 24
         }
       },
-      "asof_candle_close_ms": 1798668000000,
+      "asof_candle_close_ms": 1798686000000,
       "model_group_importance": {
         "status": "not_available_for_selected_estimator",
         "policy": "No invented fixed weights or causal explanation"
       },
       "reused_unchanged_training_inputs": false,
-      "last_reassessment_at_utc": "2026-12-30T22:45:51.648292+00:00",
+      "last_reassessment_at_utc": "2026-12-31T03:35:13.716960+00:00",
       "learning_update": {
-        "previous_at_utc": "2026-12-30T16:57:07.779607+00:00",
-        "new_matured_labels": 3,
+        "previous_at_utc": "2026-12-30T22:45:51.648292+00:00",
+        "new_matured_labels": 0,
         "previous_selected_model": "technical_absolute",
         "selected_model": "technical_absolute",
         "method": "Refit on matured labels with point-in-time multi-source features, robust absolute-error loss and earlier selection/later evaluation. Feature masks preserve missingness; prospective outcomes decide approval."
@@ -27754,7 +27754,7 @@
         "horizon": "24h",
         "model_version": "context_walk_forward_v3_835d1cfaa034_technical_absolute_24h",
         "selected_model": "technical_absolute",
-        "decided_at_utc": "2026-12-30T22:45:51.648292+00:00",
+        "decided_at_utc": "2026-12-31T03:35:13.716960+00:00",
         "reason_codes": [
           "insufficient_forward_validation",
           "forward_error_not_better_than_baseline",
@@ -27799,7 +27799,7 @@
       }
     },
     "7d": {
-      "at_utc": "2026-12-30T22:45:51.648292+00:00",
+      "at_utc": "2026-12-31T03:35:13.716960+00:00",
       "horizon": "7d",
       "engine": "context_walk_forward_v3",
       "feature_schema": "asof_multi_source_v1",
@@ -27810,24 +27810,24 @@
         "scikit-learn": "1.9.1",
         "scipy": "1.17.1"
       },
-      "samples": 918,
+      "samples": 922,
       "skipped_gap_windows": 386,
       "data_quality": "gaps_present",
       "status": "no_validated_champion",
       "selected_model": "hist_absolute",
       "champion": null,
       "forecast": {
-        "created_at_utc": "2026-12-30T22:45:51.648292+00:00",
-        "reference_at_utc": "2026-12-30T22:00:00+00:00",
-        "due_at_utc": "2027-01-06T22:00:00+00:00",
+        "created_at_utc": "2026-12-31T03:35:13.716960+00:00",
+        "reference_at_utc": "2026-12-31T03:00:00+00:00",
+        "due_at_utc": "2027-01-07T03:00:00+00:00",
         "horizon": "7d",
-        "source_candle": "1798664400000",
-        "reference_price": 3.609185091070145e-05,
-        "predicted_log_return": 0.23905988935787964,
-        "predicted_price": 4.583862116555847e-05,
+        "source_candle": "1798682400000",
+        "reference_price": 3.3924555450939986e-05,
+        "predicted_log_return": 0.26739027138162924,
+        "predicted_price": 4.432413660964451e-05,
         "empirical_error_range": [
-          2.171517206205832e-05,
-          9.676088148667517e-05
+          2.2279700697789617e-05,
+          8.818022795007029e-05
         ],
         "range_label": "Empirical later-test error band, not calibrated coverage",
         "model_version": "context_walk_forward_v3_835d1cfaa034_hist_absolute_7d",
@@ -27835,7 +27835,7 @@
         "approval_passed": false,
         "validation_samples": 6,
         "feature_signature": "835d1cfaa034",
-        "input_reference_utc": "2026-12-30T22:00:00+00:00",
+        "input_reference_utc": "2026-12-31T03:00:00+00:00",
         "market_id": "pumpswap:Bgf45Fjqeobgd5viMX8P8AfhiydRewEFKPd7nmcFNQRb",
         "price_currency": "USD",
         "price_source": "GeckoTerminal PumpSwap USD candle"
@@ -27843,8 +27843,8 @@
       "challengers": {
         "no_change": {
           "samples": 6,
-          "mae": 0.27720330774624174,
-          "baseline_mae": 0.27720330774624174,
+          "mae": 0.25609975382359496,
+          "baseline_mae": 0.25609975382359496,
           "skill_vs_zero": 0.0,
           "direction_samples": 0,
           "direction_accuracy": null,
@@ -27852,28 +27852,28 @@
             null,
             null
           ],
-          "empirical_abs_log_error_p90": 0.4306635028411322,
+          "empirical_abs_log_error_p90": 0.4054380328837611,
           "eligible": false
         },
         "hist_absolute": {
           "samples": 6,
-          "mae": 0.5571210559544234,
-          "baseline_mae": 0.27720330774624174,
-          "skill_vs_zero": -1.0097922369109131,
+          "mae": 0.49108709990011085,
+          "baseline_mae": 0.25609975382359496,
+          "skill_vs_zero": -0.9175617803927232,
           "direction_samples": 6,
-          "direction_accuracy": 0.0,
+          "direction_accuracy": 0.16666666666666666,
           "direction_wilson_95": [
-            2.7755575615628914e-17,
-            0.3903342879021653
+            0.030053369748306635,
+            0.5635028221864702
           ],
-          "empirical_abs_log_error_p90": 0.7471158030633922,
+          "empirical_abs_log_error_p90": 0.6878533918418086,
           "eligible": false
         },
         "forest_absolute": {
           "samples": 6,
-          "mae": 0.6046851635217038,
-          "baseline_mae": 0.27720330774624174,
-          "skill_vs_zero": -1.181377879066459,
+          "mae": 0.5696340124605918,
+          "baseline_mae": 0.25609975382359496,
+          "skill_vs_zero": -1.2242661461243087,
           "direction_samples": 6,
           "direction_accuracy": 0.3333333333333333,
           "direction_wilson_95": [
@@ -27885,30 +27885,30 @@
         },
         "market_absolute": {
           "samples": 6,
-          "mae": 0.4446982543844304,
-          "baseline_mae": 0.27720330774624174,
-          "skill_vs_zero": -0.6042314141197671,
+          "mae": 0.3912442391090701,
+          "baseline_mae": 0.25609975382359496,
+          "skill_vs_zero": -0.5277025193025546,
           "direction_samples": 6,
           "direction_accuracy": 0.3333333333333333,
           "direction_wilson_95": [
             0.09677141110578041,
             0.700006684861608
           ],
-          "empirical_abs_log_error_p90": 0.654871434698657,
+          "empirical_abs_log_error_p90": 0.5832352617004116,
           "eligible": false
         },
         "technical_absolute": {
           "samples": 6,
-          "mae": 0.45253950385400654,
-          "baseline_mae": 0.27720330774624174,
-          "skill_vs_zero": -0.6325184123281515,
+          "mae": 0.4225424994684393,
+          "baseline_mae": 0.25609975382359496,
+          "skill_vs_zero": -0.6499137275996463,
           "direction_samples": 6,
           "direction_accuracy": 0.16666666666666666,
           "direction_wilson_95": [
             0.030053369748306635,
             0.5635028221864702
           ],
-          "empirical_abs_log_error_p90": 0.7239051625936762,
+          "empirical_abs_log_error_p90": 0.6999262754511333,
           "eligible": false
         }
       },
@@ -27959,15 +27959,15 @@
           "train_samples": 828,
           "test_samples": 1,
           "train_last_target_ms": 1797458400000,
-          "test_first_feature_ms": 1797458400000,
-          "test_last_target_ms": 1798063200000
+          "test_first_feature_ms": 1797476400000,
+          "test_last_target_ms": 1798081200000
         },
         {
-          "train_samples": 874,
+          "train_samples": 878,
           "test_samples": 1,
-          "train_last_target_ms": 1798063200000,
-          "test_first_feature_ms": 1798063200000,
-          "test_last_target_ms": 1798668000000
+          "train_last_target_ms": 1798081200000,
+          "test_first_feature_ms": 1798081200000,
+          "test_last_target_ms": 1798686000000
         }
       ],
       "validation_samples": 6,
@@ -27982,8 +27982,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T22:45:04.201000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:03.445000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 3
         },
         "orderbook": {
@@ -28000,8 +28000,8 @@
           "quality": "unavailable",
           "reason": "stale",
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T21:42:51+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T02:54:24+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         },
         "dex": {
@@ -28009,8 +28009,8 @@
           "quality": "measured",
           "reason": null,
           "source": "DexScreener exact mint, pool deduplication",
-          "observed_utc": "2026-12-30T22:45:04.154000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:34:59.484000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 3
         },
         "pool_liquidity": {
@@ -28018,8 +28018,8 @@
           "quality": "measured",
           "reason": null,
           "source": "GeckoTerminal · PumpSwap",
-          "observed_utc": "2026-12-30T22:45:04.201000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:03.445000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 1
         },
         "onchain": {
@@ -28027,17 +28027,17 @@
           "quality": "measured",
           "reason": "Recent verified burns only; no full burn history is inferred",
           "source": "Solana finalized exact mint",
-          "observed_utc": "2026-12-30T22:45:09.189000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:05.367000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 4
         },
         "news": {
           "status": "available",
           "quality": "partial",
-          "reason": "Verified text and unverified discovery text are separate stateless hashed features; unverified text is search activity, never truth, sentiment or price causality",
+          "reason": "using_prior_valid_observation_within_source_TTL",
           "source": "Exact-contract discovery and verified evidence registry",
-          "observed_utc": "2026-12-30T22:45:49.755000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:11.392000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 10
         },
         "project": {
@@ -28045,8 +28045,8 @@
           "quality": "unavailable",
           "reason": "Repository identity not verified against the mint",
           "source": "Verified project repository only",
-          "observed_utc": "2026-12-30T22:45:04.430000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:34:59.669000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         },
         "macro": {
@@ -28054,8 +28054,8 @@
           "quality": "measured",
           "reason": null,
           "source": "CoinGecko broad crypto snapshot with provider update times; not Fed macro data",
-          "observed_utc": "2026-12-30T22:44:46+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:33:47+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 4
         },
         "derivatives": {
@@ -28063,15 +28063,15 @@
           "quality": "unavailable",
           "reason": "No derivative instrument verified against the mint",
           "source": "Verified derivative instrument only",
-          "observed_utc": "2026-12-30T22:45:51.648000+00:00",
-          "available_utc": "2026-12-30T22:45:51.648000+00:00",
+          "observed_utc": "2026-12-31T03:35:13.716000+00:00",
+          "available_utc": "2026-12-31T03:35:13.716000+00:00",
           "nonmissing_features": 0
         }
       },
       "policy": "Robust absolute-error loss; earlier model selection, later forward scoring; refit at every test point; availability masks; independent prospective approval still required",
       "input_manifest": {
         "schema": "asof_multi_source_v1",
-        "reference_utc": "2026-12-30T22:00:00+00:00",
+        "reference_utc": "2026-12-31T03:00:00+00:00",
         "features": 148,
         "groups": {
           "regime": {
@@ -28142,8 +28142,8 @@
             "total_features": 4,
             "source_quality": "measured",
             "source": "Solana finalized exact mint",
-            "observed_utc": "2026-12-30T16:56:46.896000+00:00",
-            "available_utc": "2026-12-30T16:57:07.779000+00:00"
+            "observed_utc": "2026-12-30T22:45:09.189000+00:00",
+            "available_utc": "2026-12-30T22:45:51.648000+00:00"
           },
           "news": {
             "status": "used",
@@ -28152,8 +28152,8 @@
             "total_features": 18,
             "source_quality": "partial",
             "source": "Exact-contract discovery and verified evidence registry",
-            "observed_utc": "2026-12-30T16:57:06.149000+00:00",
-            "available_utc": "2026-12-30T16:57:07.779000+00:00"
+            "observed_utc": "2026-12-30T22:45:49.755000+00:00",
+            "available_utc": "2026-12-30T22:45:51.648000+00:00"
           },
           "project": {
             "status": "missing",
@@ -28289,7 +28289,7 @@
         "derivatives",
         "feedback"
       ],
-      "baseline_mae": 0.27720330774624174,
+      "baseline_mae": 0.25609975382359496,
       "reason": "Later forward tests and independent prospective outcomes determine approval; no change is selected automatically when earlier candidates add error",
       "validation_trace": [
         {
@@ -28534,82 +28534,82 @@
         },
         {
           "model": "no_change",
-          "feature_ms": 1797458400000,
-          "target_ms": 1798063200000,
-          "actual_log_return": 0.28070147682265095,
+          "feature_ms": 1797476400000,
+          "target_ms": 1798081200000,
+          "actual_log_return": 0.2045310932015126,
           "predicted_log_return": 0.0,
           "phase": "evaluation"
         },
         {
           "model": "hist_absolute",
-          "feature_ms": 1797458400000,
-          "target_ms": 1798063200000,
-          "actual_log_return": 0.28070147682265095,
-          "predicted_log_return": -0.36607722707688745,
+          "feature_ms": 1797476400000,
+          "target_ms": 1798081200000,
+          "actual_log_return": 0.2045310932015126,
+          "predicted_log_return": -0.32045791600709733,
           "phase": "evaluation"
         },
         {
           "model": "forest_absolute",
-          "feature_ms": 1797458400000,
-          "target_ms": 1798063200000,
-          "actual_log_return": 0.28070147682265095,
+          "feature_ms": 1797476400000,
+          "target_ms": 1798081200000,
+          "actual_log_return": 0.2045310932015126,
           "predicted_log_return": -0.07141930876120796,
           "phase": "evaluation"
         },
         {
           "model": "market_absolute",
-          "feature_ms": 1797458400000,
-          "target_ms": 1798063200000,
-          "actual_log_return": 0.28070147682265095,
-          "predicted_log_return": -0.2198637604647824,
+          "feature_ms": 1797476400000,
+          "target_ms": 1798081200000,
+          "actual_log_return": 0.2045310932015126,
+          "predicted_log_return": -0.1425277801469943,
           "phase": "evaluation"
         },
         {
           "model": "technical_absolute",
-          "feature_ms": 1797458400000,
-          "target_ms": 1798063200000,
-          "actual_log_return": 0.28070147682265095,
-          "predicted_log_return": -0.0645428955180148,
+          "feature_ms": 1797476400000,
+          "target_ms": 1798081200000,
+          "actual_log_return": 0.2045310932015126,
+          "predicted_log_return": -0.008689027110835726,
           "phase": "evaluation"
         },
         {
           "model": "no_change",
-          "feature_ms": 1798063200000,
-          "target_ms": 1798668000000,
-          "actual_log_return": 0.4061574610817418,
+          "feature_ms": 1798081200000,
+          "target_ms": 1798686000000,
+          "actual_log_return": 0.3557065211669995,
           "predicted_log_return": 0.0,
           "phase": "evaluation"
         },
         {
           "model": "hist_absolute",
-          "feature_ms": 1798063200000,
-          "target_ms": 1798668000000,
-          "actual_log_return": 0.4061574610817418,
-          "predicted_log_return": -0.18934292437666253,
+          "feature_ms": 1798081200000,
+          "target_ms": 1798686000000,
+          "actual_log_return": 0.3557065211669995,
+          "predicted_log_return": 0.03462017734354231,
           "phase": "evaluation"
         },
         {
           "model": "forest_absolute",
-          "feature_ms": 1798063200000,
-          "target_ms": 1798668000000,
-          "actual_log_return": 0.4061574610817418,
-          "predicted_log_return": 0.07064796891192049,
+          "feature_ms": 1798081200000,
+          "target_ms": 1798686000000,
+          "actual_log_return": 0.3557065211669995,
+          "predicted_log_return": 0.15433355174271168,
           "phase": "evaluation"
         },
         {
           "model": "market_absolute",
-          "feature_ms": 1798063200000,
-          "target_ms": 1798668000000,
-          "actual_log_return": 0.4061574610817418,
-          "predicted_log_return": -0.15606675334476083,
+          "feature_ms": 1798081200000,
+          "target_ms": 1798686000000,
+          "actual_log_return": 0.3557065211669995,
+          "predicted_log_return": -0.03929996554626848,
           "phase": "evaluation"
         },
         {
           "model": "technical_absolute",
-          "feature_ms": 1798063200000,
-          "target_ms": 1798668000000,
-          "actual_log_return": 0.4061574610817418,
-          "predicted_log_return": -0.3163706070627057,
+          "feature_ms": 1798081200000,
+          "target_ms": 1798686000000,
+          "actual_log_return": 0.3557065211669995,
+          "predicted_log_return": -0.3188637726923621,
           "phase": "evaluation"
         }
       ],
@@ -28636,7 +28636,7 @@
         },
         "dex": {
           "evaluation_points": 6,
-          "points_with_data": 2
+          "points_with_data": 1
         },
         "pool_liquidity": {
           "evaluation_points": 6,
@@ -28656,7 +28656,7 @@
         },
         "macro": {
           "evaluation_points": 6,
-          "points_with_data": 2
+          "points_with_data": 1
         },
         "derivatives": {
           "evaluation_points": 6,
@@ -28667,15 +28667,15 @@
           "points_with_data": 3
         }
       },
-      "asof_candle_close_ms": 1798668000000,
+      "asof_candle_close_ms": 1798686000000,
       "model_group_importance": {
         "status": "not_available_for_selected_estimator",
         "policy": "No invented fixed weights or causal explanation"
       },
       "reused_unchanged_training_inputs": false,
-      "last_reassessment_at_utc": "2026-12-30T22:45:51.648292+00:00",
+      "last_reassessment_at_utc": "2026-12-31T03:35:13.716960+00:00",
       "learning_update": {
-        "previous_at_utc": "2026-12-30T16:57:07.779607+00:00",
+        "previous_at_utc": "2026-12-30T22:45:51.648292+00:00",
         "new_matured_labels": 4,
         "previous_selected_model": "hist_absolute",
         "selected_model": "hist_absolute",
@@ -28689,7 +28689,7 @@
         "horizon": "7d",
         "model_version": "context_walk_forward_v3_835d1cfaa034_hist_absolute_7d",
         "selected_model": "hist_absolute",
-        "decided_at_utc": "2026-12-30T22:45:51.648292+00:00",
+        "decided_at_utc": "2026-12-31T03:35:13.716960+00:00",
         "reason_codes": [
           "insufficient_forward_validation",
           "forward_error_not_better_than_baseline",
@@ -28698,16 +28698,16 @@
         ],
         "forward_validation": {
           "samples": 6,
-          "mae": 0.5571210559544234,
-          "baseline_mae": 0.27720330774624174,
-          "skill_vs_zero": -1.0097922369109131,
+          "mae": 0.49108709990011085,
+          "baseline_mae": 0.25609975382359496,
+          "skill_vs_zero": -0.9175617803927232,
           "direction_samples": 6,
-          "direction_accuracy": 0.0,
+          "direction_accuracy": 0.16666666666666666,
           "direction_wilson_95": [
-            2.7755575615628914e-17,
-            0.3903342879021653
+            0.030053369748306635,
+            0.5635028221864702
           ],
-          "empirical_abs_log_error_p90": 0.7471158030633922,
+          "empirical_abs_log_error_p90": 0.6878533918418086,
           "eligible": false
         },
         "prospective": {
@@ -28734,7 +28734,7 @@
       }
     }
   },
-  "training_fingerprint": "5cd0838735fc2e5260e0bb4bca42c63ab8af66f310afb4fb8a786645f9d5adf0",
+  "training_fingerprint": "b073e4a55a31aac8149b5885b08f79595d847b3114291e568504711f1fbbdaec",
   "market": {
     "id": "pumpswap:Bgf45Fjqeobgd5viMX8P8AfhiydRewEFKPd7nmcFNQRb",
     "venue": "PumpSwap",
