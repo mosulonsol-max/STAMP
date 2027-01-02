@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """STAMP hourly data acquisition and evidence-gated analysis. Public endpoints; no trading."""
-import json, time, datetime, pathlib
+import json, time, datetime, pathlib, os
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from market_features import technical
@@ -74,18 +74,32 @@ def metrics(cs):
       "macd_line_previous":prev12-prev26 if prev12 and prev26 else None,
       "atr14":atr(cs),"volume_last_vs_prev20":v[-1]/(sum(v[-21:-1])/20) if sum(v[-21:-1])>0 else None,
       "highest_high_prev20":max(x["h"] for x in cs[-21:-1]),"lowest_low_prev20":min(x["l"] for x in cs[-21:-1])}
+def latest_15m(path):
+    try:
+        return json.loads(path.read_text())["raw"]["pumpswap"]["klines_15m"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
 def main():
     global NOW
     NOW=datetime.datetime.now(datetime.timezone.utc).isoformat()
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        ticker=pool.submit(stamp_pool.ticker,retry=True)
-        tape=pool.submit(stamp_pool.recent_trades,retry=True)
-        bars={tf:pool.submit(stamp_pool.candle_record,tf,retry=True) for tf in stamp_pool.FRAMES}
+    latest_path=ROOT/"data"/"latest.json"
+    previous=latest_15m(latest_path)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        # Other providers may run in parallel; GeckoTerminal requests must
+        # share a rate coordinator and the previously failed frame goes first.
         overview,project_info,macro_info=[pool.submit(fn) for fn in (dex,project,macro)]
-        market={"ticker":ticker.result(),"trades":tape.result(),
-                **{"klines_"+tf:task.result() for tf,task in bars.items()}}
+        first=stamp_pool.candle_record("15m",retry=True)
+        now_ms=int(time.time()*1000)
+        market={"klines_15m":stamp_pool.cached_15m(first,previous,now_ms),
+                "ticker":stamp_pool.ticker(retry=True),
+                "trades":stamp_pool.recent_trades(retry=True)}
+        for tf in ("1h","4h","1d"):
+            market["klines_"+tf]=stamp_pool.candle_record(tf,retry=True)
         now_ms=int(time.time()*1000)
         for target,source in (("1h","15m"),("4h","1h"),("1d","4h")):
+            if market["klines_"+source].get("cached") or market["klines_"+source].get("error"):
+                continue
             market["klines_"+target]=stamp_pool.recover_closed_candles(
                 market["klines_"+target],market["klines_"+source],target,source,now_ms)
         data={"contract":CONTRACT,"market":stamp_pool.MARKET,"pumpswap":market,
@@ -101,6 +115,8 @@ def main():
     ob={"quality":"not_applicable","market_type":"AMM"}
     book_features={"status":"not_applicable","market_type":"AMM"}
     flags=[]
+    if market["klines_15m"].get("cached"):
+        flags.append("cached_15m_candles_live_retrieval_failed")
     for tf,m in indicators.items():
         if m.get("count",0)<35:flags.append("insufficient_"+tf+"_candles")
         elif (m.get("volume_last_vs_prev20") or 0)>1.5 and m["last_close"]>m["highest_high_prev20"]:flags.append("confirmed_closed_candle_breakout_"+tf)
@@ -122,7 +138,9 @@ def main():
     if critical:
         raise SystemExit("Critical market data unavailable: "+", ".join(critical))
     (ROOT/"data").mkdir(exist_ok=True)
-    (ROOT/"data"/"latest.json").write_text(json.dumps({"raw":data,"analysis":analysis},ensure_ascii=False,indent=2)+"\n")
+    temporary=latest_path.with_suffix(".tmp")
+    temporary.write_text(json.dumps({"raw":data,"analysis":analysis},ensure_ascii=False,indent=2)+"\n")
+    os.replace(temporary,latest_path)
     with (ROOT/"data"/"observations.jsonl").open("a") as f:
         f.write(json.dumps({"at":NOW,"market":stamp_pool.MARKET,"pumpswap_ticker":market["ticker"],"dex":data["dex"],"project":data["project"],"macro":data["macro"],"indicators":indicators,"advanced_indicators":advanced,"candlestick_analysis":candle_analysis,"order_book_features":book_features,"recent_executed_trades":executed_trades,"flags":flags},ensure_ascii=False)+"\n")
 if __name__=="__main__":main()

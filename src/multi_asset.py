@@ -2,7 +2,11 @@
 import json,math,re,datetime as dt,threading,time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.request import Request,urlopen
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
+try:
+    from src.gecko_quota import gecko_request
+except ImportError:
+    from gecko_quota import gecko_request
 
 BASE="https://api.mexc.com/api/v3/"
 ALLOWED=re.compile(r"^[A-Z0-9]{1,22}USDT$")
@@ -24,9 +28,13 @@ def venue_matches_asset(pair, venue):
 
 def public_json(url, timeout=6, limit=20000000):
     req=Request(url,headers={"Accept":"application/json","User-Agent":"STAMP-Research/1.0"})
-    with urlopen(req,timeout=timeout) as res:raw=res.read(limit+1)
-    if len(raw)>limit:raise ValueError("oversized_catalog")
-    return json.loads(raw)
+    def request():
+        with urlopen(req,timeout=timeout) as res:raw=res.read(limit+1)
+        if len(raw)>limit:raise ValueError("oversized_catalog")
+        return json.loads(raw)
+    if urlparse(url).hostname == "api.geckoterminal.com":
+        return gecko_request(request)
+    return request()
 def venue_symbols(venue):
     """Spot USDT instruments that the venue reports as tradeable now."""
     if venue=="MEXC":

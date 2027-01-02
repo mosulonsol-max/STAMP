@@ -29,7 +29,9 @@ def load_json(url, retry):
         try:
             return public_json(url, timeout=8, limit=2_000_000)
         except HTTPError as exc:
-            if exc.code not in (429, 502, 503, 504) or delay is None:
+            # Shared quota state already recorded the provider's 429.
+            # Defer to the next collection cycle instead of retrying in parallel.
+            if exc.code not in (502, 503, 504) or delay is None:
                 raise
             retry = exc.headers.get("Retry-After", "") if exc.headers else ""
             time.sleep(min(60, max(delay, int(retry))) if retry.isdigit() else delay)
@@ -111,6 +113,41 @@ def candle_record(frame, limit=None, retry=False):
 
     return retrieve(url, parse, retry=retry)
 
+
+def cached_15m(current, previous, now_ms):
+    """Carry closed exact-pool data through a transient failed retrieval.
+
+    Keep the previous retrieval timestamp and current error. Never use an
+    older snapshot to claim the latest collection succeeded.
+    """
+    if current.get("data") is not None or not current.get("error"):
+        return current
+    if not isinstance(previous, dict) or previous.get("market") != MARKET:
+        return current
+    timestamp=previous.get("retrieved_at_utc")
+    try:
+        parsed=dt.datetime.fromisoformat(timestamp.replace("Z","+00:00"))
+        if parsed.tzinfo is None or parsed.timestamp()*1000 > now_ms:
+            return current
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return current
+    rows={}
+    step=FRAMES["15m"][2]
+    for row in previous.get("data") or []:
+        try:
+            t,o,h,l,c,v,end=row
+            if (type(t) is int and t>0 and t%step==0 and end==t+step and end<=now_ms
+                and all(type(n) in (int,float) and math.isfinite(n) for n in (o,h,l,c,v))
+                and 0<l<=min(o,c)<=max(o,c)<=h and v>0):
+                rows[t]=row
+        except (TypeError, ValueError, OverflowError):
+            continue
+    if not rows:
+        return current
+    return {**current,"data":[rows[t] for t in sorted(rows)],
+            "retrieved_at_utc":timestamp,
+            "attempted_at_utc":current["retrieved_at_utc"],
+            "cached":True,"cache_source":previous.get("source")}
 
 def recover_closed_candles(record, finer, frame, finer_frame, now_ms):
     """Recover only complete candles from the same verified pool."""
